@@ -1,5 +1,6 @@
 # 5五将棋の対局を終局まで行う基本のシナリオ (自分は後手で、最後に投了する)。
 # 指し手・評価値・読み筋は組み込みの思考ルーチン (minishogi_ai.ts) で生成したもの。
+# Ponder (早期 Ponder 無し) を有効にし、予想が当たる手 (ponderhit) と外れる手 (stop) の両方を含む。
 recv:LOGIN usi-csa-bridge test
 send:LOGIN:usi-csa-bridge OK
 send:BEGIN Game_Summary
@@ -32,46 +33,37 @@ send:END Position
 send:END Game_Summary
 recv:AGREE test+test-30-5F+Enemy+usi-csa-bridge+20250830012151
 send:START:test+test-30-5F+Enemy+usi-csa-bridge+20250830012151
-send:+3544GI,T2
-recv:-3122GI,'* 13 +2543KA
-send:-3122GI,T0
 send:+2534KA,T2
-recv:-2223GI,'* -207 +3443KA
-send:-2223GI,T0
-send:+3443KA,T3
-recv:-2324GI,'* -308 +4321UM
-send:-2324GI,T0
-send:+4321KA,T2
-recv:-1121OU,'* -308 +0042KI
-send:-1121OU,T0
-send:+0042KI,T1
-recv:-2415NG,'* -307 +4251KI
-send:-2415NG,T0
-send:+4251KI,T1
-recv:-4114KA,'* -365 +4535KI
-send:-4114KA,T0
-send:+4535KI,T1
-recv:-1525NG,'* -353 +3545KI
-send:-1525NG,T0
-send:+3545KI,T3
-recv:-0024KA,'* -530 +0052HI
-send:-0024KA,T0
-send:+5152KI,T1
-recv:-1432KA,'* -537 +0041HI
-send:-1432KA,T0
-send:+4534KI,T2
-recv:-2415UM,'* -478 +3433KI
-send:-2415UM,T0
-send:+3433KI,T2
-recv:-3214KA,'* -416 +0051HI
-send:-3214KA,T0
-send:+0051HI,T2
-recv:-0031HI,'* -408 +5131RY
-send:-0031HI,T0
-send:+5131RY,T3
-recv:-2131OU,'* 94 +0011HI
-send:-2131OU,T0
-send:+0011HI,T2
+recv:-3122GI,'* 0 +3544GI -4123KA
+send:-3122GI,T0
+send:+3544GI,T2
+recv:-4132KA,'* 0 +1525HI -5141HI
+send:-4132KA,T0
+send:+4443GI,T3
+recv:-3223KA,'* 253 +4342GI -2334KA
+send:-3223KA,T0
+send:+4342GI,T2
+recv:-2334KA,'* 261 +4251NG -0033KA
+send:-2334KA,T0
+send:+4534KI,T1
+recv:-5152HI,'* 66 +3443KI -0024KA
+send:-5152HI,T0
+send:+3443KI,T1
+recv:-0034KA,'* 529 +4352KI -3452KA
+send:-0034KA,T0
+send:+4352KI,T1
+recv:-3452KA,'* 546 +4251NG -5234KA
+send:-3452KA,T0
+send:+0051HI,T3
+recv:-5234KA,'* 669 +5141RY -0024KI
+send:-5234KA,T0
+send:+0032KA,T1
+recv:-0031KI,'* 544 +4231NG -2131KI
+send:-0031KI,T0
+send:+4231NG,T2
+recv:-2131KI,'* 752 +0021KI -3121KI
+send:-2131KI,T0
+send:+0021KI,T2
 recv:%TORYO
 send:%TORYO,T0
 send:#RESIGN

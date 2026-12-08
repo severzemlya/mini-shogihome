@@ -148,10 +148,10 @@ describe("background/usi/restartable", () => {
     expect(engine.state).toBe(State.WaitingForBestMove);
     expect(events).toEqual([{ type: "crashed" }, { type: "restarted", elapsedMs: 1000 }]);
 
-    receive(1, "info depth 3 pv 7g7f", "bestmove 7g7f");
-    expect(handlers.info).lastCalledWith("position startpos", { depth: 3, pv: ["7g7f"] });
+    receive(1, "info depth 3 pv 2e3d", "bestmove 2e3d");
+    expect(handlers.info).lastCalledWith("position startpos", { depth: 3, pv: ["2e3d"] });
     expect(handlers.bestmove).toBeCalledTimes(1);
-    expect(handlers.bestmove).lastCalledWith("position startpos", "7g7f", undefined);
+    expect(handlers.bestmove).lastCalledWith("position startpos", "2e3d", undefined);
 
     // 終了したら close が 1 回だけ呼ばれる。
     engine.quit();
@@ -164,7 +164,7 @@ describe("background/usi/restartable", () => {
   it("restart_on_ponder_without_resuming_ponder", async () => {
     const { engine, handlers, setClock } = setup();
     startGame(engine);
-    engine.goPonder("position startpos moves 7g7f 3c3d", byoyomiTimeState);
+    engine.goPonder("position startpos moves 2e3d 4a3b", byoyomiTimeState);
     expect(sentCommands().slice(-1)).toEqual(["go ponder btime 3000 wtime 5000 byoyomi 10000"]);
 
     crash(0);
@@ -174,19 +174,19 @@ describe("background/usi/restartable", () => {
     expect(sentCommands().slice(-1)).toEqual(["usinewgame"]);
     expect(engine.state).toBe(State.Ready);
     // ponderhit の手番の判定に使われるので、局面は保持する。
-    expect(engine.currentPosition).toBe("position startpos moves 7g7f 3c3d");
+    expect(engine.currentPosition).toBe("position startpos moves 2e3d 4a3b");
 
     // ponderhit は通常の探索に変換される。
     setClock(500);
     engine.ponderHit({ btime: 2000, wtime: 5000, byoyomi: 10000, binc: 0, winc: 0 });
     expect(sentCommands().slice(-2)).toEqual([
-      "position startpos moves 7g7f 3c3d",
+      "position startpos moves 2e3d 4a3b",
       "go btime 2000 wtime 5000 byoyomi 10000",
     ]);
-    receive(1, "bestmove 2g2f");
+    receive(1, "bestmove 1e2e");
     expect(handlers.bestmove).lastCalledWith(
-      "position startpos moves 7g7f 3c3d",
-      "2g2f",
+      "position startpos moves 2e3d 4a3b",
+      "1e2e",
       undefined,
     );
   });
@@ -194,7 +194,7 @@ describe("background/usi/restartable", () => {
   it("ponderhit_while_restarting", async () => {
     const { engine, setClock } = setup();
     startGame(engine);
-    engine.goPonder("position startpos moves 7g7f 3c3d", byoyomiTimeState);
+    engine.goPonder("position startpos moves 2e3d 4a3b", byoyomiTimeState);
     crash(0);
 
     // 再起動中に ponderhit が来たら、その時点から経過時間を測る。
@@ -204,7 +204,7 @@ describe("background/usi/restartable", () => {
     receive(1, "usiok", "readyok");
     await flush();
     expect(sentCommands().slice(-2)).toEqual([
-      "position startpos moves 7g7f 3c3d",
+      "position startpos moves 2e3d 4a3b",
       "go btime 0 wtime 5000 byoyomi 9000",
     ]);
   });
@@ -212,17 +212,17 @@ describe("background/usi/restartable", () => {
   it("go_while_restarting", async () => {
     const { engine, setClock } = setup();
     startGame(engine);
-    engine.goPonder("position startpos moves 7g7f 3c3d", byoyomiTimeState);
+    engine.goPonder("position startpos moves 2e3d 4a3b", byoyomiTimeState);
     crash(0);
 
     // Ponder が外れて別の局面の探索が要求される。
     setClock(1000);
-    engine.go("position startpos moves 7g7f 8c8d", byoyomiTimeState);
+    engine.go("position startpos moves 2e3d 3a2b", byoyomiTimeState);
     setClock(2500);
     receive(1, "usiok", "readyok");
     await flush();
     expect(sentCommands().slice(-2)).toEqual([
-      "position startpos moves 7g7f 8c8d",
+      "position startpos moves 2e3d 3a2b",
       "go btime 1500 wtime 5000 byoyomi 10000",
     ]);
   });
@@ -231,7 +231,7 @@ describe("background/usi/restartable", () => {
     const { engine, handlers } = setup();
     startGame(engine);
     engine.go("position startpos", byoyomiTimeState);
-    receive(0, "bestmove 7g7f");
+    receive(0, "bestmove 2e3d");
     expect(handlers.bestmove).toBeCalledTimes(1);
 
     crash(0);
@@ -250,8 +250,8 @@ describe("background/usi/restartable", () => {
     receive(1, "usiok", "readyok");
     await flush();
     expect(sentCommands().slice(-2)).toEqual(["go btime 3000 wtime 5000 byoyomi 10000", "stop"]);
-    receive(1, "bestmove 7g7f");
-    expect(handlers.bestmove).lastCalledWith("position startpos", "7g7f", undefined);
+    receive(1, "bestmove 2e3d");
+    expect(handlers.bestmove).lastCalledWith("position startpos", "2e3d", undefined);
   });
 
   it("gameover_while_restarting", async () => {
@@ -431,7 +431,7 @@ describe("background/usi/restartable", () => {
     startGame(engine);
     engine.go("position startpos", byoyomiTimeState);
     crash(0);
-    receive(0, "bestmove 7g7f");
+    receive(0, "bestmove 2e3d");
     expect(handlers.bestmove).not.toBeCalled();
   });
 
@@ -451,7 +451,7 @@ describe("background/usi/restartable", () => {
 
   describe("deductElapsedTime", () => {
     const black = "position startpos";
-    const white = "position startpos moves 7g7f";
+    const white = "position startpos moves 2e3d";
 
     it("byoyomi", async () => {
       const ts = { btime: 3000, wtime: 5000, byoyomi: 10000, binc: 0, winc: 0 };

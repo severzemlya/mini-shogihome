@@ -30,9 +30,20 @@ const engineDirs = new Map<string, string>(
   ),
 );
 
+// テスト用のエンジン (src/tests/testdata/ の fixture)。組み込み対象ではないので
+// listEngineDirs() には含めないが、同じ手順で起動して検証できるようにする。
+const fixtureEngineDirs = new Map<string, string>();
+
+export function registerFixtureEngine(dir: string, absolutePath: string): void {
+  if (engineDirs.has(dir)) {
+    throw new Error(`fixture engine conflicts with builtin engine: ${dir}`);
+  }
+  fixtureEngineDirs.set(dir, absolutePath);
+}
+
 // エンジンの成果物が置かれた場所。
 export function engineDirPath(dir: string): string {
-  const resolved = engineDirs.get(dir);
+  const resolved = engineDirs.get(dir) || fixtureEngineDirs.get(dir);
   if (!resolved) {
     throw new Error(`engine directory not found: ${dir}`);
   }

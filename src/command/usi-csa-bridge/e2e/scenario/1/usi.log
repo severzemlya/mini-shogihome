@@ -19,61 +19,71 @@ recv:setoption name USI_Ponder value true
 recv:isready
 send:readyok
 recv:usinewgame
-recv:position startpos moves 3e4d
+recv:position startpos moves 2e3d
 recv:go btime 33000 wtime 30000 binc 5000 winc 5000
-send:info time 8 depth 4 seldepth 4 nodes 937 nps 101111 score cp -13 multipv 1 pv 3a2b 2e4c
-send:bestmove 3a2b
-recv:position startpos moves 3e4d 3a2b 2e3d
-recv:go btime 36000 wtime 35000 binc 5000 winc 5000
-send:info time 8 depth 4 seldepth 4 nodes 1011 nps 103333 score cp 207 multipv 1 pv 2b2c 3d4c
-send:bestmove 2b2c
-recv:position startpos moves 3e4d 3a2b 2e3d 2b2c 3d4c
+send:info time 8 depth 3 seldepth 3 nodes 900 nps 100000 score cp 0 multipv 1 pv 3a2b 3e4d 4a2c
+send:bestmove 3a2b ponder 3e4d
+recv:position startpos moves 2e3d 3a2b 3e4d
+recv:go ponder btime 33000 wtime 35000 binc 5000 winc 5000
+recv:ponderhit
+send:info time 8 depth 3 seldepth 3 nodes 974 nps 102222 score cp 0 multipv 1 pv 4a3b 1e2e 5a4a
+send:bestmove 4a3b ponder 1e2e
+recv:position startpos moves 2e3d 3a2b 3e4d 4a3b 1e2e
+recv:go ponder btime 36000 wtime 40000 binc 5000 winc 5000
+recv:stop
+send:bestmove resign
+recv:position startpos moves 2e3d 3a2b 3e4d 4a3b 4d4c
 recv:go btime 38000 wtime 40000 binc 5000 winc 5000
-send:info time 8 depth 4 seldepth 4 nodes 1085 nps 105555 score cp 308 multipv 1 pv 2c2d 4c2a+
-send:bestmove 2c2d
-recv:position startpos moves 3e4d 3a2b 2e3d 2b2c 3d4c 2c2d 4c2a
-recv:go btime 41000 wtime 45000 binc 5000 winc 5000
-send:info time 8 depth 4 seldepth 4 nodes 1159 nps 107777 score cp 308 multipv 1 pv 1a2a G*4b
-send:bestmove 1a2a
-recv:position startpos moves 3e4d 3a2b 2e3d 2b2c 3d4c 2c2d 4c2a 1a2a G*4b
+send:info time 8 depth 3 seldepth 3 nodes 1048 nps 104444 score cp -253 multipv 1 pv 3b2c 4c4b 2c3d
+send:bestmove 3b2c ponder 4c4b
+recv:position startpos moves 2e3d 3a2b 3e4d 4a3b 4d4c 3b2c 4c4b
+recv:go ponder btime 38000 wtime 45000 binc 5000 winc 5000
+recv:ponderhit
+send:info time 8 depth 3 seldepth 3 nodes 1122 nps 106666 score cp -261 multipv 1 pv 2c3d 4b5a+ B*3c
+send:bestmove 2c3d ponder 4b5a+
+recv:position startpos moves 2e3d 3a2b 3e4d 4a3b 4d4c 3b2c 4c4b 2c3d 4b5a+
+recv:go ponder btime 41000 wtime 50000 binc 5000 winc 5000
+recv:stop
+send:bestmove resign
+recv:position startpos moves 2e3d 3a2b 3e4d 4a3b 4d4c 3b2c 4c4b 2c3d 4e3d
 recv:go btime 45000 wtime 50000 binc 5000 winc 5000
-send:info time 8 depth 4 seldepth 4 nodes 1233 nps 109999 score cp 307 multipv 1 pv 2d1e+ 4b5a
-send:bestmove 2d1e+
-recv:position startpos moves 3e4d 3a2b 2e3d 2b2c 3d4c 2c2d 4c2a 1a2a G*4b 2d1e+ 4b5a
-recv:go btime 49000 wtime 55000 binc 5000 winc 5000
-send:info time 8 depth 3 seldepth 3 nodes 1307 nps 112221 score cp 365 multipv 1 pv 4a1d 4e3e
-send:bestmove 4a1d
-recv:position startpos moves 3e4d 3a2b 2e3d 2b2c 3d4c 2c2d 4c2a 1a2a G*4b 2d1e+ 4b5a 4a1d 4e3e
-recv:go btime 53000 wtime 60000 binc 5000 winc 5000
-send:info time 8 depth 3 seldepth 3 nodes 1381 nps 114443 score cp 353 multipv 1 pv 1e2e 3e4e
-send:bestmove 1e2e
-recv:position startpos moves 3e4d 3a2b 2e3d 2b2c 3d4c 2c2d 4c2a 1a2a G*4b 2d1e+ 4b5a 4a1d 4e3e 1e2e 3e4e
+send:info time 8 depth 3 seldepth 3 nodes 1196 nps 108888 score cp -66 multipv 1 pv 5a5b 3d4c B*2d
+send:bestmove 5a5b ponder 3d4c
+recv:position startpos moves 2e3d 3a2b 3e4d 4a3b 4d4c 3b2c 4c4b 2c3d 4e3d 5a5b 3d4c
+recv:go ponder btime 45000 wtime 55000 binc 5000 winc 5000
+recv:ponderhit
+send:info time 8 depth 3 seldepth 3 nodes 1270 nps 111110 score cp -529 multipv 1 pv B*3d 4c5b 3d5b
+send:bestmove B*3d ponder 4c5b
+recv:position startpos moves 2e3d 3a2b 3e4d 4a3b 4d4c 3b2c 4c4b 2c3d 4e3d 5a5b 3d4c B*3d 4c5b
+recv:go ponder btime 49000 wtime 60000 binc 5000 winc 5000
+recv:ponderhit
+send:info time 8 depth 3 seldepth 3 nodes 1344 nps 113332 score cp -546 multipv 1 pv 3d5b 4b5a+ 5b3d
+send:bestmove 3d5b ponder 4b5a+
+recv:position startpos moves 2e3d 3a2b 3e4d 4a3b 4d4c 3b2c 4c4b 2c3d 4e3d 5a5b 3d4c B*3d 4c5b 3d5b 4b5a+
+recv:go ponder btime 53000 wtime 65000 binc 5000 winc 5000
+recv:stop
+send:bestmove resign
+recv:position startpos moves 2e3d 3a2b 3e4d 4a3b 4d4c 3b2c 4c4b 2c3d 4e3d 5a5b 3d4c B*3d 4c5b 3d5b R*5a
 recv:go btime 55000 wtime 65000 binc 5000 winc 5000
-send:info time 8 depth 3 seldepth 3 nodes 1455 nps 116665 score cp 530 multipv 1 pv B*2d R*5b
-send:bestmove B*2d
-recv:position startpos moves 3e4d 3a2b 2e3d 2b2c 3d4c 2c2d 4c2a 1a2a G*4b 2d1e+ 4b5a 4a1d 4e3e 1e2e 3e4e B*2d 5a5b
+send:info time 8 depth 3 seldepth 3 nodes 1418 nps 115554 score cp -669 multipv 1 pv 5b3d 5a4a+ G*2d
+send:bestmove 5b3d ponder 5a4a+
+recv:position startpos moves 2e3d 3a2b 3e4d 4a3b 4d4c 3b2c 4c4b 2c3d 4e3d 5a5b 3d4c B*3d 4c5b 3d5b R*5a 5b3d 5a4a+
+recv:go ponder btime 55000 wtime 70000 binc 5000 winc 5000
+recv:stop
+send:bestmove resign
+recv:position startpos moves 2e3d 3a2b 3e4d 4a3b 4d4c 3b2c 4c4b 2c3d 4e3d 5a5b 3d4c B*3d 4c5b 3d5b R*5a 5b3d B*3b
 recv:go btime 59000 wtime 70000 binc 5000 winc 5000
-send:info time 8 depth 3 seldepth 3 nodes 1529 nps 118887 score cp 537 multipv 1 pv 1d3b R*4a
-send:bestmove 1d3b
-recv:position startpos moves 3e4d 3a2b 2e3d 2b2c 3d4c 2c2d 4c2a 1a2a G*4b 2d1e+ 4b5a 4a1d 4e3e 1e2e 3e4e B*2d 5a5b 1d3b 4e3d
-recv:go btime 62000 wtime 75000 binc 5000 winc 5000
-send:info time 8 depth 3 seldepth 3 nodes 1603 nps 121109 score cp 478 multipv 1 pv 2d1e+ 3d3c
-send:bestmove 2d1e+
-recv:position startpos moves 3e4d 3a2b 2e3d 2b2c 3d4c 2c2d 4c2a 1a2a G*4b 2d1e+ 4b5a 4a1d 4e3e 1e2e 3e4e B*2d 5a5b 1d3b 4e3d 2d1e+ 3d3c
-recv:go btime 65000 wtime 80000 binc 5000 winc 5000
-send:info time 8 depth 4 seldepth 4 nodes 1677 nps 123331 score cp 416 multipv 1 pv 3b1d R*5a
-send:bestmove 3b1d
-recv:position startpos moves 3e4d 3a2b 2e3d 2b2c 3d4c 2c2d 4c2a 1a2a G*4b 2d1e+ 4b5a 4a1d 4e3e 1e2e 3e4e B*2d 5a5b 1d3b 4e3d 2d1e+ 3d3c 3b1d R*5a
-recv:go btime 68000 wtime 85000 binc 5000 winc 5000
-send:info time 8 depth 4 seldepth 4 nodes 1751 nps 125553 score cp 408 multipv 1 pv R*3a 5a3a+
-send:bestmove R*3a
-recv:position startpos moves 3e4d 3a2b 2e3d 2b2c 3d4c 2c2d 4c2a 1a2a G*4b 2d1e+ 4b5a 4a1d 4e3e 1e2e 3e4e B*2d 5a5b 1d3b 4e3d 2d1e+ 3d3c 3b1d R*5a R*3a 5a3a+
-recv:go btime 70000 wtime 90000 binc 5000 winc 5000
-send:info time 8 depth 4 seldepth 4 nodes 1825 nps 127775 score cp -94 multipv 1 pv 2a3a R*1a
-send:bestmove 2a3a
-recv:position startpos moves 3e4d 3a2b 2e3d 2b2c 3d4c 2c2d 4c2a 1a2a G*4b 2d1e+ 4b5a 4a1d 4e3e 1e2e 3e4e B*2d 5a5b 1d3b 4e3d 2d1e+ 3d3c 3b1d R*5a R*3a 5a3a+ 2a3a R*1a
-recv:go btime 73000 wtime 95000 binc 5000 winc 5000
-send:info time 9 depth 3 seldepth 3 nodes 1200 nps 133333 score cp -99998 multipv 1 pv R*2a
+send:info time 8 depth 3 seldepth 3 nodes 1492 nps 117776 score cp -544 multipv 1 pv G*3a 4b3a+ 2a3a
+send:bestmove G*3a ponder 4b3a+
+recv:position startpos moves 2e3d 3a2b 3e4d 4a3b 4d4c 3b2c 4c4b 2c3d 4e3d 5a5b 3d4c B*3d 4c5b 3d5b R*5a 5b3d B*3b G*3a 4b3a+
+recv:go ponder btime 59000 wtime 75000 binc 5000 winc 5000
+recv:ponderhit
+send:info time 8 depth 3 seldepth 3 nodes 1566 nps 119998 score cp -752 multipv 1 pv 2a3a G*2a 3a2a
+send:bestmove 2a3a ponder G*2a
+recv:position startpos moves 2e3d 3a2b 3e4d 4a3b 4d4c 3b2c 4c4b 2c3d 4e3d 5a5b 3d4c B*3d 4c5b 3d5b R*5a 5b3d B*3b G*3a 4b3a+ 2a3a G*2a
+recv:go ponder btime 62000 wtime 80000 binc 5000 winc 5000
+recv:ponderhit
+send:info time 9 depth 3 seldepth 3 nodes 1640 nps 122220 score cp -99998 multipv 1 pv 3a2a
 send:bestmove resign
 recv:gameover lose
 recv:quit

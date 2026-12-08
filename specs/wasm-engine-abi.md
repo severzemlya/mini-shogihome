@@ -618,6 +618,12 @@ URL を安定させてよいのは `engine.json` だけである。グルーコ�
 
 ShogiHome の適合性テストが `public/engines/` 配下の全エンジンを自動で検証する。
 
+Mini ShogiHome (5五将棋) は WebAssembly エンジンを同梱しないため `public/engines/` は空だが、
+同じ検証項目をテスト用の偽のエンジン `src/tests/testdata/wasm-engine/fake-engine`
+(純粋な JavaScript。`locateFile` で `fake.wasm` を解決して読み込み、初期局面の `go` には
+5五将棋の合法手を返す) にも当てるので、置き場所が空の間も検証が空回りしない。
+偽のエンジンは組み込み対象ではないので、カタログへの登録とサイズの検証には含めない。
+
 ```bash
 npx vitest run src/tests/engines/conformance.spec.ts
 ```

@@ -205,7 +205,7 @@ describe("background/usi/engine", () => {
       "go btime 60000 wtime 60000 binc 5000 winc 5000",
     );
     onReceive(
-      "info depth 5 seldepth 10 time 79 nodes 432 nps 7654321 multipv 1 score cp 123 currmove 7g7f hashfull 300 pv 7g7f 3c3d 2g2f",
+      "info depth 5 seldepth 10 time 79 nodes 432 nps 7654321 multipv 1 score cp 123 currmove 2e3d hashfull 300 pv 2e3d 4a3b 1e2e",
     );
     expect(handlers.info).lastCalledWith("position test01", {
       depth: 5,
@@ -214,8 +214,8 @@ describe("background/usi/engine", () => {
       timeMs: 79,
       nodes: 432,
       nps: 7654321,
-      currmove: "7g7f",
-      pv: ["7g7f", "3c3d", "2g2f"],
+      currmove: "2e3d",
+      pv: ["2e3d", "4a3b", "1e2e"],
       hashfullPerMill: 300,
       multipv: 1,
     });
@@ -223,8 +223,8 @@ describe("background/usi/engine", () => {
     expect(handlers.info).lastCalledWith("position test01", {
       string: "foo bar baz",
     });
-    onReceive("bestmove 7g7f ponder 3c3d");
-    expect(handlers.bestmove).lastCalledWith("position test01", "7g7f", "3c3d");
+    onReceive("bestmove 2e3d ponder 4a3b");
+    expect(handlers.bestmove).lastCalledWith("position test01", "2e3d", "4a3b");
     expect(handlers.goEnd).toBeCalledTimes(1);
     engine.goPonder("position test01-ponder", {
       btime: 53e3,
@@ -239,11 +239,11 @@ describe("background/usi/engine", () => {
       7,
       "go ponder btime 53000 wtime 60000 binc 5000 winc 5000",
     );
-    onReceive("info depth 5 seldepth 10 currmove 2g2f");
+    onReceive("info depth 5 seldepth 10 currmove 1e2e");
     expect(handlers.info).lastCalledWith("position test01-ponder", {
       depth: 5,
       seldepth: 10,
-      currmove: "2g2f",
+      currmove: "1e2e",
     });
     engine.ponderHit({
       btime: 53e3,
@@ -253,8 +253,8 @@ describe("background/usi/engine", () => {
       winc: 5e3,
     });
     expect(mockChildProcess.prototype.send).lastCalledWith("ponderhit");
-    onReceive("bestmove 1g1f");
-    expect(handlers.bestmove).lastCalledWith("position test01-ponder", "1g1f", undefined);
+    onReceive("bestmove 5d5c");
+    expect(handlers.bestmove).lastCalledWith("position test01-ponder", "5d5c", undefined);
     expect(handlers.goEnd).toBeCalledTimes(2);
     engine.gameover(GameResult.WIN);
     expect(mockChildProcess.prototype.send).lastCalledWith("gameover win");
@@ -283,8 +283,8 @@ describe("background/usi/engine", () => {
     });
     engine.stop();
     expect(mockChildProcess.prototype.send).lastCalledWith("stop");
-    onReceive("bestmove 2g2f");
-    expect(handlers.bestmove).lastCalledWith("position test02", "2g2f", undefined);
+    onReceive("bestmove 1e2e");
+    expect(handlers.bestmove).lastCalledWith("position test02", "1e2e", undefined);
     expect(handlers.goEnd).toBeCalledTimes(3);
     engine.gameover(GameResult.LOSE);
     expect(mockChildProcess.prototype.send).lastCalledWith("gameover lose");
@@ -323,7 +323,7 @@ describe("background/usi/engine", () => {
       "go btime 60000 wtime 60000 binc 5000 winc 5000",
     );
     onReceive(
-      "info depth 5 seldepth 10 time 79 nodes 432 nps 7654321 multipv 1 score cp 123 currmove 7g7f hashfull 300 pv 7g7f 3c3d 2g2f",
+      "info depth 5 seldepth 10 time 79 nodes 432 nps 7654321 multipv 1 score cp 123 currmove 2e3d hashfull 300 pv 2e3d 4a3b 1e2e",
     );
     expect(handlers.info).lastCalledWith("position test01", {
       depth: 5,
@@ -332,8 +332,8 @@ describe("background/usi/engine", () => {
       timeMs: 79,
       nodes: 432,
       nps: 7654321,
-      currmove: "7g7f",
-      pv: ["7g7f", "3c3d", "2g2f"],
+      currmove: "2e3d",
+      pv: ["2e3d", "4a3b", "1e2e"],
       hashfullPerMill: 300,
       multipv: 1,
     });
@@ -341,8 +341,8 @@ describe("background/usi/engine", () => {
     expect(handlers.info).lastCalledWith("position test01", {
       string: "foo bar baz",
     });
-    onReceive("bestmove 7g7f ponder 3c3d");
-    expect(handlers.bestmove).lastCalledWith("position test01", "7g7f", "3c3d");
+    onReceive("bestmove 2e3d ponder 4a3b");
+    expect(handlers.bestmove).lastCalledWith("position test01", "2e3d", "4a3b");
     engine.goPonder("position test01-ponder", {
       btime: 53e3,
       wtime: 60e3,
@@ -353,11 +353,11 @@ describe("background/usi/engine", () => {
     expect(mockChildProcess.prototype.send).toBeCalledTimes(7);
     expect(mockChildProcess.prototype.send).nthCalledWith(6, "position test01-ponder");
     expect(mockChildProcess.prototype.send).nthCalledWith(7, "go ponder"); // early-ponder では go ponder で時間情報を送信しない。
-    onReceive("info depth 5 seldepth 10 currmove 2g2f");
+    onReceive("info depth 5 seldepth 10 currmove 1e2e");
     expect(handlers.info).lastCalledWith("position test01-ponder", {
       depth: 5,
       seldepth: 10,
-      currmove: "2g2f",
+      currmove: "1e2e",
     });
     engine.ponderHit({
       btime: 53e3,
@@ -369,8 +369,8 @@ describe("background/usi/engine", () => {
     expect(mockChildProcess.prototype.send).lastCalledWith(
       "ponderhit btime 53000 wtime 60000 binc 5000 winc 5000", // early-ponder では ponderhit で時間情報を送信する。
     );
-    onReceive("bestmove 1g1f");
-    expect(handlers.bestmove).lastCalledWith("position test01-ponder", "1g1f", undefined);
+    onReceive("bestmove 5d5c");
+    expect(handlers.bestmove).lastCalledWith("position test01-ponder", "5d5c", undefined);
     engine.gameover(GameResult.WIN);
     expect(mockChildProcess.prototype.send).lastCalledWith("gameover win");
 
@@ -418,10 +418,10 @@ describe("background/usi/engine", () => {
 
     // bestmove を受信するとコールバック内から goPonder が呼ばれ、
     // Ready へ遷移した後に position と go ponder が送信される。
-    onReceive("bestmove 7g7f ponder 3c3d");
-    expect(handlers.bestmove).lastCalledWith("position startpos", "7g7f", "3c3d");
+    onReceive("bestmove 2e3d ponder 4a3b");
+    expect(handlers.bestmove).lastCalledWith("position startpos", "2e3d", "4a3b");
     expect(mockChildProcess.prototype.send).toBeCalledTimes(7);
-    expect(mockChildProcess.prototype.send).nthCalledWith(6, "position startpos moves 7g7f 3c3d");
+    expect(mockChildProcess.prototype.send).nthCalledWith(6, "position startpos moves 2e3d 4a3b");
     expect(mockChildProcess.prototype.send).nthCalledWith(7, "go ponder");
     expect(handlers.goEnd).toBeCalledTimes(1);
 
@@ -439,12 +439,12 @@ describe("background/usi/engine", () => {
     );
 
     // 2 手目以降も同様に継続できる。
-    onReceive("bestmove 2g2f ponder 8c8d");
-    expect(handlers.bestmove).lastCalledWith("position startpos moves 7g7f 3c3d", "2g2f", "8c8d");
+    onReceive("bestmove 1e2e ponder 3a2b");
+    expect(handlers.bestmove).lastCalledWith("position startpos moves 2e3d 4a3b", "1e2e", "3a2b");
     expect(mockChildProcess.prototype.send).toBeCalledTimes(10);
     expect(mockChildProcess.prototype.send).nthCalledWith(
       9,
-      "position startpos moves 7g7f 3c3d moves 2g2f 8c8d",
+      "position startpos moves 2e3d 4a3b moves 1e2e 3a2b",
     );
     expect(mockChildProcess.prototype.send).nthCalledWith(10, "go ponder");
     expect(handlers.goEnd).toBeCalledTimes(2);
@@ -471,8 +471,8 @@ describe("background/usi/engine", () => {
     expect(mockChildProcess.prototype.send).toBeCalledTimes(5);
     expect(mockChildProcess.prototype.send).nthCalledWith(4, "position test01");
     expect(mockChildProcess.prototype.send).nthCalledWith(5, "go mate infinite");
-    onReceive("checkmate 2c2b 3a2b 3c3a+");
-    expect(handlers.checkmate).lastCalledWith("position test01", ["2c2b", "3a2b", "3c3a+"]);
+    onReceive("checkmate B*2b 2a2b G*1b");
+    expect(handlers.checkmate).lastCalledWith("position test01", ["B*2b", "2a2b", "G*1b"]);
     expect(handlers.checkmateEnd).toBeCalledTimes(1);
 
     engine.goMate("position test02");
@@ -492,8 +492,8 @@ describe("background/usi/engine", () => {
 
     engine.goMate("position test05", 12.3456);
     expect(mockChildProcess.prototype.send).lastCalledWith("go mate 12345");
-    onReceive("checkmate 2c2b 3a2b 3c3a+");
-    expect(handlers.checkmate).lastCalledWith("position test05", ["2c2b", "3a2b", "3c3a+"]);
+    onReceive("checkmate B*2b 2a2b G*1b");
+    expect(handlers.checkmate).lastCalledWith("position test05", ["B*2b", "2a2b", "G*1b"]);
     expect(handlers.checkmateEnd).toBeCalledTimes(5);
 
     engine.quit();
@@ -544,10 +544,10 @@ describe("background/usi/engine", () => {
       11,
       "go btime 60000 wtime 60000 binc 5000 winc 5000",
     );
-    onReceive("bestmove 7g7f ponder 3c3d");
+    onReceive("bestmove 2e3d ponder 4a3b");
     expect(handlers.bestmove).not.toBeCalled(); // 1 局目で要求していた bestmove は無視される。
-    onReceive("bestmove 2g2f ponder 8c8d");
-    expect(handlers.bestmove).lastCalledWith("position test02", "2g2f", "8c8d");
+    onReceive("bestmove 1e2e ponder 3a2b");
+    expect(handlers.bestmove).lastCalledWith("position test02", "1e2e", "3a2b");
   });
 
   it("first_game_interrupted_in_ponder", async () => {
@@ -600,10 +600,10 @@ describe("background/usi/engine", () => {
       11,
       "go btime 60000 wtime 60000 binc 5000 winc 5000",
     );
-    onReceive("bestmove 7g7f ponder 3c3d");
+    onReceive("bestmove 2e3d ponder 4a3b");
     expect(handlers.bestmove).not.toBeCalled(); // 1 局目で要求していた bestmove は無視される。
-    onReceive("bestmove 2g2f ponder 8c8d");
-    expect(handlers.bestmove).lastCalledWith("position test02", "2g2f", "8c8d");
+    onReceive("bestmove 1e2e ponder 3a2b");
+    expect(handlers.bestmove).lastCalledWith("position test02", "1e2e", "3a2b");
   });
 
   it("setoption_reservation", async () => {
@@ -629,7 +629,7 @@ describe("background/usi/engine", () => {
     engine.setOption("MultiPV", 3); // should be reserved
     expect(mockChildProcess.prototype.send).toBeCalledTimes(6);
     expect(mockChildProcess.prototype.send).nthCalledWith(6, "stop"); // only stop command should be sent
-    onReceive("bestmove 7g7f ponder 3c3d");
+    onReceive("bestmove 2e3d ponder 4a3b");
     expect(mockChildProcess.prototype.send).toBeCalledTimes(8);
     expect(mockChildProcess.prototype.send).nthCalledWith(7, "setoption name USI_Hash value 64");
     expect(mockChildProcess.prototype.send).lastCalledWith("setoption name MultiPV value 3");
