@@ -25,12 +25,21 @@ export type GameStartPositionType = SingleGameStartPositionType | "list"; /* 局
 
 export enum JishogiRule {
   NONE = "none",
+  /**
+   * @deprecated 5五将棋では入玉宣言が成立しないため使用しない。
+   * 本家 ShogiHome の設定ファイルとの互換性のためにのみ残している。読み込み時に NONE へ変換される。
+   */
   GENERAL24 = "general24",
+  /**
+   * @deprecated 5五将棋では入玉宣言が成立しないため使用しない。
+   * 本家 ShogiHome の設定ファイルとの互換性のためにのみ残している。読み込み時に NONE へ変換される。
+   */
   GENERAL27 = "general27",
   TRY = "try",
 }
 
-export const DeclarableJishogiRules = [JishogiRule.GENERAL24, JishogiRule.GENERAL27];
+/** 5五将棋で選択可能な持将棋ルール */
+export const AvailableJishogiRules = [JishogiRule.NONE, JishogiRule.TRY];
 
 export type SingleGameSettings = {
   black: PlayerSettings;
@@ -140,6 +149,10 @@ export function normalizeGameSettings(
   };
   if (!result.autoSaveDirectory) {
     result.autoSaveDirectory = removeLastSlash(opts?.autoSaveDirectory || "");
+  }
+  // mini-shogihome: 24点法・27点法などの宣言ルールは5五将棋では成立しないため「なし」として扱う。
+  if (!AvailableJishogiRules.includes(result.jishogiRule)) {
+    result.jishogiRule = JishogiRule.NONE;
   }
   return result;
 }

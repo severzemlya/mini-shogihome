@@ -129,7 +129,7 @@ describe("PrecedentsView", () => {
     });
     let resolveSecond: (s: PrecedentSearchSummary) => void = () => {};
     mockAPI.searchPrecedents
-      .mockResolvedValueOnce({ ...summary(1), nextMoves: [nextMove("7g7f")] })
+      .mockResolvedValueOnce({ ...summary(1), nextMoves: [nextMove("5d5c")] })
       .mockReturnValueOnce(new Promise((resolve) => (resolveSecond = resolve)));
     mockAPI.getPrecedentPage.mockImplementation(async (searchId: number) =>
       searchId === 1 ? [item(0, "A1"), item(1, "A2")] : [item(0, "B1"), item(1, "B2")],
@@ -144,26 +144,26 @@ describe("PrecedentsView", () => {
     await vi.advanceTimersByTimeAsync(500);
     await flushPromises();
     expect(wrapper.find(".waiting").exists()).toBe(false);
-    expect(wrapper.find(".next-move").text()).toContain("７六歩");
+    expect(wrapper.find(".next-move").text()).toContain("５三歩");
     // 次の手ごとには局数だけを表示し、勝率 (パーセンテージ) は表示しない
     expect(wrapper.find(".next-move-stats").text()).toBe(t.nGames(2));
     expect(wrapper.findAll(".list-item .black").map((e) => e.text())).toEqual(["A1", "A2"]);
 
     // 局面を進めると、結果が届くまで前の局面の結果 (USI に変換できない次の手を含む) を表示しない
-    store.doMove(store.record.position.createMoveByUSI("7g7f")!);
+    store.doMove(store.record.position.createMoveByUSI("5d5c")!);
     await flushPromises();
     expect(wrapper.find(".waiting").text()).toBe(t.processingPleaseWait);
     expect(wrapper.find(".next-moves").exists()).toBe(false);
     expect(wrapper.find(".list-item").exists()).toBe(false);
-    expect(wrapper.text()).not.toContain("7g7f");
+    expect(wrapper.text()).not.toContain("5d5c");
     await vi.advanceTimersByTimeAsync(500);
     await flushPromises();
     expect(wrapper.find(".waiting").exists()).toBe(true);
 
-    resolveSecond({ ...summary(2), nextMoves: [nextMove("3c3d")] });
+    resolveSecond({ ...summary(2), nextMoves: [nextMove("1b1c")] });
     await flushPromises();
     expect(wrapper.find(".waiting").exists()).toBe(false);
-    expect(wrapper.find(".next-move").text()).toContain("３四歩");
+    expect(wrapper.find(".next-move").text()).toContain("１三歩");
     expect(wrapper.findAll(".list-item .black").map((e) => e.text())).toEqual(["B1", "B2"]);
   });
 });

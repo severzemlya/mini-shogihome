@@ -1,8 +1,9 @@
 import { shallowMount } from "@vue/test-utils";
-import { Move, Position } from "tsshogi";
+import { BOARD_SIZE, Move, Position } from "tsshogi";
 import { RectSize } from "@/common/assets/geometry.js";
 import SimpleBoardView from "@/renderer/view/primitive/SimpleBoardView.vue";
 
+// 先頭の text 要素は座標ラベル (筋と段で BOARD_SIZE * 2 個) で、その後に盤上の駒が続く。
 const originalUserAgent = window.navigator.userAgent;
 
 const setUserAgent = (value: string) => {
@@ -23,7 +24,7 @@ const mountSimpleBoard = () => {
 
 const mountSimpleBoardWithLastMove = (lastMoveColor?: string) => {
   const position = new Position();
-  const move = position.createMoveByUSI("7g7f") as Move;
+  const move = position.createMoveByUSI("4e4d") as Move;
   position.doMove(move);
   return shallowMount(SimpleBoardView, {
     props: {
@@ -89,11 +90,21 @@ describe("SimpleBoardView", () => {
   it("applies larger positive dy on Windows than on non-Windows", () => {
     setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
     const windowsWrapper = mountSimpleBoard();
-    const windowsDy = parseDy(windowsWrapper.findAll("text").slice(18)[0].attributes("dy"));
+    const windowsDy = parseDy(
+      windowsWrapper
+        .findAll("text")
+        .slice(BOARD_SIZE * 2)[0]
+        .attributes("dy"),
+    );
 
     setUserAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)");
     const macWrapper = mountSimpleBoard();
-    const macDy = parseDy(macWrapper.findAll("text").slice(18)[0].attributes("dy"));
+    const macDy = parseDy(
+      macWrapper
+        .findAll("text")
+        .slice(BOARD_SIZE * 2)[0]
+        .attributes("dy"),
+    );
 
     expect(windowsDy).toBeGreaterThan(macDy);
     expect(macDy).toBe(0);
@@ -102,7 +113,7 @@ describe("SimpleBoardView", () => {
   it("uses positive dy for both white and black board pieces on Windows mincho", () => {
     setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
     const wrapper = mountSimpleBoard();
-    const pieceTexts = wrapper.findAll("text").slice(18);
+    const pieceTexts = wrapper.findAll("text").slice(BOARD_SIZE * 2);
 
     const whitePiece = pieceTexts.find((text) => !!text.attributes("transform"));
     const blackPiece = pieceTexts.find((text) => !text.attributes("transform"));
@@ -228,7 +239,7 @@ describe("SimpleBoardView", () => {
   it("does not apply dy correction to gothic on Windows", () => {
     setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
     const wrapper = mountSimpleBoardWithTypeface("gothic");
-    const pieceTexts = wrapper.findAll("text").slice(18);
+    const pieceTexts = wrapper.findAll("text").slice(BOARD_SIZE * 2);
     const blackPiece = pieceTexts.find((text) => !text.attributes("transform"));
     if (!blackPiece) {
       throw new Error("black piece not found");

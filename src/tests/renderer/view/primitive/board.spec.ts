@@ -49,7 +49,7 @@ describe("BoardView", () => {
     ).toHaveLength(1);
     expect(
       imgs.filter((img) => img.attributes()["src"] === "./piece/hitomoji/black_gold.png"),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
     expect(
       imgs.filter((img) => img.attributes()["src"] === "./piece/hitomoji_gothic/black_gold.png"),
     ).toHaveLength(0);
@@ -69,43 +69,43 @@ describe("BoardView", () => {
 
     it("移動先に駒がある場合は移動する駒の側の駒台へ移す", async () => {
       const position = new Position();
-      const changes = await editSquares(position, new Square(8, 8), new Square(8, 3));
+      const changes = await editSquares(position, new Square(2, 5), new Square(1, 2));
       expect(changes).toEqual([
-        { move: { from: new Square(8, 3), to: "black" } },
-        { move: { from: new Square(8, 8), to: new Square(8, 3) } },
+        { move: { from: new Square(1, 2), to: "black" } },
+        { move: { from: new Square(2, 5), to: new Square(1, 2) } },
       ]);
       const edited = position.clone();
       for (const change of changes) {
         expect(edited.edit(change)).toBeTruthy();
       }
-      expect(edited.sfen).toBe("lnsgkgsnl/1r5b1/pBppppppp/9/9/9/PPPPPPPPP/7R1/LNSGKGSNL b P 1");
+      expect(edited.sfen).toBe("rbsgk/4B/5/P4/KGS1R b P 1");
     });
 
     it("移動先に同じ側の駒がある場合も駒台へ移す", async () => {
       const position = new Position();
-      const changes = await editSquares(position, new Square(8, 8), new Square(7, 7));
+      const changes = await editSquares(position, new Square(2, 5), new Square(3, 5));
       expect(changes).toEqual([
-        { move: { from: new Square(7, 7), to: "black" } },
-        { move: { from: new Square(8, 8), to: new Square(7, 7) } },
+        { move: { from: new Square(3, 5), to: "black" } },
+        { move: { from: new Square(2, 5), to: new Square(3, 5) } },
       ]);
     });
 
     it("移動先が玉の場合は入れ替える", async () => {
       const position = new Position();
-      const changes = await editSquares(position, new Square(8, 8), new Square(5, 1));
-      expect(changes).toEqual([{ move: { from: new Square(8, 8), to: new Square(5, 1) } }]);
+      const changes = await editSquares(position, new Square(2, 5), new Square(1, 1));
+      expect(changes).toEqual([{ move: { from: new Square(2, 5), to: new Square(1, 1) } }]);
     });
 
     it("移動先が空のマスの場合は移動のみ", async () => {
       const position = new Position();
-      const changes = await editSquares(position, new Square(8, 8), new Square(5, 5));
-      expect(changes).toEqual([{ move: { from: new Square(8, 8), to: new Square(5, 5) } }]);
+      const changes = await editSquares(position, new Square(2, 5), new Square(3, 3));
+      expect(changes).toEqual([{ move: { from: new Square(2, 5), to: new Square(3, 3) } }]);
     });
 
     it("同じマスをダブルクリックすると駒を反転する", async () => {
       const wrapper = mountEditable(new Position());
       const squares = wrapper.find(".board.operation").findAll("div");
-      const square = new Square(8, 8);
+      const square = new Square(2, 5);
       await squares[square.index].trigger("click");
       await squares[square.index].trigger("click");
       await squares[square.index].trigger("dblclick");
@@ -115,9 +115,9 @@ describe("BoardView", () => {
     it("異なるマスを素早くタップして発生した dblclick では反転しない", async () => {
       const wrapper = mountEditable(new Position());
       const squares = wrapper.find(".board.operation").findAll("div");
-      const from = new Square(8, 8);
+      const from = new Square(2, 5);
       // 移動先に駒があるマスを選ぶ（emit 後も props の局面は変化しないため）。
-      const to = new Square(5, 1);
+      const to = new Square(1, 1);
       await squares[from.index].trigger("click");
       await squares[to.index].trigger("click");
       await squares[to.index].trigger("dblclick");
@@ -127,7 +127,7 @@ describe("BoardView", () => {
     it("右クリックでは直前のクリックに関係なく駒を反転する", async () => {
       const wrapper = mountEditable(new Position());
       const squares = wrapper.find(".board.operation").findAll("div");
-      const square = new Square(8, 8);
+      const square = new Square(2, 5);
       await squares[square.index].trigger("contextmenu");
       expect(wrapper.emitted("edit")).toEqual([[[{ rotate: square }]]]);
     });
@@ -156,7 +156,8 @@ describe("BoardView", () => {
     it("盤上の駒を選択すると移動可能なマスが表示される", async () => {
       const wrapper = mountMovable(new Position(), true);
       expect(wrapper.findAll(".movable-marker")).toHaveLength(0);
-      await clickSquare(wrapper, new Square(5, 9));
+      // 1五の飛車は 1四・1三・1二 (歩を取る) へ移動できる。
+      await clickSquare(wrapper, new Square(1, 5));
       expect(wrapper.findAll(".movable-marker")).toHaveLength(3);
       // 選択したマスがハイライトされる。
       const selected = wrapper.findAll(".board .highlight.selected");
@@ -165,9 +166,10 @@ describe("BoardView", () => {
         wrapper
           .find(".board:not(.operation)")
           .findAll(".highlight")
-          [new Square(5, 9).index].attributes("style"),
+          [new Square(1, 5).index].attributes("style"),
       );
-      await clickSquare(wrapper, new Square(7, 7));
+      // 5四の歩は 5三 へのみ移動できる。
+      await clickSquare(wrapper, new Square(5, 4));
       expect(wrapper.findAll(".movable-marker")).toHaveLength(1);
     });
 
@@ -178,22 +180,22 @@ describe("BoardView", () => {
     });
 
     it("王手放置となるマスは除外される", async () => {
-      // 5八の金は5一の飛車に釘付けにされている。
-      const position = Position.newBySFEN("4r4/9/9/9/9/9/9/4G4/4K4 b - 1") as Position;
+      // 5四の金は5一の飛車に釘付けにされているため 5三 へのみ移動できる。
+      const position = Position.newBySFEN("r4/5/5/G4/K4 b - 1") as Position;
       const wrapper = mountMovable(position, true);
-      await clickSquare(wrapper, new Square(5, 8));
+      await clickSquare(wrapper, new Square(5, 4));
       expect(wrapper.findAll(".movable-marker")).toHaveLength(1);
     });
 
     it("持ち駒を選択すると打てるマスが表示される（二歩と行き所のない駒を除外）", async () => {
-      const position = Position.newBySFEN("4k4/9/9/9/9/9/9/9/P3K4 b P 1") as Position;
+      const position = Position.newBySFEN("4k/5/5/5/P3K b P 1") as Position;
       const wrapper = mountMovable(position, true);
       // 先手の駒台: タッチ領域 + 歩のポインター
       const pointers = wrapper.findAll(".hand.operation")[0].findAll("div");
       await pointers[1].trigger("click");
-      // 9筋は二歩、1段目は行き所なし、5九は玉がいるため除外。
-      // 8筋 × 8段 - 1 = 63
-      expect(wrapper.findAll(".movable-marker")).toHaveLength(63);
+      // 5筋は二歩、1段目は行き所なし、1五は玉がいるため除外。
+      // 4筋 × 4段 - 1 = 15
+      expect(wrapper.findAll(".movable-marker")).toHaveLength(15);
       // 盤上のマスではなく駒台の歩がハイライトされる。
       expect(wrapper.findAll(".board .highlight.selected")).toHaveLength(0);
       expect(wrapper.findAll(".hand .highlight.selected")).toHaveLength(1);
@@ -201,7 +203,7 @@ describe("BoardView", () => {
 
     it("設定がオフの場合は表示されない", async () => {
       const wrapper = mountMovable(new Position(), false);
-      await clickSquare(wrapper, new Square(5, 9));
+      await clickSquare(wrapper, new Square(1, 5));
       expect(wrapper.findAll(".movable-marker")).toHaveLength(0);
     });
   });

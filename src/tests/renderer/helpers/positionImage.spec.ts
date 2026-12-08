@@ -9,9 +9,9 @@ import {
 const testRecord = () => {
   const record = importKIF(`
 手数----指手---------消費時間--
-   1 ２六歩(27)   ( 0:00/0:00:00)
-   2 ８四歩(83)   ( 0:00/0:00:00)
-   3 ２五歩(26)   ( 0:00/0:00:00)
+   1 ４四金(45)   ( 0:00/0:00:00)
+   2 ２二金(21)   ( 0:00/0:00:00)
+   3 ３四銀(35)   ( 0:00/0:00:00)
 `) as Record;
   record.goto(3);
   return record;
@@ -25,21 +25,21 @@ describe("helpers/positionImage", () => {
     expect(build(PositionImageHeaderType.NONE)).toBe("");
     expect(build(PositionImageHeaderType.BOOKMARK)).toBe("第1図");
     expect(build(PositionImageHeaderType.CUSTOM)).toBe("テーマ図");
-    expect(build(PositionImageHeaderType.LAST_MOVE)).toBe("☗２五歩まで");
-    expect(build(PositionImageHeaderType.PLY_AND_LAST_MOVE)).toBe("3手目 ☗２五歩まで");
-    expect(build(PositionImageHeaderType.BOOKMARK_AND_LAST_MOVE)).toBe("第1図 は ☗２五歩まで");
-    expect(build(PositionImageHeaderType.CUSTOM_AND_LAST_MOVE)).toBe("テーマ図 は ☗２五歩まで");
+    expect(build(PositionImageHeaderType.LAST_MOVE)).toBe("☗３四銀まで");
+    expect(build(PositionImageHeaderType.PLY_AND_LAST_MOVE)).toBe("3手目 ☗３四銀まで");
+    expect(build(PositionImageHeaderType.BOOKMARK_AND_LAST_MOVE)).toBe("第1図 は ☗３四銀まで");
+    expect(build(PositionImageHeaderType.CUSTOM_AND_LAST_MOVE)).toBe("テーマ図 は ☗３四銀まで");
     expect(build(PositionImageHeaderType.BRACKETED_BOOKMARK)).toBe("【第1図】");
     expect(build(PositionImageHeaderType.BRACKETED_CUSTOM)).toBe("【テーマ図】");
-    expect(build(PositionImageHeaderType.BRACKETED_LAST_MOVE)).toBe("【☗２五歩まで】");
+    expect(build(PositionImageHeaderType.BRACKETED_LAST_MOVE)).toBe("【☗３四銀まで】");
     expect(build(PositionImageHeaderType.BRACKETED_PLY_AND_LAST_MOVE)).toBe(
-      "【3手目 ☗２五歩まで】",
+      "【3手目 ☗３四銀まで】",
     );
     expect(build(PositionImageHeaderType.BRACKETED_BOOKMARK_AND_LAST_MOVE)).toBe(
-      "【第1図 は ☗２五歩まで】",
+      "【第1図 は ☗３四銀まで】",
     );
     expect(build(PositionImageHeaderType.BRACKETED_CUSTOM_AND_LAST_MOVE)).toBe(
-      "【テーマ図 は ☗２五歩まで】",
+      "【テーマ図 は ☗３四銀まで】",
     );
   });
 
@@ -50,8 +50,8 @@ describe("helpers/positionImage", () => {
       buildPositionImageHeader(record, type, { bookmark: "", custom: "テーマ図" });
     expect(build(PositionImageHeaderType.BOOKMARK)).toBe("");
     expect(build(PositionImageHeaderType.BRACKETED_BOOKMARK)).toBe("");
-    expect(build(PositionImageHeaderType.BOOKMARK_AND_LAST_MOVE)).toBe("☗２五歩まで");
-    expect(build(PositionImageHeaderType.BRACKETED_BOOKMARK_AND_LAST_MOVE)).toBe("【☗２五歩まで】");
+    expect(build(PositionImageHeaderType.BOOKMARK_AND_LAST_MOVE)).toBe("☗３四銀まで");
+    expect(build(PositionImageHeaderType.BRACKETED_BOOKMARK_AND_LAST_MOVE)).toBe("【☗３四銀まで】");
   });
 
   it("buildPositionImageHeader/noLastMove", () => {

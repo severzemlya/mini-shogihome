@@ -1,6 +1,7 @@
 import * as uri from "@/common/uri.js";
 import { BasicPlayer } from "@/renderer/players/basic.js";
-import { importKI2, Move, Record } from "tsshogi";
+import { Move, Record } from "tsshogi";
+import { MATE_IN_1, WHITE_MATED_SFEN } from "@/tests/mock/minishogi.js";
 
 const timeStates = {
   black: {
@@ -17,7 +18,8 @@ const timeStates = {
 
 describe("players/basic", () => {
   beforeAll(() => {
-    vi.useFakeTimers();
+    // 思考ルーチンは Date.now() で思考時間を計るため、Date はフェイクにしない。
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   });
 
   afterAll(() => {
@@ -43,34 +45,39 @@ describe("players/basic", () => {
     expect(record.position.isValidMove(result)).toBeTruthy();
   });
 
+  it("legalMoveFromInitialPosition", () => {
+    // 5五将棋の初期局面から合法手を指す (Lv.2 は時間制限まで探索する)。
+    for (const playerURI of [
+      uri.ES_BASIC_ENGINE_STATIC_ROOK_V1,
+      uri.ES_BASIC_ENGINE_RANGING_ROOK_V1,
+    ]) {
+      const player = new BasicPlayer(playerURI);
+      const record = new Record();
+      const handler = {
+        onMove: vi.fn(),
+        onResign: vi.fn(),
+        onWin: vi.fn(),
+        onError: vi.fn(),
+      };
+      player.startSearch(record.position, record.usi, timeStates, handler);
+      vi.runOnlyPendingTimers();
+      expect(handler.onMove).toHaveBeenCalled();
+      expect(handler.onResign).not.toHaveBeenCalled();
+      const result = handler.onMove.mock.calls[0][0] as Move;
+      expect(record.position.isValidMove(result)).toBeTruthy();
+    }
+  });
+
   it("specificMoves", () => {
+    // 1手詰めの局面では Lv.1 と Lv.2 のどちらも唯一の詰め手を指す。
     const testCases = [
-      {
-        uri: uri.ES_BASIC_ENGINE_STATIC_ROOK_V1,
-        ki2: "手合割：平手\n▲２六歩 △３四歩 ▲７六歩 △８八角成 ▲同　銀 △３二金 ▲２五歩",
-        want: "3a2b",
-      },
-      {
-        uri: uri.ES_BASIC_ENGINE_STATIC_ROOK_V1,
-        ki2: "手合割：平手\n▲２六歩 △８四歩 ▲２五歩 △８五歩",
-        want: "7g7f",
-      },
-      {
-        uri: uri.ES_BASIC_ENGINE_RANGING_ROOK_V1,
-        ki2: "手合割：平手\n▲７六歩 △３四歩 ▲２六歩 △４四歩 ▲２五歩",
-        want: "2b3c",
-      },
-      {
-        uri: uri.ES_BASIC_ENGINE_RANGING_ROOK_V1,
-        ki2: "手合割：平手\n▲７六歩 △８四歩 ▲６八飛 △８五歩",
-        want: "8h7g",
-      },
+      { uri: uri.ES_BASIC_ENGINE_STATIC_ROOK_V1, sfen: MATE_IN_1.sfen, want: MATE_IN_1.move },
+      { uri: uri.ES_BASIC_ENGINE_RANGING_ROOK_V1, sfen: MATE_IN_1.sfen, want: MATE_IN_1.move },
     ];
     for (let i = 0; i < 10; i++) {
       for (const testCase of testCases) {
         const player = new BasicPlayer(testCase.uri);
-        const record = importKI2(testCase.ki2) as Record;
-        record.goto(record.moves.length);
+        const record = Record.newByUSI(`position sfen ${testCase.sfen}`) as Record;
         const handler = {
           onMove: vi.fn(),
           onResign: vi.fn(),
@@ -90,24 +97,10 @@ describe("players/basic", () => {
   });
 
   it("resign", () => {
+    // 後手玉が詰んでいて合法手が無い局面ではすべてのエンジンが投了する。
     for (const playerURI of uri.ES_BASIC_ENGINE_LIST) {
       const player = new BasicPlayer(playerURI);
-      const ki2 = `後手の持駒：なし
-  ９ ８ ７ ６ ５ ４ ３ ２ １
-+---------------------------+
-| ・ ・ ・ ・ ・ 全 ・ ・v香|一
-| ・ 龍 ・ ・ ・ ・ ・ ・ ・|二
-| ・ ・v歩 ・v歩 馬v銀v歩 ・|三
-| ・v歩 ・v歩 ・ ・ ・ ・v歩|四
-| ・ ・ ・ ・ ・ ・ ・ ・v玉|五
-| 香 ・ ・ ・ 歩 ・v歩 ・ 香|六
-| ・ ・ ・ ・ ・ ・ 歩 歩 歩|七
-| ・ 歩 金 角 ・ ・ ・ 飛 ・|八
-| ・ ・ ・ 玉 ・ ・ 銀 桂 香|九
-+---------------------------+
-先手の持駒：　金三　銀　桂三　歩六
-後手番`;
-      const record = importKI2(ki2) as Record;
+      const record = Record.newByUSI(`position sfen ${WHITE_MATED_SFEN}`) as Record;
       const handler = {
         onMove: vi.fn(),
         onResign: vi.fn(),

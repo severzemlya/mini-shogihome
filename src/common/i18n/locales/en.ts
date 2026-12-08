@@ -429,8 +429,6 @@ export const en: Texts = {
   parallelism: "Parallelism",
   parallelGame: "Parallel Game",
   jishogi: "Jishogi",
-  rule24: "24-point rule",
-  rule27: "27-point rule",
   tryRule: "TRY rule",
   autoRelogin: "Auto Re-Login",
   restartItEveryGame: "Restart it Every Game",

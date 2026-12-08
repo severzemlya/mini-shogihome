@@ -18,12 +18,12 @@ const validCollection: NextMoveCollection = {
   },
   problems: [
     {
-      sfen: "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1",
+      sfen: "rbsgk/4p/5/P4/KGSBR b - 1",
       candidates: [
-        { usi: "2g2f", score: 50, depth: 20, accepted: true, pv: ["2g2f", "8c8d"] },
-        { usi: "7g7f", score: 30, depth: 20, accepted: false, pv: ["7g7f", "3c3d"] },
+        { usi: "4e4d", score: 50, depth: 20, accepted: true, pv: ["4e4d", "2a2b"] },
+        { usi: "3e3d", score: 30, depth: 20, accepted: false, pv: ["3e3d", "2a2b"] },
       ],
-      actualMove: { usi: "9g9f", score: -100, scoreSource: "research" },
+      actualMove: { usi: "5d5c", score: -100, scoreSource: "research" },
       analysis: { scoreBeforeMove: 40, scoreAfterMove: -120 },
       source: { path: "/path/to/file.kif", ply: 1, blackPlayer: "先手", whitePlayer: "後手" },
     },
@@ -31,31 +31,25 @@ const validCollection: NextMoveCollection = {
 };
 
 const problemWithPreviousMove = {
-  sfen: "lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1",
-  candidates: [{ usi: "8c8d", score: -20, accepted: true }],
-  actualMove: { usi: "9c9d", score: 100 },
+  sfen: "rbsgk/4p/P4/5/KGSBR w - 1",
+  candidates: [{ usi: "1b1c", score: -20, accepted: true }],
+  actualMove: { usi: "2a2b", score: 100 },
   previousMove: {
-    usi: "7g7f",
-    sfen: "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1",
+    usi: "5d5c",
+    sfen: "rbsgk/4p/5/P4/KGSBR b - 1",
   },
 };
 
 describe("common/nextmove/collection", () => {
   it("normalizeProblemSFEN", () => {
-    expect(
-      normalizeProblemSFEN("lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 42"),
-    ).toBe("lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1");
+    expect(normalizeProblemSFEN("rbsgk/4p/5/P4/KGSBR b - 42")).toBe("rbsgk/4p/5/P4/KGSBR b - 1");
   });
 
   it("getProblemPositionKey", () => {
-    const key1 = getProblemPositionKey(
-      "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 42",
-    );
-    const key2 = getProblemPositionKey(
-      "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1",
-    );
+    const key1 = getProblemPositionKey("rbsgk/4p/5/P4/KGSBR b - 42");
+    const key2 = getProblemPositionKey("rbsgk/4p/5/P4/KGSBR b - 1");
     expect(key1).toBe(key2);
-    expect(key1).toBe("lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b -");
+    expect(key1).toBe("rbsgk/4p/5/P4/KGSBR b -");
   });
 
   it("serialize/parse", () => {
@@ -93,7 +87,7 @@ describe("common/nextmove/collection", () => {
       problems: [
         {
           ...validCollection.problems[0],
-          candidates: [{ usi: "2h2f" }], // 飛車は2六へ移動できるが2七に歩があるため不正
+          candidates: [{ usi: "1e1a" }], // 飛車の利きの筋だが1二に歩があるため1一へは移動できない
         },
       ],
     });
@@ -163,7 +157,7 @@ describe("common/nextmove/collection", () => {
       problems: [
         {
           ...problemWithPreviousMove,
-          previousMove: { ...problemWithPreviousMove.previousMove, usi: "2g2f" },
+          previousMove: { ...problemWithPreviousMove.previousMove, usi: "4e4d" },
         },
       ],
     });

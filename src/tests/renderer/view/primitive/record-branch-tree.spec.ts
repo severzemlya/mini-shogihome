@@ -12,11 +12,11 @@ function append(record: Record, usi: string): void {
 describe("RecordBranchTree", () => {
   it("renders nodes and arcs", () => {
     const record = new Record();
-    append(record, "7g7f");
-    append(record, "3c3d");
-    append(record, "2g2f");
+    append(record, "4e4d");
+    append(record, "2a2b");
+    append(record, "3e3d");
     record.goto(2);
-    append(record, "6g6f");
+    append(record, "5d5c");
     const wrapper = mount(RecordBranchTree, {
       props: { record },
     });
@@ -29,7 +29,7 @@ describe("RecordBranchTree", () => {
 
   it("shows tooltip on hover", async () => {
     const record = new Record();
-    append(record, "7g7f");
+    append(record, "4e4d");
     record.current.comment = "これはコメントです。";
     record.current.bookmark = "序盤";
     record.current.setElapsedMs(12000);
@@ -41,7 +41,7 @@ describe("RecordBranchTree", () => {
     await hitAreas[1].trigger("mouseenter");
     const tooltip = wrapper.find(".tooltip");
     expect(tooltip.exists()).toBeTruthy();
-    expect(tooltip.find(".tooltip-move").text()).toContain("７六歩");
+    expect(tooltip.find(".tooltip-move").text()).toContain("４四金");
     expect(tooltip.find(".tooltip-time").text()).toContain("0:12");
     expect(tooltip.find(".tooltip-bookmark").text()).toBe("序盤");
     expect(tooltip.find(".tooltip-comment").text()).toBe("これはコメントです。");
@@ -54,11 +54,11 @@ describe("RecordBranchTree", () => {
 
   it("marks nodes that have a comment or a bookmark", () => {
     const record = new Record();
-    append(record, "7g7f");
+    append(record, "4e4d");
     record.current.comment = "コメント";
-    append(record, "3c3d");
+    append(record, "2a2b");
     record.current.bookmark = "しおり";
-    append(record, "2g2f");
+    append(record, "3e3d");
     const wrapper = mount(RecordBranchTree, {
       props: { record },
     });
@@ -68,7 +68,7 @@ describe("RecordBranchTree", () => {
 
   it("hides time and comment for the first node tooltip", async () => {
     const record = new Record();
-    append(record, "7g7f");
+    append(record, "4e4d");
     const wrapper = mount(RecordBranchTree, {
       props: { record },
     });
@@ -83,7 +83,7 @@ describe("RecordBranchTree", () => {
 
   it("emits clickNode on hit area click", async () => {
     const record = new Record();
-    append(record, "7g7f");
+    append(record, "4e4d");
     const wrapper = mount(RecordBranchTree, {
       props: { record },
     });

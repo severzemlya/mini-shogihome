@@ -1,7 +1,7 @@
 import { parseUSIPV } from "@/common/game/usi.js";
 import { Player, SearchHandler } from "@/renderer/players/player.js";
 import { PlayerSettings } from "@/common/settings/player.js";
-import { ImmutablePosition, Move } from "tsshogi";
+import { ImmutablePosition } from "tsshogi";
 import { TimeStates } from "@/common/game/time.js";
 
 export type MoveWithOption = {
@@ -35,7 +35,10 @@ export function createMockPlayer(moves: { [usi: string]: MoveWithOption }) {
         h.onWin();
         return Promise.resolve();
       }
-      const move = p.createMoveByUSI(m.usi) as Move;
+      const move = p.createMoveByUSI(m.usi);
+      if (!move) {
+        throw new Error("invalid move in mock: " + m.usi + " (" + usi + ")");
+      }
       h.onMove(
         move,
         m.info && {

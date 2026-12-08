@@ -111,7 +111,8 @@ describe("wasm-engine/catalog", () => {
   // エンジンを追加するのにソースを編集しなくてよいことを、この経路で担保している。
   it("BUILTIN_ENGINE_DIRS", () => {
     const expected = listBuiltinEngines(builtinEngineRoots()).map((engine) => engine.name);
-    expect(expected).toContain("sunfish4-lite");
+    // mini-shogihome: 本家の Sunfish4-Lite は 9×9 専用のため同梱していない (public/engines は空)。
+    expect(expected).toEqual([]);
     expect(BUILTIN_ENGINE_DIRS).toEqual(expected);
   });
 
