@@ -39,7 +39,7 @@ describe("store/analysis", () => {
     mockUSIPlayer.prototype.close.mockResolvedValue();
     const recordManager = new RecordManager();
     recordManager.importRecord(
-      "position sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1 moves 7g7f 3c3d 2g2f 8c8d resign",
+      "position sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 4e4d 2a2b 3e3d 1b1c resign",
     );
     const onFinish = vi.fn();
     const onError = vi.fn();
@@ -99,10 +99,10 @@ describe("store/analysis", () => {
     // 各局面で意図した USI 文字列により探索が開始されている。
     expect(startResearchUSIs()).toEqual([
       "position startpos",
-      "position startpos moves 7g7f",
-      "position startpos moves 7g7f 3c3d",
-      "position startpos moves 7g7f 3c3d 2g2f",
-      "position startpos moves 7g7f 3c3d 2g2f 8c8d",
+      "position startpos moves 4e4d",
+      "position startpos moves 4e4d 2a2b",
+      "position startpos moves 4e4d 2a2b 3e3d",
+      "position startpos moves 4e4d 2a2b 3e3d 1b1c",
     ]);
     recordManager.changePly(0);
     expect(recordManager.record.current.comment).toBe("");
@@ -134,9 +134,7 @@ describe("store/analysis", () => {
     mockUSIPlayer.prototype.stop.mockResolvedValue();
     mockUSIPlayer.prototype.close.mockResolvedValue();
     const recordManager = new RecordManager();
-    recordManager.importRecord(
-      "position sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1 moves 7g7f 3c3d",
-    );
+    recordManager.importRecord("position sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 4e4d 2a2b");
     const manager = new AnalysisManager(recordManager);
     await manager.start({
       ...baseAnalysisSettings,
@@ -149,7 +147,7 @@ describe("store/analysis", () => {
     expect(lastStartResearchUSI()).toBe("position startpos");
     // 初期局面 (ply 0) を解析中に、別局面 (別ファイルの最終局面など) の結果が遅れて届く。
     manager.updateSearchInfo({
-      usi: "position startpos moves 2g2f 8c8d 2f2e",
+      usi: "position startpos moves 5d5c 1b1c 4e4d",
       score: 9999,
       depth: 20,
     });
@@ -178,17 +176,13 @@ describe("store/analysis", () => {
     mockUSIPlayer.prototype.startResearch.mockResolvedValue();
     mockUSIPlayer.prototype.close.mockResolvedValue();
     const recordManager = new RecordManager();
-    recordManager.importRecord(
-      "position sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1 moves 7g7f 3c3d",
-    );
+    recordManager.importRecord("position sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 4e4d 2a2b");
     const manager = new AnalysisManager(recordManager, { keepEngine: true });
     await manager.start({ ...baseAnalysisSettings });
     vi.runOnlyPendingTimers();
     expect(lastStartResearchUSI()).toBe("position startpos");
     // 次のファイルを読み込み、初期局面へ移動する。USI 文字列は前のファイルと同一になる。
-    recordManager.importRecord(
-      "position sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1 moves 2g2f 8c8d",
-    );
+    recordManager.importRecord("position sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 5d5c 1b1c");
     recordManager.changePly(0);
     expect(recordManager.record.usi).toBe("position startpos");
     // 前のファイルの結果が遅れて届いても取り込まない。
@@ -208,13 +202,11 @@ describe("store/analysis", () => {
     mockUSIPlayer.prototype.startResearch.mockResolvedValue();
     mockUSIPlayer.prototype.close.mockResolvedValue();
     const recordManager = new RecordManager();
-    recordManager.importRecord(
-      "position sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1 moves 7g7f 3c3d 2g2f",
-    );
+    recordManager.importRecord("position sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 4e4d 2a2b 3e3d");
     const manager = new AnalysisManager(recordManager, { keepEngine: true });
     await manager.start({ ...baseAnalysisSettings });
     // 最初の探索開始前に、前のファイル (別局面) の結果が遅れて届く。
-    const otherPositionUSI = "position startpos moves 2g2f 8c8d 2f2e 8d8e";
+    const otherPositionUSI = "position startpos moves 5d5c 1b1c 4e4d 2a2b";
     manager.updateSearchInfo({ usi: otherPositionUSI, score: -3000, depth: 30 });
     vi.runOnlyPendingTimers();
     // 初期局面 (ply 0) 本来の結果が届いた後にも、前のファイルの結果が遅れて届く。
@@ -223,7 +215,7 @@ describe("store/analysis", () => {
     manager.updateSearchInfo({ usi: otherPositionUSI, score: -3000, depth: 30 });
     vi.runOnlyPendingTimers();
     // 1 手目の結果が届く。
-    expect(lastStartResearchUSI()).toBe("position startpos moves 7g7f");
+    expect(lastStartResearchUSI()).toBe("position startpos moves 4e4d");
     manager.updateSearchInfo({ usi: lastStartResearchUSI(), score: 20, depth: 20 });
     vi.runOnlyPendingTimers();
     // 初期局面にはコメントを書き込まない。
@@ -244,7 +236,7 @@ describe("store/analysis", () => {
     mockUSIPlayer.prototype.close.mockResolvedValue();
     const recordManager = new RecordManager();
     recordManager.importRecord(
-      "position sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1 moves 7g7f 3c3d 2g2f 8c8d 2f2d 8d8e",
+      "position sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 4e4d 2a2b 3e3d 1b1c 2e1d 2b2c",
     );
     const onFinish = vi.fn();
     const onError = vi.fn();
@@ -295,10 +287,10 @@ describe("store/analysis", () => {
     expect(onError).not.toBeCalled();
     // 開始手数から終了手数までの各局面で意図した USI 文字列により探索が開始されている。
     expect(startResearchUSIs()).toEqual([
-      "position startpos moves 7g7f",
-      "position startpos moves 7g7f 3c3d",
-      "position startpos moves 7g7f 3c3d 2g2f",
-      "position startpos moves 7g7f 3c3d 2g2f 8c8d",
+      "position startpos moves 4e4d",
+      "position startpos moves 4e4d 2a2b",
+      "position startpos moves 4e4d 2a2b 3e3d",
+      "position startpos moves 4e4d 2a2b 3e3d 1b1c",
     ]);
     recordManager.changePly(1);
     expect(recordManager.record.current.comment).toBe("");
@@ -327,7 +319,7 @@ describe("store/analysis", () => {
     mockUSIPlayer.prototype.close.mockResolvedValue();
     const recordManager = new RecordManager();
     recordManager.importRecord(
-      "position sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1 moves 7g7f 3c3d 2g2f 8c8d resign",
+      "position sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 4e4d 2a2b 3e3d 1b1c resign",
     );
     const onFinish = vi.fn();
     const onError = vi.fn();
@@ -385,10 +377,10 @@ describe("store/analysis", () => {
     expect(onError).not.toBeCalled();
     // 降順に各局面で意図した USI 文字列により探索が開始されている。
     expect(startResearchUSIs()).toEqual([
-      "position startpos moves 7g7f 3c3d 2g2f 8c8d",
-      "position startpos moves 7g7f 3c3d 2g2f",
-      "position startpos moves 7g7f 3c3d",
-      "position startpos moves 7g7f",
+      "position startpos moves 4e4d 2a2b 3e3d 1b1c",
+      "position startpos moves 4e4d 2a2b 3e3d",
+      "position startpos moves 4e4d 2a2b",
+      "position startpos moves 4e4d",
       "position startpos",
     ]);
     recordManager.changePly(0);
@@ -420,7 +412,7 @@ describe("store/analysis", () => {
     mockUSIPlayer.prototype.close.mockResolvedValue();
     const recordManager = new RecordManager();
     recordManager.importRecord(
-      "position sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1 moves 7g7f 3c3d 2g2f 8c8d 2f2e 8d8e",
+      "position sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 4e4d 2a2b 3e3d 1b1c 2e1d 2b2c",
     );
     const onFinish = vi.fn();
     const onError = vi.fn();
@@ -472,10 +464,10 @@ describe("store/analysis", () => {
     expect(onError).not.toBeCalled();
     // 降順に終了手数から開始手数までの各局面で意図した USI 文字列により探索が開始されている。
     expect(startResearchUSIs()).toEqual([
-      "position startpos moves 7g7f 3c3d 2g2f 8c8d 2f2e",
-      "position startpos moves 7g7f 3c3d 2g2f 8c8d",
-      "position startpos moves 7g7f 3c3d 2g2f",
-      "position startpos moves 7g7f 3c3d",
+      "position startpos moves 4e4d 2a2b 3e3d 1b1c 2e1d",
+      "position startpos moves 4e4d 2a2b 3e3d 1b1c",
+      "position startpos moves 4e4d 2a2b 3e3d",
+      "position startpos moves 4e4d 2a2b",
     ]);
     recordManager.changePly(0);
     expect(recordManager.record.current.comment).toBe("");
@@ -513,9 +505,7 @@ describe("store/analysis", () => {
     mockUSIPlayer.prototype.startResearch.mockResolvedValue();
     mockUSIPlayer.prototype.close.mockResolvedValue();
     const recordManager = new RecordManager();
-    recordManager.importRecord(
-      "position sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1 moves 7g7f 3c3d",
-    );
+    recordManager.importRecord("position sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 4e4d 2a2b");
     const onFinish = vi.fn();
     const onError = vi.fn();
     const manager = new AnalysisManager(recordManager).on("finish", onFinish).on("error", onError);
@@ -579,7 +569,7 @@ describe("store/analysis", () => {
         mockUSIPlayer.prototype.close.mockResolvedValue();
         const recordManager = new RecordManager();
         recordManager.importRecord(
-          "position sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1 moves 7g7f 3c3d 2g2f 8c8d 2f2e",
+          "position sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 4e4d 2a2b 3e3d 1b1c 2e1d",
         );
         recordManager.changePly(1);
         recordManager.updateComment("初手");
@@ -642,11 +632,11 @@ describe("store/analysis", () => {
         // 各局面で意図した USI 文字列により探索が開始されている。
         expect(startResearchUSIs()).toEqual([
           "position startpos",
-          "position startpos moves 7g7f",
-          "position startpos moves 7g7f 3c3d",
-          "position startpos moves 7g7f 3c3d 2g2f",
-          "position startpos moves 7g7f 3c3d 2g2f 8c8d",
-          "position startpos moves 7g7f 3c3d 2g2f 8c8d 2f2e",
+          "position startpos moves 4e4d",
+          "position startpos moves 4e4d 2a2b",
+          "position startpos moves 4e4d 2a2b 3e3d",
+          "position startpos moves 4e4d 2a2b 3e3d 1b1c",
+          "position startpos moves 4e4d 2a2b 3e3d 1b1c 2e1d",
         ]);
         recordManager.changePly(0);
         expect(recordManager.record.current.comment).toBe("");

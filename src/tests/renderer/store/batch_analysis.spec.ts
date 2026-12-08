@@ -13,19 +13,19 @@ vi.mock("@/renderer/players/usi.js");
 const mockAPI = api as Mocked<API>;
 const mockUSIPlayer = USIPlayer as MockedClass<typeof USIPlayer>;
 
-const sampleKIFU = `手合割：平手
+const sampleKIFU = `手合割：5五将棋
 手数----指手---------消費時間--
-   1 ２六歩(27)   ( 0:00/00:00:00)
-   2 ８四歩(83)   ( 0:00/00:00:00)
-   3 ７六歩(77)   ( 0:00/00:00:00)
+   1 ４四金(45)   ( 0:00/00:00:00)
+   2 ２二金(21)   ( 0:00/00:00:00)
+   3 ３四銀(35)   ( 0:00/00:00:00)
 `;
 
-const analyzedKIFU = `手合割：平手
+const analyzedKIFU = `手合割：5五将棋
 手数----指手---------消費時間--
-   1 ２六歩(27)   ( 0:00/00:00:00)
+   1 ４四金(45)   ( 0:00/00:00:00)
 *#評価値=108
-   2 ８四歩(83)   ( 0:00/00:00:00)
-   3 ７六歩(77)   ( 0:00/00:00:00)
+   2 ２二金(21)   ( 0:00/00:00:00)
+   3 ３四銀(35)   ( 0:00/00:00:00)
 `;
 
 const batchAnalysisSettings: BatchAnalysisSettings = {

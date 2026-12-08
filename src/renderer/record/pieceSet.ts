@@ -11,6 +11,41 @@ export type PieceSet = {
   king: number;
 };
 
+/** 5五将棋の局面編集で駒数を変更できる駒の種類 (桂・香は存在しない) */
+export const editablePieceTypes = [
+  PieceType.KING,
+  PieceType.ROOK,
+  PieceType.BISHOP,
+  PieceType.GOLD,
+  PieceType.SILVER,
+  PieceType.PAWN,
+];
+
+/** 5五将棋の平手の駒数 */
+export const standardPieceSet: Readonly<PieceSet> = {
+  king: 2,
+  rook: 2,
+  bishop: 2,
+  gold: 2,
+  silver: 2,
+  knight: 0,
+  lance: 0,
+  pawn: 2,
+};
+
+/** 局面編集で指定できる1種類あたりの駒数の上限 */
+export const maxPieceCountPerType = Math.max(...Object.values(standardPieceSet));
+
+/** 5五将棋に存在しない駒 (桂・香) の数を 0 とした駒数を返す。 */
+export function toMinishogiPieceSet(counts: Partial<PieceSet>): PieceSet {
+  return {
+    ...standardPieceSet,
+    ...counts,
+    knight: 0,
+    lance: 0,
+  };
+}
+
 export type PieceAdditionDestination = "board" | "blackHand" | "whiteHand";
 
 export function applyPieceSet(

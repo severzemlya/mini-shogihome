@@ -111,9 +111,14 @@ describe("tests/mock/minishogi", () => {
         return mated;
       }),
     ).toBeFalsy();
+    // 手番でない後手の玉に王手が掛かっていない (局面として正しい)
+    expect((Position.newBySFEN(MATE_IN_3.sfen.replace(" b ", " w ")) as Position).checked).toBe(
+      false,
+    );
     const record = play(MATE_IN_3.sfen, MATE_IN_3.moves);
     record.goto(1);
     expect(record.position.checked).toBeTruthy();
+    expect(listLegalMoves(record.position).map((move) => move.usi)).toEqual([MATE_IN_3.moves[1]]);
     record.goto(3);
     expect(record.position.checked).toBeTruthy();
     expect(listLegalMoves(record.position)).toHaveLength(0);

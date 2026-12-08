@@ -6,39 +6,101 @@ import {
   Square,
   countExistingPieces,
 } from "tsshogi";
-import { applyPieceSet } from "@/renderer/record/pieceSet.js";
+import {
+  applyPieceSet,
+  editablePieceTypes,
+  maxPieceCountPerType,
+  standardPieceSet,
+  toMinishogiPieceSet,
+} from "@/renderer/record/pieceSet.js";
 
 describe("record/pieceSet", () => {
+  it("standardPieceSet", () => {
+    // 平手の駒数は 5五将棋の初期局面の駒数と一致する。
+    const counts = countExistingPieces(
+      Position.newBySFEN(InitialPositionSFEN.STANDARD) as Position,
+    );
+    expect(standardPieceSet).toStrictEqual({
+      king: counts.king,
+      rook: counts.rook,
+      bishop: counts.bishop,
+      gold: counts.gold,
+      silver: counts.silver,
+      knight: counts.knight,
+      lance: counts.lance,
+      pawn: counts.pawn,
+    });
+    expect(maxPieceCountPerType).toBe(2);
+    // 桂・香は編集対象に含まない。
+    expect(editablePieceTypes).not.toContain(PieceType.KNIGHT);
+    expect(editablePieceTypes).not.toContain(PieceType.LANCE);
+    expect(editablePieceTypes).toHaveLength(6);
+  });
+
+  it("applyPieceSet/standard", () => {
+    // 空の局面に平手の駒数を設定すると 12 枚の駒が配置される。
+    const position = Position.newBySFEN(InitialPositionSFEN.EMPTY) as Position;
+    applyPieceSet(position, standardPieceSet, "board");
+    const counts = countExistingPieces(position);
+    for (const pieceType of editablePieceTypes) {
+      expect(counts[pieceType]).toBe(2);
+    }
+    expect(counts.knight).toBe(0);
+    expect(counts.lance).toBe(0);
+    expect(Square.all.filter((square) => position.board.at(square))).toHaveLength(12);
+  });
+
+  it("toMinishogiPieceSet", () => {
+    // 桂・香は常に 0 にする (5五将棋に存在しない駒を取り除く)。
+    expect(toMinishogiPieceSet({ gold: 1, knight: 2, lance: 1 })).toStrictEqual({
+      ...standardPieceSet,
+      gold: 1,
+      knight: 0,
+      lance: 0,
+    });
+    const position = Position.newBySFEN("4k/5/5/5/K3L b N 1") as Position;
+    applyPieceSet(
+      position,
+      toMinishogiPieceSet({ king: 2, rook: 0, bishop: 0, gold: 0, silver: 0, pawn: 0 }),
+      "board",
+    );
+    expect(position.sfen).toBe("4k/5/5/5/K4 b - 1");
+  });
+
   it("applyPieceSet/decrease", () => {
     const position = Position.newBySFEN(InitialPositionSFEN.STANDARD) as Position;
     // 減らす方向だけの変更は追加先に関わらず、盤上優先で削除し、次に多い駒台から削除する。
     applyPieceSet(
       position,
-      { king: 1, rook: 1, bishop: 1, gold: 3, silver: 3, knight: 3, lance: 3, pawn: 15 },
+      { king: 1, rook: 1, bishop: 1, gold: 1, silver: 1, knight: 0, lance: 0, pawn: 1 },
       "board",
     );
     const counts = countExistingPieces(position);
     expect(counts.king).toBe(1);
     expect(counts.rook + counts.dragon).toBe(1);
     expect(counts.bishop + counts.horse).toBe(1);
-    expect(counts.gold).toBe(3);
-    expect(counts.silver + counts.promSilver).toBe(3);
-    expect(counts.knight + counts.promKnight).toBe(3);
-    expect(counts.lance + counts.promLance).toBe(3);
-    expect(counts.pawn + counts.promPawn).toBe(15);
+    expect(counts.gold).toBe(1);
+    expect(counts.silver + counts.promSilver).toBe(1);
+    expect(counts.knight + counts.promKnight).toBe(0);
+    expect(counts.lance + counts.promLance).toBe(0);
+    expect(counts.pawn + counts.promPawn).toBe(1);
   });
 
   it("applyPieceSet/increase to board", () => {
     const position = Position.newBySFEN(InitialPositionSFEN.TSUME_SHOGI) as Position;
-    // TSUME_SHOGI は 18 枚の歩が全て後手の駒台にある。1枚増やすと駒台はそのままで盤上に追加される。
+    // TSUME_SHOGI は 2 枚の歩が全て後手の駒台にある。1枚増やすと駒台はそのままで盤上に追加される。
+    expect(position.whiteHand.count(PieceType.PAWN)).toBe(2);
     applyPieceSet(
       position,
-      { king: 1, rook: 2, bishop: 2, gold: 4, silver: 4, knight: 4, lance: 4, pawn: 19 },
+      { king: 1, rook: 2, bishop: 2, gold: 2, silver: 2, knight: 0, lance: 0, pawn: 3 },
       "board",
     );
     const counts = countExistingPieces(position);
-    expect(counts.pawn + counts.promPawn).toBe(19);
-    expect(position.whiteHand.count(PieceType.PAWN)).toBe(18);
+    expect(counts.pawn + counts.promPawn).toBe(3);
+    expect(position.whiteHand.count(PieceType.PAWN)).toBe(2);
+    expect(
+      Square.all.filter((square) => position.board.at(square)?.type === PieceType.PAWN),
+    ).toHaveLength(1);
   });
 
   it("applyPieceSet/increase to blackHand", () => {

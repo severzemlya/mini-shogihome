@@ -441,9 +441,9 @@ describe("usi", () => {
     expect(mockAPI.usiGoMate).toBeCalledWith(100, usi, 10);
     onUSICheckmate(100, usi, MATE_IN_3.moves);
     expect(handler.onCheckmate).toBeCalledTimes(1);
-    expect(handler.onCheckmate.mock.calls[0][0][0].usi).toBe("S*2c");
-    expect(handler.onCheckmate.mock.calls[0][0][1].usi).toBe("2a1a");
-    expect(handler.onCheckmate.mock.calls[0][0][2].usi).toBe("3b2b");
+    expect(handler.onCheckmate.mock.calls[0][0][0].usi).toBe("S*2b");
+    expect(handler.onCheckmate.mock.calls[0][0][1].usi).toBe("2a1b");
+    expect(handler.onCheckmate.mock.calls[0][0][2].usi).toBe("S*2a");
     expect(handler.onNotImplemented).not.toBeCalled();
     expect(handler.onTimeout).not.toBeCalled();
     expect(handler.onNoMate).not.toBeCalled();
