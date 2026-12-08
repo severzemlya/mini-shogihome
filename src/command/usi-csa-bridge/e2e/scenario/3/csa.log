@@ -1,6 +1,7 @@
 # 入玉宣言勝ち (%KACHI / #JISHOGI / #WIN) のシナリオ。
 # エンジンが bestmove win を返し、ブリッジが %KACHI を送信する経路を検証する。
-# 開始局面は後手が宣言条件 (敵陣に玉、玉を除き 12 枚、28 点) を満たしている。
+# 5五将棋に入玉宣言の規定は無いが、エンジンが勝利宣言を選んだ場合の経路は残っているため検証する。
+# 開始局面は後手の玉が先手の陣 (5 段目) にいる局面とする。
 recv:LOGIN usi-csa-bridge test
 send:LOGIN:usi-csa-bridge OK
 send:BEGIN Game_Summary
@@ -23,15 +24,11 @@ send:Increment:5
 send:Least_Time_Per_Move:0
 send:END Time
 send:BEGIN Position
-send:P1 *  *  *  * +OU *  *  *  *
-send:P2 *  *  *  *  *  *  *  *  *
-send:P3 *  *  *  *  *  *  *  *  *
-send:P4 *  *  *  *  *  *  *  *  *
-send:P5 *  *  *  *  *  *  *  *  *
-send:P6 *  *  *  *  *  *  *  *  *
-send:P7-RY-UM-KI-KI-KI-KI-UM-RY *
-send:P8-GI-GI-GI-GI-OU *  *  *  *
-send:P9 *  *  *  *  *  *  *  *  *
+send:P1 *  *  *  * +OU
+send:P2 *  *  *  *  *
+send:P3 *  *  *  *  *
+send:P4-RY-KI-KI *  *
+send:P5-UM-GI-GI-OU *
 send:P+
 send:P-
 send:-

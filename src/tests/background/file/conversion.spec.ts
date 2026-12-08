@@ -312,15 +312,15 @@ describe("conversion", () => {
         destination: "all.sfen",
         enableUSIResign: false,
         expected: [
-          "startpos moves 2g2f 3c3d 7g7f 5c5d 3i4h 8b5b 5i6h 5d5e 6h7h 3a4b 5g5f 4b3c 5f5e 3c4d 4h5g 4d5e P*5f 5e4d 4i5h",
-          "startpos moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b",
-          "startpos moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b",
-          "startpos moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 3i3h 7a7b 2e2d 2c2d 2h2d P*2c 2d2f 6c6d 3g3f 3c3d 3h3g 5a4b 3g4f 2b4d 3f3e 3d3e 5i6i",
-          "startpos moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 3i3h 7a7b 5i6h 5a5b 3g3f 8e8f 8g8f 8b8f 7g7f",
-          "startpos moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 3i3h 7a7b 9g9f 5a4b 5i5h 6a5b 3g3f 3c3d",
-          "startpos moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 5i5h 5a5b 7g7f 8e8f 8g8f 8b8f 2e2d 2c2d 2h2d P*2c 2d2f 3c3d P*8g 8f8d",
-          "startpos moves 2g2f 8c8d 2f2e 8d8e 7g7f 4a3b 8h7g 3c3d 7i6h 2b7g+ 6h7g 3a2b",
-          "startpos moves 7g7f 8c8d 2h7h 8d8e 8h7g 3c3d 6g6f 7a6b 7i6h 5a4b 5i4h 4b3b",
+          "startpos moves 2e3d 3a2b 3d4c 1b1c 4c3d 4a1d 3e4d 2a3b 4d5c 2b2c 3d2e 1d2e 1e2e 3b3c B*4b",
+          "startpos moves 2e3d 3a2b 3d4c 1b1c 4c3d 4a1d 3e4d 2a3b 5d5c 5a4a 4e5d 1d2c 3d5b 4a2a 1e3e",
+          "startpos moves 2e3d 4a3b 1e2e 3a2b 3e4d 5a4a",
+          "startpos moves 2e3d 4a3b 1e2e 3a2b 3e4d 5a4a",
+          "startpos moves 2e3d 4a5b 1e2e 2a2b 3e4d 3a3b 2e2d 5b3d 2d3d 3b2a 4e3e 2b2c B*1e 5a4a",
+          "startpos moves 2e4c 3a3b 4c2e 3b3c 2e4c 2a2b 3e3d 3c2d 1e3e 2d3e+ 4e3e 2b3b",
+          "startpos moves 2e4c 3a3b 4c3d 3b2c 3d4c 2c1d 4c2a+ 1a2a G*4b B*3c 3e4d 3c1e+",
+          "startpos moves 3e4d 3a2b 2e3d 1b1c 4d5c 1c1d 1e3e 2b3c 3d4c 2a2b 5c4d 3c4d 4e4d 4a2c S*4b S*2d 3e3d 2c3d 4c3d 5a2a",
+          "startpos moves 4e4d 3a2b 4d3d 4a3b 3d4c 2b1c 4c3b 2a3b B*4d G*3c 2e3d 3c4d 3e4d 1a2a 1e2e 1c2b 4d4c 3b3c 2e3e",
         ],
       },
       {
@@ -328,15 +328,15 @@ describe("conversion", () => {
         destination: "all-noStartpos-resign.sfen",
         enableUSIResign: true,
         expected: [
-          "startpos moves 2g2f 3c3d 7g7f 5c5d 3i4h 8b5b 5i6h 5d5e 6h7h 3a4b 5g5f 4b3c 5f5e 3c4d 4h5g 4d5e P*5f 5e4d 4i5h",
-          "startpos moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 3i3h 7a7b 2e2d 2c2d 2h2d P*2c 2d2f 6c6d 3g3f 3c3d 3h3g 5a4b 3g4f 2b4d 3f3e 3d3e 5i6i",
-          "startpos moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 3i3h 7a7b 5i6h 5a5b 3g3f 8e8f 8g8f 8b8f 7g7f",
-          "startpos moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 3i3h 7a7b 9g9f 5a4b 5i5h 6a5b 3g3f 3c3d",
-          "startpos moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 5i5h 5a5b 7g7f 8e8f 8g8f 8b8f 2e2d 2c2d 2h2d P*2c 2d2f 3c3d P*8g 8f8d",
-          "startpos moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b resign",
-          "startpos moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b resign",
-          "startpos moves 2g2f 8c8d 2f2e 8d8e 7g7f 4a3b 8h7g 3c3d 7i6h 2b7g+ 6h7g 3a2b",
-          "startpos moves 7g7f 8c8d 2h7h 8d8e 8h7g 3c3d 6g6f 7a6b 7i6h 5a4b 5i4h 4b3b",
+          "startpos moves 2e3d 3a2b 3d4c 1b1c 4c3d 4a1d 3e4d 2a3b 4d5c 2b2c 3d2e 1d2e 1e2e 3b3c B*4b",
+          "startpos moves 2e3d 3a2b 3d4c 1b1c 4c3d 4a1d 3e4d 2a3b 5d5c 5a4a 4e5d 1d2c 3d5b 4a2a 1e3e",
+          "startpos moves 2e3d 4a3b 1e2e 3a2b 3e4d 5a4a resign",
+          "startpos moves 2e3d 4a3b 1e2e 3a2b 3e4d 5a4a resign",
+          "startpos moves 2e3d 4a5b 1e2e 2a2b 3e4d 3a3b 2e2d 5b3d 2d3d 3b2a 4e3e 2b2c B*1e 5a4a",
+          "startpos moves 2e4c 3a3b 4c2e 3b3c 2e4c 2a2b 3e3d 3c2d 1e3e 2d3e+ 4e3e 2b3b",
+          "startpos moves 2e4c 3a3b 4c3d 3b2c 3d4c 2c1d 4c2a+ 1a2a G*4b B*3c 3e4d 3c1e+",
+          "startpos moves 3e4d 3a2b 2e3d 1b1c 4d5c 1c1d 1e3e 2b3c 3d4c 2a2b 5c4d 3c4d 4e4d 4a2c S*4b S*2d 3e3d 2c3d 4c3d 5a2a",
+          "startpos moves 4e4d 3a2b 4d3d 4a3b 3d4c 2b1c 4c3b 2a3b B*4d G*3c 2e3d 3c4d 3e4d 1a2a 1e2e 1c2b 4d4c 3b3c 2e3e",
         ],
       },
       {
@@ -347,15 +347,15 @@ describe("conversion", () => {
         destination: "all-noStartpos-resign.sfen",
         enableUSIResign: false,
         expected: [
-          "sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1 moves 2g2f 3c3d 7g7f 5c5d 3i4h 8b5b 5i6h 5d5e 6h7h 3a4b 5g5f 4b3c 5f5e 3c4d 4h5g 4d5e P*5f 5e4d 4i5h",
-          "sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1 moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b",
-          "sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1 moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b",
-          "sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1 moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 3i3h 7a7b 2e2d 2c2d 2h2d P*2c 2d2f 6c6d 3g3f 3c3d 3h3g 5a4b 3g4f 2b4d 3f3e 3d3e 5i6i",
-          "sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1 moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 3i3h 7a7b 5i6h 5a5b 3g3f 8e8f 8g8f 8b8f 7g7f",
-          "sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1 moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 3i3h 7a7b 9g9f 5a4b 5i5h 6a5b 3g3f 3c3d",
-          "sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1 moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 5i5h 5a5b 7g7f 8e8f 8g8f 8b8f 2e2d 2c2d 2h2d P*2c 2d2f 3c3d P*8g 8f8d",
-          "sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1 moves 2g2f 8c8d 2f2e 8d8e 7g7f 4a3b 8h7g 3c3d 7i6h 2b7g+ 6h7g 3a2b",
-          "sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1 moves 7g7f 8c8d 2h7h 8d8e 8h7g 3c3d 6g6f 7a6b 7i6h 5a4b 5i4h 4b3b",
+          "sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 2e3d 3a2b 3d4c 1b1c 4c3d 4a1d 3e4d 2a3b 4d5c 2b2c 3d2e 1d2e 1e2e 3b3c B*4b",
+          "sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 2e3d 3a2b 3d4c 1b1c 4c3d 4a1d 3e4d 2a3b 5d5c 5a4a 4e5d 1d2c 3d5b 4a2a 1e3e",
+          "sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 2e3d 4a3b 1e2e 3a2b 3e4d 5a4a",
+          "sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 2e3d 4a3b 1e2e 3a2b 3e4d 5a4a",
+          "sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 2e3d 4a5b 1e2e 2a2b 3e4d 3a3b 2e2d 5b3d 2d3d 3b2a 4e3e 2b2c B*1e 5a4a",
+          "sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 2e4c 3a3b 4c2e 3b3c 2e4c 2a2b 3e3d 3c2d 1e3e 2d3e+ 4e3e 2b3b",
+          "sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 2e4c 3a3b 4c3d 3b2c 3d4c 2c1d 4c2a+ 1a2a G*4b B*3c 3e4d 3c1e+",
+          "sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 3e4d 3a2b 2e3d 1b1c 4d5c 1c1d 1e3e 2b3c 3d4c 2a2b 5c4d 3c4d 4e4d 4a2c S*4b S*2d 3e3d 2c3d 4c3d 5a2a",
+          "sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 4e4d 3a2b 4d3d 4a3b 3d4c 2b1c 4c3b 2a3b B*4d G*3c 2e3d 3c4d 3e4d 1a2a 1e2e 1c2b 4d4c 3b3c 2e3e",
         ],
       },
     ];
@@ -433,5 +433,69 @@ describe("conversion", () => {
       const actual = fs.readFileSync(path.join(destinationFullPath, fileName), "utf-8");
       expect(actual).toStrictEqual(expected);
     }
+  });
+});
+
+// 出力先の親ディレクトリが存在しなくても変換できること。
+// (他のテストが先に作ったディレクトリに依存しないよう、テストごとに新しい場所を使う)
+describe("conversion/destinationDirectory", () => {
+  it("merge: 出力ファイルの親ディレクトリを作る", async () => {
+    await saveAppSettings(defaultAppSettings());
+    const destination = path.join(tmpdir, "new-parent", "nested", "all.sfen");
+    expect(fs.existsSync(path.dirname(destination))).toBeFalsy();
+    const result = await convertRecordFiles({
+      ...defaultBatchConversionSettings(),
+      sourceType: SourceType.DIRECTORY,
+      source: "src/tests/testdata/conversion/input",
+      sourceFormats: [RecordFileFormat.KIFU],
+      subdirectories: false,
+      destinationType: DestinationType.SINGLE_FILE,
+      singleFileDestination: destination,
+    });
+    expect(result.successTotal).toBe(1);
+    expect(result.failedTotal).toBe(0);
+    expect(new TextDecoder().decode(fs.readFileSync(destination)).trimEnd()).toBe(
+      "startpos moves 4e4d 3a2b 4d3d 4a3b 3d4c 2b1c 4c3b 2a3b B*4d G*3c 2e3d 3c4d 3e4d 1a2a 1e2e 1c2b 4d4c 3b3c 2e3e",
+    );
+  });
+
+  it("division: 何階層も作る必要がある出力先でも全ての行を読む", async () => {
+    await saveAppSettings(defaultAppSettings());
+    const destination = path.join(tmpdir, "new-division", "a", "b", "c");
+    expect(fs.existsSync(path.join(tmpdir, "new-division"))).toBeFalsy();
+    const result = await convertRecordFiles({
+      ...defaultBatchConversionSettings(),
+      sourceType: SourceType.SINGLE_FILE,
+      singleFileSource: "src/tests/testdata/conversion/division-input.sfen",
+      destination,
+      destinationFormat: RecordFileFormat.KI2U,
+    });
+    expect(result.successTotal).toBe(3);
+    expect(result.failedTotal).toBe(0);
+    expect((await listFiles(destination, Infinity)).length).toBe(3);
+  });
+
+  // 解釈できない手を含む行は、途中までの棋譜として黙って出力せずに失敗として数える。
+  it("division: 9x9 の指し手を含む行は失敗になる", async () => {
+    await saveAppSettings(defaultAppSettings());
+    const source = path.join(tmpdir, "invalid-division-input.sfen");
+    fs.mkdirSync(tmpdir, { recursive: true });
+    fs.writeFileSync(
+      source,
+      "position startpos moves 7g7f 3c3d\nposition startpos moves 2e3d 4a3b\n",
+    );
+    const destination = path.join(tmpdir, "invalid-division");
+    const result = await convertRecordFiles({
+      ...defaultBatchConversionSettings(),
+      sourceType: SourceType.SINGLE_FILE,
+      singleFileSource: source,
+      destination,
+      destinationFormat: RecordFileFormat.KI2U,
+    });
+    expect(result.successTotal).toBe(1);
+    expect(result.failedTotal).toBe(1);
+    expect(await listFiles(destination, Infinity)).toEqual([
+      path.join(destination, "record_000002.ki2u"),
+    ]);
   });
 });

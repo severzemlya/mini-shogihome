@@ -1384,9 +1384,15 @@ export class Record implements ImmutableRecord {
         record.append(SpecialMoveType.ENTERING_OF_KING);
         break;
       }
+      if (sections[i] === "") {
+        // 連続した空白や末尾の空白は無視する。
+        continue;
+      }
       const parsed = parseUSIMove(sections[i]);
       if (!parsed) {
-        break;
+        // mini-shogihome: 解釈できない手 (9x9 の座標など) で黙って打ち切ると、途中までの棋譜が
+        // 正しいものとして扱われてしまう。エラーとして呼び出し元に知らせる。
+        return new InvalidMoveError(sections[i]);
       }
       let move = record.position.createMove(parsed.from, parsed.to);
       if (!move) {

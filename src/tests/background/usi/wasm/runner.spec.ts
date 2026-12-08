@@ -6,18 +6,19 @@ import { launchWasmEngine } from "@/background/usi/wasm/runner.js";
 import { EngineModuleOptions } from "@/common/wasm-engine/loader.js";
 import { PUBLIC_ENGINES_DIR } from "@plugins/builtin_engines.js";
 
-// デスクトップ版の utility プロセスと同じ手順で、本家のエンジンを Node 上で起動する。
+// テスト用の偽のエンジン (純粋な JavaScript で書かれた ABI 準拠のモジュール)。
+// Mini ShogiHome は WebAssembly エンジンを同梱しないため、これで起動手順を確かめる。
+const FAKE_ENGINE_DIR = path.resolve("src/tests/testdata/wasm-engine/fake-engine");
+
+// デスクトップ版の utility プロセスと同じ手順で、エンジンを Node 上で起動する。
 describe("background/usi/wasm/runner", () => {
   it("usi と isready に応答すること", async () => {
     const lines: string[] = [];
     const logs: string[] = [];
-    const engine = await launchWasmEngine(
-      path.join(PUBLIC_ENGINES_DIR, "sunfish4-lite", "engine.json"),
-      {
-        onReceive: (line) => lines.push(line),
-        onLog: (message) => logs.push(message),
-      },
-    );
+    const engine = await launchWasmEngine(path.join(FAKE_ENGINE_DIR, "engine.json"), {
+      onReceive: (line) => lines.push(line),
+      onLog: (message) => logs.push(message),
+    });
     const waitFor = async (expected: string) => {
       for (let i = 0; i < 500 && !lines.includes(expected); i++) {
         await new Promise((resolve) => setTimeout(resolve, 10));

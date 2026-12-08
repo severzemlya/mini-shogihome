@@ -1,5 +1,6 @@
 # 千日手による引き分け (#SENNICHITE / #DRAW) のシナリオ。
 # 双方が飛車を往復させ、初期局面が 4 回出現した時点で千日手が成立する。
+# 5五将棋の千日手は先手の負けだが、ここではサーバーが引き分けと判定した場合の経路を検証する。
 recv:LOGIN usi-csa-bridge test
 send:LOGIN:usi-csa-bridge OK
 send:BEGIN Game_Summary
@@ -22,38 +23,34 @@ send:Increment:5
 send:Least_Time_Per_Move:0
 send:END Time
 send:BEGIN Position
-send:P1-KY-KE-GI-KI-OU-KI-GI-KE-KY
-send:P2 * -HI *  *  *  *  * -KA *
-send:P3-FU-FU-FU-FU-FU-FU-FU-FU-FU
-send:P4 *  *  *  *  *  *  *  *  *
-send:P5 *  *  *  *  *  *  *  *  *
-send:P6 *  *  *  *  *  *  *  *  *
-send:P7+FU+FU+FU+FU+FU+FU+FU+FU+FU
-send:P8 * +KA *  *  *  *  * +HI *
-send:P9+KY+KE+GI+KI+OU+KI+GI+KE+KY
+send:P1-HI-KA-GI-KI-OU
+send:P2 *  *  *  * -FU
+send:P3 *  *  *  *  *
+send:P4+FU *  *  *  *
+send:P5+OU+KI+GI+KA+HI
 send:+
 send:END Position
 send:END Game_Summary
 recv:AGREE test+test-30-5F+Enemy+usi-csa-bridge+20260805000500
 send:START:test+test-30-5F+Enemy+usi-csa-bridge+20260805000500
-send:+2838HI,T1
-recv:-8272HI
-send:-8272HI,T1
-send:+3828HI,T1
-recv:-7282HI
-send:-7282HI,T1
-send:+2838HI,T1
-recv:-8272HI
-send:-8272HI,T1
-send:+3828HI,T1
-recv:-7282HI
-send:-7282HI,T1
-send:+2838HI,T1
-recv:-8272HI
-send:-8272HI,T1
-send:+3828HI,T1
-recv:-7282HI
-send:-7282HI,T1
+send:+1514HI,T1
+recv:-5152HI
+send:-5152HI,T1
+send:+1415HI,T1
+recv:-5251HI
+send:-5251HI,T1
+send:+1514HI,T1
+recv:-5152HI
+send:-5152HI,T1
+send:+1415HI,T1
+recv:-5251HI
+send:-5251HI,T1
+send:+1514HI,T1
+recv:-5152HI
+send:-5152HI,T1
+send:+1415HI,T1
+recv:-5251HI
+send:-5251HI,T1
 # 初期局面が 4 回出現したため千日手が成立する
 send:#SENNICHITE
 send:#DRAW

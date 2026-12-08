@@ -279,6 +279,12 @@ export class Position {
    * @param to
    */
   createMove(from: Square | PieceType, to: Square): Move | null {
+    // mini-shogihome: 盤外のマス (9x9 の座標など) は扱わない。
+    // 検査しないと盤の配列の外を参照したり、インデックスが別のマスに化けたりする。
+    // KIF / KI2 / CSA / JKF / USEN の読み込みはここを通るので、全てで盤外の指し手がエラーになる。
+    if (!to.valid || (from instanceof Square && !from.valid)) {
+      return null;
+    }
     let pieceType: PieceType;
     if (from instanceof Square) {
       const piece = this._board.at(from);

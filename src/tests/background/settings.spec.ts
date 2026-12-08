@@ -66,18 +66,18 @@ describe("background/settings", () => {
     expect(appSettings).toEqual(
       defaultAppSettings({
         returnCode: process.platform === "win32" ? "\r\n" : "\n",
-        autoSaveDirectory: path.join(getAppPath("documents"), "ShogiHome"),
+        autoSaveDirectory: path.join(getAppPath("documents"), "MiniShogiHome"),
       }),
     );
     expect(batchConversionSettings).toEqual(defaultBatchConversionSettings());
     expect(gameSettings).toEqual(
       defaultGameSettings({
-        autoSaveDirectory: path.join(getAppPath("documents"), "ShogiHome"),
+        autoSaveDirectory: path.join(getAppPath("documents"), "MiniShogiHome"),
       }),
     );
     expect(csaGameSettingsHistory).toEqual(
       defaultCSAGameSettingsHistory({
-        autoSaveDirectory: path.join(getAppPath("documents"), "ShogiHome"),
+        autoSaveDirectory: path.join(getAppPath("documents"), "MiniShogiHome"),
       }),
     );
     expect(researchSettings).toEqual(defaultResearchSettings());
@@ -167,18 +167,18 @@ describe("background/settings", () => {
     expect(await loadAppSettings()).toEqual(
       defaultAppSettings({
         returnCode: process.platform === "win32" ? "\r\n" : "\n",
-        autoSaveDirectory: path.join(getAppPath("documents"), "ShogiHome"),
+        autoSaveDirectory: path.join(getAppPath("documents"), "MiniShogiHome"),
       }),
     );
     expect(await loadBatchConversionSettings()).toEqual(defaultBatchConversionSettings());
     expect(await loadGameSettings()).toEqual(
       defaultGameSettings({
-        autoSaveDirectory: path.join(getAppPath("documents"), "ShogiHome"),
+        autoSaveDirectory: path.join(getAppPath("documents"), "MiniShogiHome"),
       }),
     );
     expect(await loadCSAGameSettingsHistory()).toEqual(
       defaultCSAGameSettingsHistory({
-        autoSaveDirectory: path.join(getAppPath("documents"), "ShogiHome"),
+        autoSaveDirectory: path.join(getAppPath("documents"), "MiniShogiHome"),
       }),
     );
     expect(await loadResearchSettings()).toEqual(defaultResearchSettings());

@@ -23,15 +23,11 @@ send:Increment:5
 send:Least_Time_Per_Move:0
 send:END Time
 send:BEGIN Position
-send:P1 *  *  *  * +OU *  *  *  *
-send:P2 *  *  *  *  *  *  *  *  *
-send:P3 *  *  *  *  *  *  *  *  *
-send:P4 *  *  *  *  *  *  *  *  *
-send:P5 *  *  *  *  *  *  *  *  *
-send:P6 *  *  *  *  *  *  *  *  *
-send:P7 *  *  *  *  *  *  *  *  *
-send:P8 *  *  *  * -OU *  *  *  *
-send:P9 *  *  *  *  *  *  *  *  *
+send:P1 *  * +OU *  *
+send:P2 *  *  *  *  *
+send:P3 *  *  *  *  *
+send:P4 *  * -OU *  *
+send:P5 *  *  *  *  *
 send:P+
 send:P-
 send:-

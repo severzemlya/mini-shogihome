@@ -82,22 +82,18 @@ const mockGameSummaryWithMoves = [
   "Least_Time_Per_Move:0",
   "END Time",
   "BEGIN Position",
-  "P1-KY-KE-GI-KI-OU-KI-GI-KE-KY",
-  "P2 * -HI *  *  *  *  * -KA * ",
-  "P3-FU-FU-FU-FU-FU-FU-FU-FU-FU",
-  "P4 *  *  *  *  *  *  *  *  * ",
-  "P5 *  *  *  *  *  *  *  *  * ",
-  "P6 *  *  *  *  *  *  *  *  * ",
-  "P7+FU+FU+FU+FU+FU+FU+FU+FU+FU",
-  "P8 * +KA *  *  *  *  * +HI * ",
-  "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY",
+  "P1-HI-KA-GI-KI-OU",
+  "P2 *  *  *  * -FU",
+  "P3 *  *  *  *  * ",
+  "P4+FU *  *  *  * ",
+  "P5+OU+KI+GI+KA+HI",
   "P+",
   "P-",
   "+",
-  "+2726FU,T12",
-  "-3334FU,T6",
-  "+7776FU,T5",
-  "-8384FU,T7",
+  "+5453FU,T12",
+  "-1213FU,T6",
+  "+4544KI,T5",
+  "-2122KI,T7",
   "END Position",
   "END Game_Summary",
 ];
@@ -122,22 +118,18 @@ const mockGameSummary1msec = [
   "Least_Time_Per_Move:0",
   "END Time",
   "BEGIN Position",
-  "P1-KY-KE-GI-KI-OU-KI-GI-KE-KY",
-  "P2 * -HI *  *  *  *  * -KA * ",
-  "P3-FU-FU-FU-FU-FU-FU-FU-FU-FU",
-  "P4 *  *  *  *  *  *  *  *  * ",
-  "P5 *  *  *  *  *  *  *  *  * ",
-  "P6 *  *  *  *  *  *  *  *  * ",
-  "P7+FU+FU+FU+FU+FU+FU+FU+FU+FU",
-  "P8 * +KA *  *  *  *  * +HI * ",
-  "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY",
+  "P1-HI-KA-GI-KI-OU",
+  "P2 *  *  *  * -FU",
+  "P3 *  *  *  *  * ",
+  "P4+FU *  *  *  * ",
+  "P5+OU+KI+GI+KA+HI",
   "P+",
   "P-",
   "+",
-  "+2726FU,T12",
-  "-3334FU,T6",
-  "+7776FU,T5",
-  "-8384FU,T7",
+  "+5453FU,T12",
+  "-1213FU,T6",
+  "+4544KI,T5",
+  "-2122KI,T7",
   "END Position",
   "END Game_Summary",
 ];
@@ -188,7 +180,7 @@ const mockGameSummaryInvalidPosition = [
   "Least_Time_Per_Move:1",
   "END Time",
   "BEGIN Position",
-  "+2726FU,T12",
+  "+1514HI,T12",
   "END Position",
   "END Game_Summary",
 ];
@@ -329,21 +321,21 @@ describe("background/csa/client", () => {
       white: { time: 600 },
     });
     expect(clientHandlers.mockOnMove).toBeCalledTimes(0);
-    socketHandlers.onRead("+7776FU,T11");
+    socketHandlers.onRead("+3534GI,T11");
     expect(clientHandlers.mockOnMove).toBeCalledTimes(1);
-    expect(clientHandlers.mockOnMove.mock.calls[0][0]).toBe("+7776FU,T11");
+    expect(clientHandlers.mockOnMove.mock.calls[0][0]).toBe("+3534GI,T11");
     expect(clientHandlers.mockOnMove.mock.calls[0][1]).toStrictEqual({
       black: { time: 589 },
       white: { time: 600 },
     });
     expect(mockSocket.prototype.write).toBeCalledTimes(2);
-    client.doMove("-3334FU");
+    client.doMove("-3132GI");
     expect(mockSocket.prototype.write).toBeCalledTimes(3);
-    expect(mockSocket.prototype.write.mock.calls[2][0]).toBe("-3334FU");
+    expect(mockSocket.prototype.write.mock.calls[2][0]).toBe("-3132GI");
     expect(clientHandlers.mockOnMove).toBeCalledTimes(1);
-    socketHandlers.onRead("-3334FU,T8");
+    socketHandlers.onRead("-3132GI,T8");
     expect(clientHandlers.mockOnMove).toBeCalledTimes(2);
-    expect(clientHandlers.mockOnMove.mock.calls[1][0]).toBe("-3334FU,T8");
+    expect(clientHandlers.mockOnMove.mock.calls[1][0]).toBe("-3132GI,T8");
     expect(clientHandlers.mockOnMove.mock.calls[1][1]).toStrictEqual({
       black: { time: 589 },
       white: { time: 592 },
@@ -378,7 +370,7 @@ describe("background/csa/client", () => {
     }
     client.agree("20150505-CSA25-3-5-7");
     socketHandlers.onRead("START:20150505-CSA25-3-5-7");
-    socketHandlers.onRead("+7776FU,T11");
+    socketHandlers.onRead("+3534GI,T11");
     expect(mockSocket.prototype.write).toBeCalledTimes(2);
     client.resign();
     expect(mockSocket.prototype.write).toBeCalledTimes(3);
@@ -447,42 +439,42 @@ describe("background/csa/client", () => {
       white: { time: 600 },
     });
     expect(clientHandlers.mockOnMove).toBeCalledTimes(0);
-    socketHandlers.onRead("+7776FU,T11");
+    socketHandlers.onRead("+3534GI,T11");
     expect(clientHandlers.mockOnMove).toBeCalledTimes(1);
-    expect(clientHandlers.mockOnMove.mock.calls[0][0]).toBe("+7776FU,T11");
+    expect(clientHandlers.mockOnMove.mock.calls[0][0]).toBe("+3534GI,T11");
     expect(clientHandlers.mockOnMove.mock.calls[0][1]).toStrictEqual({
       black: { time: 589 },
       white: { time: 600 },
     });
     expect(mockSocket.prototype.write).toBeCalledTimes(2);
-    client.doMove("-3334FU", 45);
+    client.doMove("-3132GI", 45);
     expect(mockSocket.prototype.write).toBeCalledTimes(3);
-    expect(mockSocket.prototype.write.mock.calls[2][0]).toBe("-3334FU,'* 45");
+    expect(mockSocket.prototype.write.mock.calls[2][0]).toBe("-3132GI,'* 45");
     expect(clientHandlers.mockOnMove).toBeCalledTimes(1);
-    socketHandlers.onRead("-3334FU,T8");
+    socketHandlers.onRead("-3132GI,T8");
     expect(clientHandlers.mockOnMove).toBeCalledTimes(2);
-    expect(clientHandlers.mockOnMove.mock.calls[1][0]).toBe("-3334FU,T8");
+    expect(clientHandlers.mockOnMove.mock.calls[1][0]).toBe("-3132GI,T8");
     expect(clientHandlers.mockOnMove.mock.calls[1][1]).toStrictEqual({
       black: { time: 589 },
       white: { time: 592 },
     });
-    socketHandlers.onRead("+2726FU,T6");
+    socketHandlers.onRead("+1514HI,T6");
     expect(clientHandlers.mockOnMove).toBeCalledTimes(3);
-    expect(clientHandlers.mockOnMove.mock.calls[2][0]).toBe("+2726FU,T6");
+    expect(clientHandlers.mockOnMove.mock.calls[2][0]).toBe("+1514HI,T6");
     expect(clientHandlers.mockOnMove.mock.calls[2][1]).toStrictEqual({
       black: { time: 583 },
       white: { time: 592 },
     });
     expect(mockSocket.prototype.write).toBeCalledTimes(3);
-    client.doMove("-8384FU", 60, "+2625FU -8485FU +6978KI -4132KI");
+    client.doMove("-1213FU", 60, "+1413HI -2112KI +4544KI -5152HI");
     expect(mockSocket.prototype.write).toBeCalledTimes(4);
     expect(mockSocket.prototype.write.mock.calls[3][0]).toBe(
-      "-8384FU,'* 60 +2625FU -8485FU +6978KI -4132KI",
+      "-1213FU,'* 60 +1413HI -2112KI +4544KI -5152HI",
     );
     expect(clientHandlers.mockOnMove).toBeCalledTimes(3);
-    socketHandlers.onRead("-8384FU,T5");
+    socketHandlers.onRead("-1213FU,T5");
     expect(clientHandlers.mockOnMove).toBeCalledTimes(4);
-    expect(clientHandlers.mockOnMove.mock.calls[3][0]).toBe("-8384FU,T5");
+    expect(clientHandlers.mockOnMove.mock.calls[3][0]).toBe("-1213FU,T5");
     expect(clientHandlers.mockOnMove.mock.calls[3][1]).toStrictEqual({
       black: { time: 583 },
       white: { time: 587 },
@@ -567,7 +559,7 @@ describe("background/csa/client", () => {
     }
     client.agree("20150505-CSA25-3-5-7");
     socketHandlers.onRead("START:20150505-CSA25-3-5-7");
-    socketHandlers.onRead("+7776FU,T11");
+    socketHandlers.onRead("+3534GI,T11");
     expect(mockSocket.prototype.write).toBeCalledTimes(2);
     client.stop();
     expect(mockSocket.prototype.write).toBeCalledTimes(3);
@@ -658,19 +650,19 @@ describe("background/csa/client", () => {
       black: { time: 905 }, // 900 + 5
       white: { time: 905 }, // 900 + 5
     });
-    client.doMove("+7776FU");
+    client.doMove("+3534GI");
     expect(clientHandlers.mockOnMove).toBeCalledTimes(0);
-    socketHandlers.onRead("+7776FU,T11");
+    socketHandlers.onRead("+3534GI,T11");
     expect(clientHandlers.mockOnMove).toBeCalledTimes(1);
-    expect(clientHandlers.mockOnMove.mock.calls[0][0]).toBe("+7776FU,T11");
+    expect(clientHandlers.mockOnMove.mock.calls[0][0]).toBe("+3534GI,T11");
     expect(clientHandlers.mockOnMove.mock.calls[0][1]).toStrictEqual({
       black: { time: 899 }, // 905 - 11 + 5
       white: { time: 905 },
     });
     expect(clientHandlers.mockOnMove).toBeCalledTimes(1);
-    socketHandlers.onRead("-3334FU,T8");
+    socketHandlers.onRead("-3132GI,T8");
     expect(clientHandlers.mockOnMove).toBeCalledTimes(2);
-    expect(clientHandlers.mockOnMove.mock.calls[1][0]).toBe("-3334FU,T8");
+    expect(clientHandlers.mockOnMove.mock.calls[1][0]).toBe("-3132GI,T8");
     expect(clientHandlers.mockOnMove.mock.calls[1][1]).toStrictEqual({
       black: { time: 899 },
       white: { time: 902 }, // 905 - 8 + 5
@@ -703,22 +695,18 @@ describe("background/csa/client", () => {
       myColor: Color.BLACK,
       toMove: Color.BLACK,
       position:
-        "P1-KY-KE-GI-KI-OU-KI-GI-KE-KY\n" +
-        "P2 * -HI *  *  *  *  * -KA * \n" +
-        "P3-FU-FU-FU-FU-FU-FU-FU-FU-FU\n" +
-        "P4 *  *  *  *  *  *  *  *  * \n" +
-        "P5 *  *  *  *  *  *  *  *  * \n" +
-        "P6 *  *  *  *  *  *  *  *  * \n" +
-        "P7+FU+FU+FU+FU+FU+FU+FU+FU+FU\n" +
-        "P8 * +KA *  *  *  *  * +HI * \n" +
-        "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n" +
+        "P1-HI-KA-GI-KI-OU\n" +
+        "P2 *  *  *  * -FU\n" +
+        "P3 *  *  *  *  * \n" +
+        "P4+FU *  *  *  * \n" +
+        "P5+OU+KI+GI+KA+HI\n" +
         "P+\n" +
         "P-\n" +
         "+\n" +
-        "+2726FU,T12\n" +
-        "-3334FU,T6\n" +
-        "+7776FU,T5\n" +
-        "-8384FU,T7\n",
+        "+5453FU,T12\n" +
+        "-1213FU,T6\n" +
+        "+4544KI,T5\n" +
+        "-2122KI,T7\n",
     });
     client.agree("20150505-CSA25-3-5-7");
     socketHandlers.onRead("START:20150505-CSA25-3-5-7");
@@ -727,19 +715,19 @@ describe("background/csa/client", () => {
       black: { time: 898 }, // 900 + (5 - 12) + (5 - 5) + 5
       white: { time: 902 }, // 900 + (5 - 6) + (5 - 7) + 5
     });
-    client.doMove("+7776FU");
+    client.doMove("+3534GI");
     expect(clientHandlers.mockOnMove).toBeCalledTimes(0);
-    socketHandlers.onRead("+7776FU,T11");
+    socketHandlers.onRead("+3534GI,T11");
     expect(clientHandlers.mockOnMove).toBeCalledTimes(1);
-    expect(clientHandlers.mockOnMove.mock.calls[0][0]).toBe("+7776FU,T11");
+    expect(clientHandlers.mockOnMove.mock.calls[0][0]).toBe("+3534GI,T11");
     expect(clientHandlers.mockOnMove.mock.calls[0][1]).toStrictEqual({
       black: { time: 892 }, // 898 - 11 + 5
       white: { time: 902 },
     });
     expect(clientHandlers.mockOnMove).toBeCalledTimes(1);
-    socketHandlers.onRead("-3334FU,T8");
+    socketHandlers.onRead("-3132GI,T8");
     expect(clientHandlers.mockOnMove).toBeCalledTimes(2);
-    expect(clientHandlers.mockOnMove.mock.calls[1][0]).toBe("-3334FU,T8");
+    expect(clientHandlers.mockOnMove.mock.calls[1][0]).toBe("-3132GI,T8");
     expect(clientHandlers.mockOnMove.mock.calls[1][1]).toStrictEqual({
       black: { time: 892 },
       white: { time: 899 }, // 902 - 8 + 5
@@ -784,22 +772,18 @@ describe("background/csa/client", () => {
       myColor: Color.BLACK,
       toMove: Color.BLACK,
       position:
-        "P1-KY-KE-GI-KI-OU-KI-GI-KE-KY\n" +
-        "P2 * -HI *  *  *  *  * -KA * \n" +
-        "P3-FU-FU-FU-FU-FU-FU-FU-FU-FU\n" +
-        "P4 *  *  *  *  *  *  *  *  * \n" +
-        "P5 *  *  *  *  *  *  *  *  * \n" +
-        "P6 *  *  *  *  *  *  *  *  * \n" +
-        "P7+FU+FU+FU+FU+FU+FU+FU+FU+FU\n" +
-        "P8 * +KA *  *  *  *  * +HI * \n" +
-        "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n" +
+        "P1-HI-KA-GI-KI-OU\n" +
+        "P2 *  *  *  * -FU\n" +
+        "P3 *  *  *  *  * \n" +
+        "P4+FU *  *  *  * \n" +
+        "P5+OU+KI+GI+KA+HI\n" +
         "P+\n" +
         "P-\n" +
         "+\n" +
-        "+2726FU,T12\n" +
-        "-3334FU,T6\n" +
-        "+7776FU,T5\n" +
-        "-8384FU,T7\n",
+        "+5453FU,T12\n" +
+        "-1213FU,T6\n" +
+        "+4544KI,T5\n" +
+        "-2122KI,T7\n",
     });
     client.agree("20150505-CSA25-3-5-7");
     socketHandlers.onRead("START:20150505-CSA25-3-5-7");
@@ -808,19 +792,19 @@ describe("background/csa/client", () => {
       black: { time: 898 * 1e3 }, // 900 + (5 - 12) + (5 - 5) + 5
       white: { time: 902 * 1e3 }, // 900 + (5 - 6) + (5 - 7) + 5
     });
-    client.doMove("+7776FU");
+    client.doMove("+3534GI");
     expect(clientHandlers.mockOnMove).toBeCalledTimes(0);
-    socketHandlers.onRead("+7776FU,T11");
+    socketHandlers.onRead("+3534GI,T11");
     expect(clientHandlers.mockOnMove).toBeCalledTimes(1);
-    expect(clientHandlers.mockOnMove.mock.calls[0][0]).toBe("+7776FU,T11");
+    expect(clientHandlers.mockOnMove.mock.calls[0][0]).toBe("+3534GI,T11");
     expect(clientHandlers.mockOnMove.mock.calls[0][1]).toStrictEqual({
       black: { time: 892 * 1e3 }, // 898 - 11 + 5
       white: { time: 902 * 1e3 },
     });
     expect(clientHandlers.mockOnMove).toBeCalledTimes(1);
-    socketHandlers.onRead("-3334FU,T8");
+    socketHandlers.onRead("-3132GI,T8");
     expect(clientHandlers.mockOnMove).toBeCalledTimes(2);
-    expect(clientHandlers.mockOnMove.mock.calls[1][0]).toBe("-3334FU,T8");
+    expect(clientHandlers.mockOnMove.mock.calls[1][0]).toBe("-3132GI,T8");
     expect(clientHandlers.mockOnMove.mock.calls[1][1]).toStrictEqual({
       black: { time: 892 * 1e3 },
       white: { time: 899 * 1e3 }, // 902 - 8 + 5
@@ -861,19 +845,19 @@ describe("background/csa/client", () => {
       black: { time: 15 },
       white: { time: 15 },
     });
-    client.doMove("+7776FU");
+    client.doMove("+3534GI");
     expect(clientHandlers.mockOnMove).toBeCalledTimes(0);
-    socketHandlers.onRead("+7776FU,T60");
+    socketHandlers.onRead("+3534GI,T60");
     expect(clientHandlers.mockOnMove).toBeCalledTimes(1);
-    expect(clientHandlers.mockOnMove.mock.calls[0][0]).toBe("+7776FU,T60");
+    expect(clientHandlers.mockOnMove.mock.calls[0][0]).toBe("+3534GI,T60");
     expect(clientHandlers.mockOnMove.mock.calls[0][1]).toStrictEqual({
       black: { time: 14 },
       white: { time: 15 },
     });
     expect(clientHandlers.mockOnMove).toBeCalledTimes(1);
-    socketHandlers.onRead("-3334FU,T120");
+    socketHandlers.onRead("-3132GI,T120");
     expect(clientHandlers.mockOnMove).toBeCalledTimes(2);
-    expect(clientHandlers.mockOnMove.mock.calls[1][0]).toBe("-3334FU,T120");
+    expect(clientHandlers.mockOnMove.mock.calls[1][0]).toBe("-3132GI,T120");
     expect(clientHandlers.mockOnMove.mock.calls[1][1]).toStrictEqual({
       black: { time: 14 },
       white: { time: 13 },
@@ -897,13 +881,13 @@ describe("background/csa/client", () => {
       black: { time: 600 },
       white: { time: 600 },
     });
-    socketHandlers.onRead("+7776FU,T11.5");
+    socketHandlers.onRead("+3534GI,T11.5");
     expect(clientHandlers.mockOnMove).toBeCalledTimes(1);
     expect(clientHandlers.mockOnMove.mock.calls[0][1]).toStrictEqual({
       black: { time: 588.5 }, // 600 - 11.5
       white: { time: 600 },
     });
-    socketHandlers.onRead("-3334FU,T8.25");
+    socketHandlers.onRead("-3132GI,T8.25");
     expect(clientHandlers.mockOnMove).toBeCalledTimes(2);
     expect(clientHandlers.mockOnMove.mock.calls[1][1]).toStrictEqual({
       black: { time: 588.5 },
@@ -991,5 +975,102 @@ describe("background/csa/client", () => {
       toMove: Color.BLACK,
       position: "局面1行目\n局面2行目\n",
     });
+  });
+
+  // 本将棋 (9x9) のサーバー (Floodgate など) に接続した場合は、5五将棋の空の盤として
+  // 対局を始めずにエラーにする。
+  it.each([
+    { name: "withoutMoves", moves: [] as string[] },
+    { name: "withMoves", moves: ["+7776FU,T3", "-3334FU,T2"] },
+  ])("reject9x9GameSummary/$name", ({ moves }) => {
+    const client = new Client(123, csaServerSettings, log4js.getLogger());
+    const clientHandlers = bindHandlers(client);
+    client.login();
+    const socketHandlers = mockSocket.mock.calls[0][2];
+    socketHandlers.onConnect();
+    socketHandlers.onRead("LOGIN:TestPlayer OK");
+    const begin = mockGameSummary.indexOf("BEGIN Position");
+    const end = mockGameSummary.indexOf("END Position");
+    const summary = [
+      ...mockGameSummary.slice(0, begin + 1),
+      "P1-KY-KE-GI-KI-OU-KI-GI-KE-KY",
+      "P2 * -HI *  *  *  *  * -KA * ",
+      "P3-FU-FU-FU-FU-FU-FU-FU-FU-FU",
+      "P4 *  *  *  *  *  *  *  *  * ",
+      "P5 *  *  *  *  *  *  *  *  * ",
+      "P6 *  *  *  *  *  *  *  *  * ",
+      "P7+FU+FU+FU+FU+FU+FU+FU+FU+FU",
+      "P8 * +KA *  *  *  *  * +HI * ",
+      "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY",
+      "P+",
+      "P-",
+      "+",
+      ...moves,
+      ...mockGameSummary.slice(end),
+    ];
+    for (const line of summary) {
+      socketHandlers.onRead(line);
+    }
+    expect(clientHandlers.mockOnGameSummary).toBeCalledTimes(0);
+    expect(clientHandlers.mockOnError).toBeCalledTimes(1);
+    expect(mockSocket.prototype.write).toBeCalledTimes(2);
+    expect(mockSocket.prototype.write.mock.calls[1][0]).toBe("LOGOUT");
+  });
+
+  // 5五将棋のサーバーが "PI" で初期局面を送ってきた場合。
+  it("beginPositionPI", () => {
+    const client = new Client(123, csaServerSettings, log4js.getLogger());
+    const clientHandlers = bindHandlers(client);
+    client.login();
+    const socketHandlers = mockSocket.mock.calls[0][2];
+    socketHandlers.onConnect();
+    socketHandlers.onRead("LOGIN:TestPlayer OK");
+    const begin = mockGameSummary.indexOf("BEGIN Position");
+    const end = mockGameSummary.indexOf("END Position");
+    const summary = [
+      ...mockGameSummary.slice(0, begin + 1),
+      "PI",
+      "+",
+      "+5453FU,T4",
+      ...mockGameSummary.slice(end),
+    ];
+    for (const line of summary) {
+      socketHandlers.onRead(line);
+    }
+    expect(clientHandlers.mockOnError).toBeCalledTimes(0);
+    expect(clientHandlers.mockOnGameSummary).toBeCalledTimes(1);
+    expect(clientHandlers.mockOnGameSummary.mock.calls[0][0].position).toBe("PI\n+\n+5453FU,T4\n");
+    client.agree("20150505-CSA25-3-5-7");
+    socketHandlers.onRead("START:20150505-CSA25-3-5-7");
+    expect(clientHandlers.mockOnStart.mock.calls[0][0]).toStrictEqual({
+      black: { time: 596 }, // 600 - 4
+      white: { time: 600 },
+    });
+  });
+
+  // 5五将棋の千日手は先手の負け。サーバーが #SENNICHITE に続けて勝敗を送った場合は、
+  // 引き分けに読み替えずにそのまま伝える。
+  it.each([
+    { result: "#WIN", expected: CSAGameResult.WIN },
+    { result: "#LOSE", expected: CSAGameResult.LOSE },
+    { result: "#DRAW", expected: CSAGameResult.DRAW },
+  ])("sennichite/$result", ({ result, expected }) => {
+    const client = new Client(123, csaServerSettings, log4js.getLogger());
+    const clientHandlers = bindHandlers(client);
+    client.login();
+    const socketHandlers = mockSocket.mock.calls[0][2];
+    socketHandlers.onConnect();
+    socketHandlers.onRead("LOGIN:TestPlayer OK");
+    for (const line of mockGameSummary) {
+      socketHandlers.onRead(line);
+    }
+    client.agree("20150505-CSA25-3-5-7");
+    socketHandlers.onRead("START:20150505-CSA25-3-5-7");
+    socketHandlers.onRead("+3534GI,T1");
+    socketHandlers.onRead("#SENNICHITE");
+    socketHandlers.onRead(result);
+    expect(clientHandlers.mockOnGameResult).toBeCalledTimes(1);
+    expect(clientHandlers.mockOnGameResult.mock.calls[0][0]).toBe(CSASpecialMove.SENNICHITE);
+    expect(clientHandlers.mockOnGameResult.mock.calls[0][1]).toBe(expected);
   });
 });

@@ -25,8 +25,13 @@ import { PUBLIC_ENGINES_DIR } from "@plugins/builtin_engines.js";
 const engineDirs = listEngineDirs();
 
 describe("engines/conformance", () => {
-  it("エンジンが 1 つ以上配置されていること", () => {
-    expect(engineDirs.length).toBeGreaterThan(0);
+  // Mini ShogiHome (5五将棋) は WebAssembly エンジンを同梱しない (本家の Sunfish4-Lite は
+  // 9x9 専用のため削除した)。置き場所が空でもよいが、見つかったものは全て engine.json を
+  // 持つエンジンでなければならない。5x5 のエンジンを置けば以下の検証が自動的に走る。
+  it("置き場所にあるものが全てエンジンであること", () => {
+    for (const dir of engineDirs) {
+      expect(fs.existsSync(path.join(engineDirPath(dir), "engine.json")), dir).toBeTruthy();
+    }
   });
 
   describe.each(engineDirs)("%s", (dir) => {
