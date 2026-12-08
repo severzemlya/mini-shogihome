@@ -77,7 +77,7 @@ describe("game/csa", () => {
   });
 
   it("CSAGameManager/resign", async () => {
-    const sessionID = Math.floor(Math.random() * 1000);
+    const sessionID = Math.floor(Math.random() * 1000) + 1;
     mockAPI.csaLogin.mockResolvedValueOnce(sessionID);
     mockAPI.csaAgree.mockResolvedValueOnce();
     mockAPI.csaMove.mockResolvedValue();
@@ -210,7 +210,7 @@ describe("game/csa", () => {
   });
 
   it("CSAGameManager/earlyPonder", async () => {
-    const sessionID = Math.floor(Math.random() * 1000);
+    const sessionID = Math.floor(Math.random() * 1000) + 1;
     mockAPI.csaLogin.mockResolvedValueOnce(sessionID);
     mockAPI.csaAgree.mockResolvedValueOnce();
     mockAPI.csaMove.mockResolvedValue();
@@ -321,7 +321,7 @@ describe("game/csa", () => {
   });
 
   it("CSAGameManager/resign/twice", async () => {
-    const sessionID = Math.floor(Math.random() * 1000);
+    const sessionID = Math.floor(Math.random() * 1000) + 1;
     mockAPI.csaLogin.mockResolvedValue(sessionID);
     mockAPI.csaAgree.mockResolvedValue();
     mockAPI.csaMove.mockResolvedValue();
@@ -415,7 +415,7 @@ describe("game/csa", () => {
   });
 
   it("CSAGameManager/resign/twice/restartEngineEveryGame", async () => {
-    const sessionID = Math.floor(Math.random() * 1000);
+    const sessionID = Math.floor(Math.random() * 1000) + 1;
     mockAPI.csaLogin.mockResolvedValue(sessionID);
     mockAPI.csaAgree.mockResolvedValue();
     mockAPI.csaMove.mockResolvedValue();
@@ -514,7 +514,7 @@ describe("game/csa", () => {
   });
 
   it("CSAGameManager/unequal_time_config", async () => {
-    const sessionID = Math.floor(Math.random() * 1000);
+    const sessionID = Math.floor(Math.random() * 1000) + 1;
     mockAPI.csaLogin.mockResolvedValueOnce(sessionID);
     mockAPI.csaAgree.mockResolvedValueOnce();
     mockAPI.csaMove.mockResolvedValue();
@@ -656,7 +656,7 @@ describe("game/csa", () => {
     ] as const;
 
     it.each(cases)("%s/%s/moves=%d", async (move, gameResult, movesBeforeResult, expected) => {
-      const sessionID = Math.floor(Math.random() * 1000);
+      const sessionID = Math.floor(Math.random() * 1000) + 1;
       mockAPI.csaLogin.mockResolvedValueOnce(sessionID);
       mockAPI.csaAgree.mockResolvedValueOnce();
       mockAPI.csaMove.mockResolvedValue();
@@ -692,7 +692,7 @@ describe("game/csa", () => {
   });
 
   it("CSAGameManager/invalidPosition", async () => {
-    const sessionID = Math.floor(Math.random() * 1000);
+    const sessionID = Math.floor(Math.random() * 1000) + 1;
     mockAPI.csaLogin.mockResolvedValueOnce(sessionID);
     mockAPI.csaLogout.mockResolvedValueOnce();
     const mockPlayer = createMockPlayer({});
@@ -715,7 +715,7 @@ describe("game/csa", () => {
 
   it("CSAGameManager/standardShogiPosition", async () => {
     // 9x9 の Game_Summary を受け取った場合は対局に同意せずにログアウトする。
-    const sessionID = Math.floor(Math.random() * 1000);
+    const sessionID = Math.floor(Math.random() * 1000) + 1;
     mockAPI.csaLogin.mockResolvedValueOnce(sessionID);
     mockAPI.csaLogout.mockResolvedValueOnce();
     const mockPlayer = createMockPlayer({});
@@ -737,7 +737,7 @@ describe("game/csa", () => {
   });
 
   it("CSAGameManager/initialMoves", async () => {
-    const sessionID = Math.floor(Math.random() * 1000);
+    const sessionID = Math.floor(Math.random() * 1000) + 1;
     mockAPI.csaLogin.mockResolvedValueOnce(sessionID);
     mockAPI.csaAgree.mockResolvedValueOnce();
     mockAPI.csaMove.mockResolvedValue();
@@ -839,7 +839,7 @@ P-
   });
 
   it("CSAGameManager/engineLaunchError", async () => {
-    const sessionID = Math.floor(Math.random() * 1000);
+    const sessionID = Math.floor(Math.random() * 1000) + 1;
     mockAPI.csaLogin.mockResolvedValueOnce(sessionID);
     mockAPI.csaAgree.mockResolvedValueOnce();
     mockAPI.csaMove.mockResolvedValue();
