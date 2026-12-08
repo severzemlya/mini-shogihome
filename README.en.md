@@ -1,5 +1,18 @@
 <img width="200" src="./docs/icon.png" />
 
+# Mini ShogiHome (ShogiHome for 5五将棋 / Minishogi)
+
+> **This repository is a fork of [ShogiHome](https://github.com/sunfish-shogi/shogihome) adapted to 5五将棋 (Gogo Shogi, minishogi on a 5×5 board).**
+> It does not handle standard 9×9 shogi positions, records, opening books or engines.
+>
+> - Repetition (千日手) is a loss for Black (sente). The try rule can be selected. There is no entering-king declaration rule.
+> - A simple built-in AI (Mini ShogiHome AI Lv.1 / Lv.2) is included. No WebAssembly engines are bundled.
+> - Use external USI engines that support minishogi (e.g. Fairy-Stockfish with `UCI_Variant` set to `minishogi`).
+> - CSA online games work only with servers that send minishogi positions (9×9 servers such as Floodgate are rejected).
+>
+> See [specs/minishogi.md](./specs/minishogi.md) (Japanese) for the rules, file formats and differences from upstream.
+> The rest of this file is the upstream ShogiHome README; its download and website links point to upstream (9×9).
+
 # ShogiHome
 
 [![Test](https://github.com/sunfish-shogi/shogihome/actions/workflows/test.yml/badge.svg?branch=main&event=push)](https://github.com/sunfish-shogi/shogihome/actions/workflows/test.yml)

@@ -3,8 +3,15 @@
 # Mini ShogiHome (5五将棋版 ShogiHome)
 
 > **このリポジトリは [ShogiHome](https://github.com/sunfish-shogi/shogihome) を 5五将棋 (5×5 のミニ将棋) 向けに改変したフォークです。**
-> ルールや本家との違いは [specs/minishogi.md](./specs/minishogi.md) を参照してください。
-> 以下は本家 ShogiHome の README です。
+> 本将棋 (9×9) の局面・棋譜・定跡・エンジンは扱えません。
+>
+> - 千日手は先手の負け、トライルールを選択可、入玉宣言のルールはありません。
+> - 簡易な思考ルーチン (Mini ShogiHome AI Lv.1 / Lv.2) を組み込んでいます。WebAssembly エンジンは同梱していません。
+> - 外部の USI エンジンは 5五将棋に対応したもの (例: `UCI_Variant` を `minishogi` にした Fairy-Stockfish) を使ってください。
+> - CSA 通信対局は 5五将棋の局面を送るサーバーとのみ行えます (Floodgate などの本将棋のサーバーには接続できません)。
+>
+> ルール・ファイル形式・本家との違いは [specs/minishogi.md](./specs/minishogi.md) を参照してください。
+> 以下は本家 ShogiHome の README で、ダウンロードやウェブサイトのリンクは本家 (9×9) のものです。
 
 # ShogiHome
 

@@ -5,6 +5,10 @@
 - エンジン管理画面の「ダウンロード」から、一覧に載ったエンジンを取得して登録できる
 - 既存の「追加」は、ローカルのファイルを選ぶ操作であることが分かるよう「ファイルから追加」とした
 
+> **Mini ShogiHome (5五将棋版) について:** この仕組みはそのまま残しているが、ダウンロードできるエンジンの一覧
+> (`src/background/usi/wasm/engine-index.json`) は空である (`"engines": []`)。下の一覧の例 (YaneuraOu など) は
+> 本家のものである。詳細は [minishogi.md](./minishogi.md) を参照。
+
 エンジン側が満たすべき仕様は [`wasm-engine-abi.md`](./wasm-engine-abi.md)、Web 版の作りは
 [`wasm-engine.md`](./wasm-engine.md) にある。デスクトップ版は同じエンジンの成果物をそのまま使う。
 

@@ -217,7 +217,7 @@ KI2 の相対表記の解決に必要な指し手の生成も共有クレート�
 
 | 環境                     | 保存場所                                    |
 | ------------------------ | ------------------------------------------- |
-| Windows (インストール版) | `%LOCALAPPDATA%\ShogiHome\record-index`     |
+| Windows (インストール版) | `%LOCALAPPDATA%\MiniShogiHome\record-index` |
 | ポータブル版             | `getPortableExeDir()` の下の `record-index` |
 | macOS・Linux             | `userData` の下の `record-index`            |
 

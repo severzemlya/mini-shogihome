@@ -8,6 +8,10 @@ Electron 版はローカルの実行ファイルを子プロセスとして起�
 `USIPlayer` 以降の仕組み (対局・検討・エンジン設定・オプション編集・monitor) が Web 版でも
 そのまま利用できる。
 
+> **Mini ShogiHome (5五将棋版) について:** この仕組みはそのまま残しているが、本家に同梱されている
+> Sunfish4-Lite などのエンジンは 9×9 専用のため同梱しておらず、`public/engines/` は無い (組み込みエンジンの一覧は空)。
+> 下の構成図やライセンス表示の例は本家のものである。詳細は [minishogi.md](./minishogi.md) を参照。
+
 エンジン側が満たすべき仕様は [`wasm-engine-abi.md`](./wasm-engine-abi.md) にある。
 本文書は ShogiHome 側の作りを説明する。デスクトップ版で同じエンジンをダウンロードして
 使う仕組みは [`wasm-engine-desktop.md`](./wasm-engine-desktop.md) を参照。
