@@ -35,7 +35,8 @@ pub fn from_sbk_move(board: &Board, value: i32) -> Option<Move> {
     let promote = (v >> 19) & 1 == 1;
     let piece = (v >> 24) & 0x1f;
     let pt = sbk_index_to_type(piece & 0x0f);
-    if pt == 0 || !(1..=9).contains(&to_dan) || !(1..=9).contains(&to_suji) {
+    // 盤 (BOARD_SIZE x BOARD_SIZE) の外のマスは不正として扱う
+    if pt == 0 || !is_valid_square(to_suji as u8, to_dan as u8) {
         return None;
     }
     let to = square_index(to_suji as u8, to_dan as u8) as u8;
@@ -49,7 +50,7 @@ pub fn from_sbk_move(board: &Board, value: i32) -> Option<Move> {
             captured: 0,
         });
     }
-    if !(1..=9).contains(&from_dan) || !(1..=9).contains(&from_suji) {
+    if !is_valid_square(from_suji as u8, from_dan as u8) {
         return None;
     }
     let from = square_index(from_suji as u8, from_dan as u8) as u8;
@@ -96,7 +97,7 @@ mod tests {
     #[test]
     fn sbk_round_trip() {
         let mut b = Board::parse_sfen(STANDARD_SFEN).unwrap();
-        for usi in ["7g7f", "3c3d", "8h2b+", "3a2b", "B*4e"] {
+        for usi in ["1e1b", "1a1b", "P*1c", "R*3c", "2e1d", "3c3e+"] {
             let m = create_move(&b, &parse_usi(usi).unwrap()).unwrap();
             let v = to_sbk_move(&m);
             let m2 = from_sbk_move(&b, v).unwrap();

@@ -4,6 +4,7 @@
 // メソッドの呼び出しと状態の通知を parentPort 経由で中継する。
 // 棋譜の読み込みはワーカー (worker.ts) で行い、このプロセスのメインスレッドは検索と更新の管理に使う。
 
+import { BOARD_SIZE } from "tsshogi";
 import { RecordIndexService } from "./service.js";
 import { WorkerPool } from "./pool.js";
 import { RecordIndexWasm } from "./wasm.js";
@@ -30,6 +31,12 @@ const timers: NodeJS.Timeout[] = [];
 
 function start(config: RecordIndexHostConfig): void {
   const wasm = new RecordIndexWasm(config.wasmPath);
+  if (wasm.boardSize !== BOARD_SIZE) {
+    // 盤の大きさが異なると、すべての局面のハッシュや指し手の表現が食い違う
+    throw new Error(
+      `record index module board size mismatch: wasm=${wasm.boardSize}, app=${BOARD_SIZE}`,
+    );
+  }
   pool = new WorkerPool({
     workerPath: config.workerPath,
     wasmPath: config.wasmPath,

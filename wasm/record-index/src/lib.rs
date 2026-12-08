@@ -10,7 +10,7 @@ pub mod record;
 pub mod text;
 
 use game::{Game, IndexedGame};
-use shogihome_shogi::board::Board;
+use shogihome_shogi::board::{Board, BOARD_SIZE};
 use shogihome_shogi::zobrist;
 use std::cell::RefCell;
 
@@ -18,7 +18,9 @@ use std::cell::RefCell;
 pub const FORMAT_KIF: u32 = 1;
 
 /// パーサーのバージョン。読み込みの規則を変えたら上げる (specs/record-index.md の「形式とパーサーのバージョン」)。
-pub const PARSER_VERSION: u32 = 1;
+/// - 1: 本将棋 (9x9)
+/// - 2: 5五将棋 (5x5 の盤面図・手合割、盤の外のマスへの指し手を不正とする)
+pub const PARSER_VERSION: u32 = 2;
 
 /// record_index の結果の形式のバージョン
 const RESULT_VERSION: u32 = 1;
@@ -104,6 +106,12 @@ pub extern "C" fn ri_parser_version() -> u32 {
 #[no_mangle]
 pub extern "C" fn ri_zobrist_version() -> u32 {
     zobrist::ZOBRIST_VERSION
+}
+
+/// 盤の一辺のマス数。JavaScript 側 (tsshogi) の BOARD_SIZE と一致することを確かめるために使う。
+#[no_mangle]
+pub extern "C" fn ri_board_size() -> u32 {
+    BOARD_SIZE as u32
 }
 
 pub fn import(format: u32, text: &str) -> Result<Game, String> {
@@ -231,34 +239,53 @@ mod tests {
 # ---- 棋譜ファイル ----
 開始日時：2024/05/01 10:00:00
 棋戦：テスト棋戦
-手合割：平手
+手合割：5五将棋
 先手：先手さん
 後手：後手さん
 手数----指手---------消費時間--
-   1 ７六歩(77)   ( 0:01/00:00:01)
-   2 ３四歩(33)   ( 0:01/00:00:01)
-   3 ２二角成(88) ( 0:01/00:00:02)
-   4 同　銀(31)   ( 0:01/00:00:02)
-   5 ４五角打     ( 0:01/00:00:03)
+   1 １二飛(15)   ( 0:01/00:00:01)
+   2 同　玉(11)   ( 0:01/00:00:01)
+   3 １三歩打     ( 0:01/00:00:02)
+   4 同　玉(12)   ( 0:01/00:00:02)
+   5 ５三歩(54)   ( 0:01/00:00:03)
    6 投了
 まで5手で先手の勝ち
 
 変化：3手
-   3 ２六歩(27)   ( 0:01/00:00:02)
-   4 ８四歩(83)   ( 0:01/00:00:02)
+   3 ５三歩(54)   ( 0:01/00:00:02)
+   4 ２二金(21)   ( 0:01/00:00:02)
 ";
+
+    /// 本譜の局面の SFEN
+    fn mainline(kif: &str) -> Vec<String> {
+        let g = kif::import_kif(kif).unwrap().index();
+        g.positions.iter().map(|b| b.to_sfen()).collect()
+    }
+
+    // 以下の期待値は tsshogi の importKIF で同じ棋譜を読み込んで求めた。
 
     #[test]
     fn kif_mainline() {
         let game = kif::import_kif(SAMPLE).unwrap();
         let g = game.index();
         let sfens: Vec<String> = g.positions.iter().map(|b| b.to_sfen()).collect();
-        assert_eq!(sfens.len(), 6);
-        assert_eq!(sfens[0], shogihome_shogi::board::STANDARD_SFEN);
-        assert_eq!(sfens[4], "lnsgkg1nl/1r5s1/pppppp1pp/6p2/9/2P6/PP1PPPPPP/7R1/LNSGKGSNL b Bb 1");
-        assert_eq!(sfens[5], "lnsgkg1nl/1r5s1/pppppp1pp/6p2/5B3/2P6/PP1PPPPPP/7R1/LNSGKGSNL w b 1");
+        assert_eq!(
+            sfens,
+            vec![
+                shogihome_shogi::board::STANDARD_SFEN,
+                "rbsgk/4R/5/P4/KGSB1 w P 1",
+                "rbsg1/4k/5/P4/KGSB1 b Pr 1",
+                "rbsg1/4k/4P/P4/KGSB1 w r 1",
+                "rbsg1/5/4k/P4/KGSB1 b rp 1",
+                "rbsg1/5/P3k/5/KGSB1 w rp 1",
+            ]
+        );
         assert_eq!(g.entries.len(), 6);
         assert_eq!(g.entries[0].ply, 0);
+        // 1e1b: 1五 (24) → 1二 (9)
+        assert_eq!(g.entries[0].next_move, 9 | (24 << 7));
+        // P*1c: 駒打ちは DROP_BASE (25) + 歩 (1)
+        assert_eq!(g.entries[2].next_move, 14 | (26 << 7));
         assert_eq!(g.entries[5].next_move, game::NEXT_MOVE_SPECIAL | record::SpecialType::Resign as u16);
         assert_eq!(g.result, GameResult::BlackWin);
         assert_eq!(g.date, 19844);
@@ -269,25 +296,84 @@ mod tests {
     }
 
     #[test]
+    fn kif_handicaps() {
+        assert_eq!(
+            mainline("手合割：角落ち\n   1 ５二飛(51)\n   2 ５三歩(54)\n"),
+            vec!["r1sgk/4p/5/P4/KGSBR w - 1", "2sgk/r3p/5/P4/KGSBR b - 1", "2sgk/r3p/P4/5/KGSBR w - 1"]
+        );
+        assert_eq!(
+            mainline("手合割：飛車落ち\n   1 ２二金(21)\n"),
+            vec!["1bsgk/4p/5/P4/KGSBR w - 1", "1bs1k/3gp/5/P4/KGSBR b - 1"]
+        );
+        assert_eq!(
+            mainline("手合割：二枚落ち\n   1 ２二金(21)\n"),
+            vec!["2sgk/4p/5/P4/KGSBR w - 1", "2s1k/3gp/5/P4/KGSBR b - 1"]
+        );
+        assert_eq!(mainline("手合割：その他\n"), vec!["5/5/5/5/5 b - 1"]);
+        // 5五将棋の別名と平手は初期局面。本将棋の手合割 (香落ちなど) は無視する
+        for name in ["平手", "5五将棋", "５五将棋", "55将棋", "５５将棋", "香落ち", "十枚落ち"] {
+            assert_eq!(
+                mainline(&format!("手合割：{}\n   1 ５三歩(54)\n", name)),
+                vec![shogihome_shogi::board::STANDARD_SFEN, "rbsgk/4p/P4/5/KGSBR w - 1"],
+                "{}",
+                name
+            );
+        }
+        // 手合割が無い場合も初期局面
+        assert_eq!(
+            mainline("   1 ５三歩(54)\n"),
+            vec![shogihome_shogi::board::STANDARD_SFEN, "rbsgk/4p/P4/5/KGSBR w - 1"]
+        );
+    }
+
+    #[test]
+    fn kif_board() {
+        let kif = "\
+後手の持駒：飛　角
+  ５ ４ ３ ２ １
++---------------+
+| ・ ・ ・ ・v玉|一
+| ・ ・ ・ ・ ・|二
+| ・ ・ ・ ・ ・|三
+| ・ ・ ・ ・ ・|四
+| 玉 金 銀 ・ ・|五
++---------------+
+先手の持駒：金二　歩
+後手番
+   1 ２三角打
+";
+        assert_eq!(mainline(kif), vec!["4k/5/5/5/KGS2 w 2GPrb 1", "4k/5/3b1/5/KGS2 b 2GPr 1"]);
+        // 本将棋 (9 筋) の盤面図の行は段の位置に数字が無いため不正
+        assert!(kif::import_kif("| ・ ・ ・ ・ ・ ・ ・ ・ ・|一\n").is_err());
+    }
+
+    #[test]
     fn kif_errors() {
-        assert!(kif::import_kif("   1 ７六歩(78)\n").is_err());
-        assert!(kif::import_kif("   0 ７六歩(77)\n").is_err());
-        assert!(kif::import_kif("   1 ７六歩(77)\n手合割：平手\n").is_err());
-        assert!(kif::import_kif("▲７六歩\n").is_err());
-        assert!(kif::import_kif("   1 同　歩(77)\n").is_err());
+        assert!(kif::import_kif("   1 ５三歩(53)\n").is_err());
+        assert!(kif::import_kif("   0 ５三歩(54)\n").is_err());
+        assert!(kif::import_kif("   1 ５三歩(54)\n手合割：平手\n").is_err());
+        assert!(kif::import_kif("▲５三歩\n").is_err());
+        assert!(kif::import_kif("   1 同　歩(54)\n").is_err());
+        // 盤の外のマス (移動先・移動元)
+        assert!(kif::import_kif("   1 ６一玉(55)\n").is_err());
+        assert!(kif::import_kif("   1 ７二飛(15)\n").is_err());
+        assert!(kif::import_kif("   1 ５六歩(54)\n").is_err());
+        assert!(kif::import_kif("   1 ５三歩(64)\n").is_err());
+        assert!(kif::import_kif("   1 ７六歩(77)\n").is_err());
     }
 
     #[test]
     fn repeated_position_is_recorded_once() {
         let kif = "\
-   1 ５八玉(59)
-   2 ５二玉(51)
-   3 ５九玉(58)
-   4 ５一玉(52)
-   5 ５八玉(59)
+   1 ４四玉(55)
+   2 ２二玉(11)
+   3 ５五玉(44)
+   4 １一玉(22)
+   5 ４四玉(55)
 ";
         let g = kif::import_kif(kif).unwrap().index();
         assert_eq!(g.positions.len(), 6);
+        assert_eq!(g.positions[4].to_sfen(), shogihome_shogi::board::STANDARD_SFEN);
         let plies: Vec<u16> = g.entries.iter().map(|e| e.ply).collect();
         assert_eq!(plies, vec![0, 1, 2, 3]);
     }

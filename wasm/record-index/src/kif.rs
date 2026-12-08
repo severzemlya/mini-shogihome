@@ -132,40 +132,34 @@ fn parse_line(line: &str) -> ParsedLine<'_> {
     whole(LineType::Unknown)
 }
 
+/// tsshogi の readHandicap (src/tsshogi/kakinoki.ts)。局面は InitialPositionSFEN の値と同じ。
 fn read_handicap(position: &mut Board, data: &str) {
     let sfen = match js_trim(data) {
-        "平手" => "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1",
-        "香落ち" => "lnsgkgsn1/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1",
-        "右香落ち" => "1nsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1",
-        "角落ち" => "lnsgkgsnl/1r7/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1",
-        "飛車落ち" => "lnsgkgsnl/7b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1",
-        "飛香落ち" => "lnsgkgsn1/7b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1",
-        "二枚落ち" => "lnsgkgsnl/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1",
-        "四枚落ち" => "1nsgkgsn1/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1",
-        "六枚落ち" => "2sgkgs2/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1",
-        "八枚落ち" => "3gkg3/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1",
-        "十枚落ち" => "4k4/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1",
-        "その他" => "9/9/9/9/9/9/9/9/9 b - 1",
-        // 柿木将棋で規定していない値は無視する (tsshogi と同じ)
+        "平手" | "5五将棋" | "５五将棋" | "55将棋" | "５５将棋" => STANDARD_SFEN,
+        "角落ち" => "r1sgk/4p/5/P4/KGSBR w - 1",
+        "飛車落ち" => "1bsgk/4p/5/P4/KGSBR w - 1",
+        "二枚落ち" => "2sgk/4p/5/P4/KGSBR w - 1",
+        "その他" => "5/5/5/5/5 b - 1",
+        // 柿木将棋で規定していない値 (本将棋の香落ちなどを含む) は無視する (tsshogi と同じ)
         _ => return,
     };
     *position = Board::parse_sfen(sfen).expect("valid handicap SFEN");
 }
 
-/// tsshogi の readBoard。盤面図の 1 行を読む。
+/// tsshogi の readBoard。盤面図の 1 行 (`|` + 各筋 2 文字 × BOARD_SIZE + `|` + 段) を読む。
 fn read_board(position: &mut Board, data: &str) -> Result<(), String> {
     let chars: Vec<char> = data.chars().collect();
-    if chars.len() < 21 {
+    if chars.len() < BOARD_SIZE * 2 + 3 {
         return Err(format!("invalid board: {}", data));
     }
-    let Some(rank) = char_to_number(chars[20]) else {
+    let Some(rank) = char_to_number(chars[BOARD_SIZE * 2 + 2]) else {
         return Err(format!("invalid board: {}", data));
     };
-    for x in 0..9 {
-        let file = 9 - x as u8;
+    for x in 0..BOARD_SIZE {
+        let file = (BOARD_SIZE - x) as u8;
         let index = x * 2 + 1;
         // tsshogi は範囲外の段にも書き込むが、局面には現れないため無視する
-        if !(1..=9).contains(&rank) {
+        if !(1..=BOARD_SIZE as u32).contains(&rank) {
             continue;
         }
         let square = square_index(file, rank as u8);
@@ -299,14 +293,25 @@ fn read_move(record: &mut Record, data: &str) -> Result<(), String> {
         }
         record.goto(m.number - 1);
         let to = match m.to {
-            Some((file, rank)) => square_index(file, rank) as u8,
+            Some((file, rank)) => {
+                // 書式は本将棋と同じく 1〜9 を受け付けるが、盤の外のマスは不正な指し手とする (tsshogi と同じ)
+                if !is_valid_square(file, rank) {
+                    return Err(format!("invalid move: {}", data));
+                }
+                square_index(file, rank) as u8
+            }
             None => match record.current_move() {
                 NodeMove::Move(last) => last.to,
                 _ => return Err(format!("invalid destination: {}", data)),
             },
         };
         let from = match m.from {
-            Some((file, rank)) => From::Square(square_index(file, rank) as u8),
+            Some((file, rank)) => {
+                if !is_valid_square(file, rank) {
+                    return Err(format!("invalid move: {}", data));
+                }
+                From::Square(square_index(file, rank) as u8)
+            }
             None => From::Drop(m.piece),
         };
         let Some(mut mv) = create_move(record.position(), &UsiMove { from, to, promote: false }) else {
@@ -343,7 +348,7 @@ fn set_metadata(metadata: &mut Metadata, key: &str, value: &str) {
     *slot = Some(value.to_string());
 }
 
-/// tsshogi の importKIF
+/// tsshogi の importKIF。手合割と盤面図が無い場合は 5五将棋の初期局面から始める。
 pub fn import_kif(data: &str) -> Result<Game, String> {
     let mut metadata = Metadata::default();
     let mut position = Board::parse_sfen(STANDARD_SFEN).unwrap();

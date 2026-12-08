@@ -1,10 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
-import { InitialPositionSFEN } from "tsshogi";
+import { InitialPositionSFEN, Square, SQUARE_COUNT } from "tsshogi";
 import { getRecordIndexWasmPath, getTempPathForTesting } from "@/background/proc/env.js";
 import { RecordIndexWasm } from "@/background/record-index/wasm.js";
 import { indexFile, resolveRelPath } from "@/background/record-index/indexer.js";
-import { RecordIndexService, ServiceOptions } from "@/background/record-index/service.js";
+import {
+  RecordIndexService,
+  ServiceOptions,
+  usiOfNextMove,
+} from "@/background/record-index/service.js";
 import { readLatestManifest } from "@/background/record-index/manifest.js";
 import { RootSnapshot } from "@/background/record-index/root.js";
 import {
@@ -27,7 +31,7 @@ function newDirs() {
 }
 
 function kif(first: string, black = "先手"): string {
-  return `先手：${black}\n後手：後手\n   1 ${first}\n   2 ３四歩(33)\n   3 投了\n`;
+  return `先手：${black}\n後手：後手\n   1 ${first}\n   2 １三歩(12)\n   3 投了\n`;
 }
 
 function writeFile(root: string, relPath: string, content: string) {
@@ -57,13 +61,38 @@ function newService(baseDir: string, extra?: Partial<ServiceOptions>) {
   return { service, statuses };
 }
 
-const AFTER_7G7F = "lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1";
+/** 5五将棋の初期局面から 5d5c (５三歩(54)) と指した後の局面 */
+const AFTER_5D5C = "rbsgk/4p/P4/5/KGSBR w - 1";
 
 describe("record-index/service", () => {
+  it("usiOfNextMove", () => {
+    // 移動元・移動先は tsshogi の Square.index (0 = 5a, 4 = 1a, 24 = 1e)
+    expect(usiOfNextMove(10 | (15 << 7))).toBe("5d5c");
+    expect(usiOfNextMove(19 | (24 << 7))).toBe("1e1d");
+    expect(usiOfNextMove(0 | (24 << 7))).toBe("1e5a");
+    expect(usiOfNextMove(4 | (9 << 7) | (1 << 14))).toBe("1b1a+");
+    // 駒打ちは SQUARE_COUNT + 駒の種類 (1: 歩 〜 7: 飛)
+    expect(usiOfNextMove(13 | ((SQUARE_COUNT + 1) << 7))).toBe("P*2c");
+    expect(usiOfNextMove(12 | ((SQUARE_COUNT + 4) << 7))).toBe("S*3c");
+    expect(usiOfNextMove(0 | ((SQUARE_COUNT + 7) << 7))).toBe("R*5a");
+    // 全てのマスを往復できる
+    for (const from of Square.all) {
+      for (const to of Square.all) {
+        expect(usiOfNextMove(to.index | (from.index << 7))).toBe(from.usi + to.usi);
+      }
+    }
+    // 終局・次の手が無い・不正な値
+    expect(usiOfNextMove(0xffff)).toBeUndefined();
+    expect(usiOfNextMove(0x8000 | 2)).toBeUndefined();
+    expect(usiOfNextMove(SQUARE_COUNT | (0 << 7))).toBeUndefined();
+    expect(usiOfNextMove(0 | (SQUARE_COUNT << 7))).toBeUndefined();
+    expect(usiOfNextMove(0 | ((SQUARE_COUNT + 8) << 7))).toBeUndefined();
+  });
+
   it("add root, search and notify", async () => {
     const dirs = newDirs();
-    writeFile(dirs.root, "a.kif", kif("７六歩(77)", "A"));
-    writeFile(dirs.root, "sub/b.kif", kif("２六歩(27)", "B"));
+    writeFile(dirs.root, "a.kif", kif("５三歩(54)", "A"));
+    writeFile(dirs.root, "sub/b.kif", kif("１四飛(15)", "B"));
     const { service, statuses } = newService(dirs.index);
     service.start();
     try {
@@ -89,7 +118,7 @@ describe("record-index/service", () => {
       }
       expect(summary.total).toBe(2);
       expect(summary.whiteWin).toBe(2);
-      expect(summary.nextMoves.map((m) => m.usi).sort()).toEqual(["2g2f", "7g7f"]);
+      expect(summary.nextMoves.map((m) => m.usi).sort()).toEqual(["1e1d", "5d5c"]);
       const page = service.getPage(summary.searchId, 0, 10);
       expect(page.map((p) => p.relPath).sort()).toEqual(["a.kif", "sub/b.kif"]);
       expect(page[0].rootPath).toBe(dirs.root);
@@ -101,21 +130,21 @@ describe("record-index/service", () => {
       });
 
       // 終局の手の集計
-      const end = await service.search("tab", AFTER_7G7F);
+      const end = await service.search("tab", AFTER_5D5C);
       if (!end || end instanceof Error) {
         throw new Error("search failed");
       }
       // 新しい検索で前の検索は破棄される
       expect(service.getPage(summary.searchId, 0, 10)).toEqual([]);
       expect(end.nextMoves).toEqual([
-        expect.objectContaining({ usi: "3c3d", end: false, count: 1 }),
+        expect.objectContaining({ usi: "1b1c", end: false, count: 1 }),
       ]);
 
       // 保存時の通知 (ディレクトリの mtime が変わらない上書きも反映する)
-      writeFile(dirs.root, "sub/b.kif", kif("７六歩(77)", "B2"));
+      writeFile(dirs.root, "sub/b.kif", kif("５三歩(54)", "B2"));
       service.notifySaved(resolveRelPath(dirs.root, "sub/b.kif"));
       await service.waitForIdle();
-      const after = await service.search("tab", AFTER_7G7F);
+      const after = await service.search("tab", AFTER_5D5C);
       if (!after || after instanceof Error) {
         throw new Error("search failed");
       }
@@ -140,9 +169,9 @@ describe("record-index/service", () => {
     const dirs = newDirs();
     const rootA = path.join(dirs.base, "a");
     const rootB = path.join(dirs.base, "b");
-    writeFile(rootA, "x.kif", kif("７六歩(77)", "A1"));
-    writeFile(rootA, "sub/y.kif", kif("２六歩(27)", "A2"));
-    writeFile(rootB, "z.kif", kif("７六歩(77)", "B1"));
+    writeFile(rootA, "x.kif", kif("５三歩(54)", "A1"));
+    writeFile(rootA, "sub/y.kif", kif("１四飛(15)", "A2"));
+    writeFile(rootB, "z.kif", kif("５三歩(54)", "B1"));
     const { service } = newService(dirs.index);
     service.start();
     try {
@@ -156,8 +185,8 @@ describe("record-index/service", () => {
       }
       expect(summary.total).toBe(3);
       expect(summary.nextMoves.map((m) => [m.usi, m.count])).toEqual([
-        ["7g7f", 2],
-        ["2g2f", 1],
+        ["5d5c", 2],
+        ["1e1d", 1],
       ]);
       const page = service.getPage(summary.searchId, 0, 10);
       expect(page.map((p) => [p.rootPath, p.relPath]).sort()).toEqual([
@@ -181,7 +210,7 @@ describe("record-index/service", () => {
 
   it("canceled search releases snapshots after it stops", async () => {
     const dirs = newDirs();
-    writeFile(dirs.root, "a.kif", kif("７六歩(77)"));
+    writeFile(dirs.root, "a.kif", kif("５三歩(54)"));
     const { service } = newService(dirs.index);
     service.start();
     const release = vi.spyOn(RootSnapshot.prototype, "release");
@@ -207,7 +236,7 @@ describe("record-index/service", () => {
 
   it("segments do not accumulate with repeated saves", async () => {
     const dirs = newDirs();
-    writeFile(dirs.root, "a.kif", kif("７六歩(77)"));
+    writeFile(dirs.root, "a.kif", kif("５三歩(54)"));
     const { service } = newService(dirs.index);
     service.start();
     try {
@@ -215,7 +244,7 @@ describe("record-index/service", () => {
       await service.waitForIdle();
       for (let i = 0; i < 20; i++) {
         // 保存のたびに小さなセグメントが 1 つ増える
-        writeFile(dirs.root, `saved${i}.kif`, kif("２六歩(27)"));
+        writeFile(dirs.root, `saved${i}.kif`, kif("１四飛(15)"));
         service.notifySaved(resolveRelPath(dirs.root, `saved${i}.kif`));
         await service.waitForIdle();
       }
@@ -231,7 +260,7 @@ describe("record-index/service", () => {
 
   it("nested roots", async () => {
     const dirs = newDirs();
-    writeFile(dirs.root, "x/a.kif", kif("７六歩(77)"));
+    writeFile(dirs.root, "x/a.kif", kif("５三歩(54)"));
     const { service } = newService(dirs.index);
     service.start();
     try {
@@ -267,7 +296,7 @@ describe("record-index/service", () => {
 
   it("unavailable root", async () => {
     const dirs = newDirs();
-    writeFile(dirs.root, "a.kif", kif("７六歩(77)"));
+    writeFile(dirs.root, "a.kif", kif("５三歩(54)"));
     const { service } = newService(dirs.index);
     service.start();
     try {
@@ -297,7 +326,7 @@ describe("record-index/service", () => {
 
   it("rebuild invalidated indexes even when automatic updates are disabled", async () => {
     const dirs = newDirs();
-    writeFile(dirs.root, "a.kif", kif("７六歩(77)"));
+    writeFile(dirs.root, "a.kif", kif("５三歩(54)"));
     const first = newService(dirs.index).service;
     first.start();
     try {
@@ -325,7 +354,7 @@ describe("record-index/service", () => {
 
   it("read-only instance", async () => {
     const dirs = newDirs();
-    writeFile(dirs.root, "a.kif", kif("７六歩(77)"));
+    writeFile(dirs.root, "a.kif", kif("５三歩(54)"));
     const first = newService(dirs.index).service;
     first.start();
     const second = newService(dirs.index).service;
@@ -341,7 +370,7 @@ describe("record-index/service", () => {
       const summary = await second.search("tab", InitialPositionSFEN.STANDARD);
       expect(summary).toMatchObject({ total: 1 });
       // 書き込み側の更新は、次の検索で読み直す
-      writeFile(dirs.root, "b.kif", kif("２六歩(27)"));
+      writeFile(dirs.root, "b.kif", kif("１四飛(15)"));
       first.rescan(first.getStatus().roots[0].id);
       await first.waitForIdle();
       expect(await second.search("tab", InitialPositionSFEN.STANDARD)).toMatchObject({ total: 2 });
@@ -353,7 +382,7 @@ describe("record-index/service", () => {
 
   it("read-only instance reloads status without searching", async () => {
     const dirs = newDirs();
-    writeFile(dirs.root, "a.kif", kif("７六歩(77)"));
+    writeFile(dirs.root, "a.kif", kif("５三歩(54)"));
     const first = newService(dirs.index).service;
     first.start();
     const { service: second, statuses } = newService(dirs.index);
@@ -368,7 +397,7 @@ describe("record-index/service", () => {
         expect.objectContaining({ path: dirs.root, gameCount: 1 }),
       ]);
       // インデクスの更新も反映される
-      writeFile(dirs.root, "b.kif", kif("２六歩(27)"));
+      writeFile(dirs.root, "b.kif", kif("１四飛(15)"));
       first.rescan(first.getStatus().roots[0].id);
       await first.waitForIdle();
       expect(second.getStatus().roots[0].gameCount).toBe(2);
@@ -387,8 +416,8 @@ describe("record-index/service", () => {
     const dirs = newDirs();
     const rootA = path.join(dirs.base, "a");
     const rootB = path.join(dirs.base, "b");
-    writeFile(rootA, "x.kif", kif("７六歩(77)"));
-    writeFile(rootB, "y.kif", kif("２六歩(27)"));
+    writeFile(rootA, "x.kif", kif("５三歩(54)"));
+    writeFile(rootB, "y.kif", kif("１四飛(15)"));
     const first = newService(dirs.index).service;
     first.start();
     const second = newService(dirs.index).service;
@@ -413,22 +442,22 @@ describe("record-index/service", () => {
 
   it("ending moves are merged into one row", async () => {
     const dirs = newDirs();
-    writeFile(dirs.root, "a.kif", "   1 ７六歩(77)\n   2 投了\n");
-    writeFile(dirs.root, "b.kif", "   1 ７六歩(77)\n   2 中断\n");
-    writeFile(dirs.root, "c.kif", "   1 ７六歩(77)\n");
-    writeFile(dirs.root, "d.kif", "   1 ７六歩(77)\n   2 ３四歩(33)\n");
+    writeFile(dirs.root, "a.kif", "   1 ５三歩(54)\n   2 投了\n");
+    writeFile(dirs.root, "b.kif", "   1 ５三歩(54)\n   2 中断\n");
+    writeFile(dirs.root, "c.kif", "   1 ５三歩(54)\n");
+    writeFile(dirs.root, "d.kif", "   1 ５三歩(54)\n   2 １三歩(12)\n");
     const { service } = newService(dirs.index);
     service.start();
     try {
       service.addRoot(dirs.root, defaultRecordIndexRootOptions);
       await service.waitForIdle();
-      const summary = await service.search("tab", AFTER_7G7F);
+      const summary = await service.search("tab", AFTER_5D5C);
       if (!summary || summary instanceof Error) {
         throw new Error("search failed");
       }
       expect(summary.nextMoves).toEqual([
         expect.objectContaining({ end: true, count: 3, blackWin: 1, unknown: 2 }),
-        expect.objectContaining({ end: false, usi: "3c3d", count: 1 }),
+        expect.objectContaining({ end: false, usi: "1b1c", count: 1 }),
       ]);
     } finally {
       await service.close();
@@ -438,7 +467,7 @@ describe("record-index/service", () => {
   it("running automatic updates are paused when engines start", async () => {
     const dirs = newDirs();
     for (let i = 0; i < 6; i++) {
-      writeFile(dirs.root, `f${i}.kif`, kif("７六歩(77)"));
+      writeFile(dirs.root, `f${i}.kif`, kif("５三歩(54)"));
     }
     // 登録 (手動の更新) ではなく自動更新で作成するため、roots.json を直接書く
     fs.mkdirSync(dirs.index, { recursive: true });
@@ -487,13 +516,13 @@ describe("record-index/service", () => {
 
   it("pause automatic updates while engines are running", async () => {
     const dirs = newDirs();
-    writeFile(dirs.root, "a.kif", kif("７六歩(77)"));
+    writeFile(dirs.root, "a.kif", kif("５三歩(54)"));
     const { service } = newService(dirs.index);
     service.start();
     try {
       service.addRoot(dirs.root, defaultRecordIndexRootOptions);
       await service.waitForIdle();
-      writeFile(dirs.root, "b.kif", kif("２六歩(27)"));
+      writeFile(dirs.root, "b.kif", kif("１四飛(15)"));
       service.setEngineBusy(true);
       service.scheduleAutoUpdates();
       await service.waitForIdle();

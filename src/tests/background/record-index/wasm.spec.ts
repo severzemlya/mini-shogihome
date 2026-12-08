@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
+  BOARD_SIZE,
   exportKIF,
   ImmutablePosition,
   importKIF,
@@ -27,6 +28,7 @@ import {
   RecordIndexFormat,
   RecordIndexWasm,
 } from "@/background/record-index/wasm.js";
+import { usiOfNextMove } from "@/background/record-index/service.js";
 
 const wasm = new RecordIndexWasm(getRecordIndexWasmPath());
 
@@ -165,8 +167,14 @@ function createRandomRecord(random: (n: number) => number, initialSFEN: string):
 
 describe("record-index/wasm", () => {
   it("versions", () => {
-    expect(wasm.parserVersion).toBe(1);
-    expect(wasm.zobristVersion).toBe(1);
+    expect(wasm.parserVersion).toBe(2);
+    expect(wasm.zobristVersion).toBe(2);
+  });
+
+  it("board size", () => {
+    // Rust 側の盤の大きさは tsshogi (5五将棋) と一致する
+    expect(wasm.boardSize).toBe(BOARD_SIZE);
+    expect(wasm.boardSize).toBe(5);
   });
 
   it("same mainline as tsshogi: test data files", () => {
@@ -189,9 +197,10 @@ describe("record-index/wasm", () => {
       InitialPositionSFEN.HANDICAP_ROOK,
       InitialPositionSFEN.HANDICAP_2PIECES,
       InitialPositionSFEN.TSUME_SHOGI_2KINGS,
-      "ln1g1g1nl/1ks2r3/1ppppsbpp/p4pp2/9/P1P1P1P1P/1PBP1P1P1/1KS1G2R1/LN1G1GSNL b - 1",
+      InitialPositionSFEN.HANDICAP_BISHOP,
+      "rb1gk/2s1p/5/P1S2/KG1BR b - 1",
     ];
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 72; i++) {
       const record = createRandomRecord(random, initialPositions[i % initialPositions.length]);
       const kif = exportKIF(record, {});
       expectSameMainline(kif, `random record #${i}`);
@@ -199,45 +208,77 @@ describe("record-index/wasm", () => {
   });
 
   it("same mainline as tsshogi: dialects", () => {
+    const promotionBoard =
+      "後手の持駒：なし\n" +
+      "| ・ ・ ・ ・v玉|一\n" +
+      "| ・ 銀 角 歩 ・|二\n" +
+      "| 飛 ・ ・ ・ ・|三\n" +
+      "| ・ ・ ・ ・ ・|四\n" +
+      "| 玉 ・ ・ ・ ・|五\n" +
+      "先手の持駒：なし\n先手番\n";
     const cases = [
       // 指し手番号の前後の空白、消費時間の省略
-      "1 ７六歩(77)\n2 ３四歩(33)\n",
+      "1 ５三歩(54)\n2 １三歩(12)\n",
       // ▲△ 付きの指し手
-      "   1 ▲７六歩(77)\n   2 △３四歩(33)\n",
+      "   1 ▲５三歩(54)\n   2 △１三歩(12)\n",
       // 「同」の後の全角空白の有無
-      "   1 ７六歩(77)\n   2 ３四歩(33)\n   3 ２二角成(88)\n   4 同銀(31)\n",
-      // 成駒の表記
-      "   1 ７六歩(77)\n   2 ３四歩(33)\n   3 ２二角成(88)\n   4 同　銀(31)\n   5 ５五角打\n   6 ５二金(41)\n   7 ２二角成(55)\n   8 同　金(32)\n",
-      // 手合割の表記の揺れ (未知の値は無視される)
-      "手合割：詰将棋\n   1 ７六歩(77)\n",
-      "手合割: 角落ち \n   1 ５二玉(51)\n",
+      "   1 １四飛(15)\n   2 １三歩(12)\n   3 同飛(14)\n   4 ２二玉(11)\n   5 ２三歩打\n",
+      "   1 １四飛(15)\n   2 １三歩(12)\n   3 同　飛(14)\n   4 同　金(21)\n",
+      // 成駒の表記 (と・龍・竜・成銀・全・馬)
+      promotionBoard +
+        "   1 ２一歩成(22)\n   2 １二玉(11)\n   3 ５一飛成(53)\n   4 １三玉(12)\n" +
+        "   5 ３一銀成(42)\n   6 １四玉(13)\n   7 ４一角成(32)\n   8 ２五玉(14)\n" +
+        "   9 ２二と(21)\n  10 ２四玉(25)\n  11 ４二竜(51)\n  12 ２三玉(24)\n" +
+        "  13 ３二全(31)\n  14 ２四玉(23)\n  15 ５二馬(41)\n  16 ２三玉(24)\n" +
+        "  17 ５一龍(42)\n  18 ２四玉(23)\n  19 ３一成銀(32)\n",
+      // 手合割の表記の揺れ (5五将棋の別名、本将棋の手合割を含む未知の値は無視される)
+      "手合割：詰将棋\n   1 ５三歩(54)\n",
+      "手合割: 角落ち \n   1 ５二飛(51)\n",
+      "手合割：飛車落ち\n   1 ２二金(21)\n",
+      "手合割：二枚落ち\n   1 ２二金(21)\n",
+      "手合割：平手\n   1 ５三歩(54)\n",
+      "手合割：5五将棋\n   1 ５三歩(54)\n",
+      "手合割：５五将棋\n   1 ５三歩(54)\n",
+      "手合割：55将棋\n   1 ５三歩(54)\n",
+      "手合割：５５将棋\n   1 ５三歩(54)\n",
+      "手合割：香落ち\n   1 ５三歩(54)\n",
+      "手合割：十枚落ち\n   1 ５三歩(54)\n",
+      "手合割：その他\n後手の持駒：なし\n先手の持駒：なし\n",
       // 持ち駒の区切りが無いもの
-      "後手の持駒：飛角金四銀四桂四香四歩十八\n先手の持駒：なし\n" +
-        "|v香 ・ ・ ・ ・ ・ ・ ・ ・|一\n" +
-        "| ・ ・ ・ ・ ・ ・ ・ ・ ・|二\n" +
-        "| ・ ・ ・ ・ ・ ・ ・ ・ ・|三\n" +
-        "| ・ ・ ・ ・ ・ ・ ・ ・ ・|四\n" +
-        "| ・ ・ ・ ・v玉 ・ ・ ・ ・|五\n" +
-        "| ・ ・ ・ ・ ・ ・ ・ ・ ・|六\n" +
-        "| ・ ・ ・ ・ ・ ・ ・ ・ ・|七\n" +
-        "| ・ ・ ・ ・ ・ ・ ・ ・ ・|八\n" +
-        "| ・ ・ ・ ・ 玉 ・ ・ ・ ・|九\n" +
-        "後手番\n   1 ５四玉(55)\n",
+      "後手の持駒：飛二角二金二銀歩二\n先手の持駒：なし\n" +
+        "|v銀 ・ ・ ・ ・|一\n" +
+        "| ・ ・ ・ ・ ・|二\n" +
+        "| ・ ・v玉 ・ ・|三\n" +
+        "| ・ ・ ・ ・ ・|四\n" +
+        "| ・ ・ 玉 ・ ・|五\n" +
+        "後手番\n   1 ３四玉(33)\n   2 ３三金打\n",
+      // 盤の外の段の行 (無視される)
+      "| ・ ・ ・ 歩 ・|六\n   1 ５三歩(54)\n",
       // 変化の行がヘッダー部にあるもの (無視される)
-      "変化：3手\n   1 ７六歩(77)\n",
+      "変化：3手\n   1 ５三歩(54)\n",
       // 同じ手数の指し手が繰り返されるもの (2 つ目以降は分岐になる)
-      "   1 ７六歩(77)\n   1 ２六歩(27)\n   2 ３四歩(33)\n",
+      "   1 ５三歩(54)\n   1 １四飛(15)\n   2 １三歩(12)\n",
       // 指し手が無いもの
       "先手：A\n後手：B\n",
       "",
       // エラー
-      "   1 ７六歩(78)\n",
-      "   0 ７六歩(77)\n",
-      "   1 同　歩(77)\n",
-      "▲７六歩\n",
-      "後手の持駒：王\n   1 ７六歩(77)\n",
+      "   1 ５三歩(53)\n",
+      "   0 ５三歩(54)\n",
+      "   1 同　歩(54)\n",
+      "▲５三歩\n",
+      "後手の持駒：王\n   1 ５三歩(54)\n",
       "| ・ ・|一\n",
       "先手の持駒：X\n",
+      // 盤の外のマスへの指し手・盤の外のマスからの指し手 (書式は 9 筋・九段まで受け付ける)
+      "   1 ６一玉(55)\n",
+      "   1 ７二飛(15)\n",
+      "   1 ５六歩(54)\n",
+      "   1 ５三歩(64)\n",
+      "   1 ５三歩(59)\n",
+      "   1 ７六歩(77)\n",
+      "   1 ５九玉打\n",
+      // 本将棋 (9x9) の盤面図
+      "| ・ ・ ・ ・ ・ ・ ・ ・ ・|一\n",
     ];
     for (const [i, kif] of cases.entries()) {
       expectSameMainline(kif, `case #${i}: ${JSON.stringify(kif)}`);
@@ -251,11 +292,28 @@ describe("record-index/wasm", () => {
       throw game;
     }
     expect(Array.from(game.plies)).toEqual([0, 1, 2, 3, 4, 5]);
-    // 初期局面のハッシュは SFEN から計算したものと一致する
-    const hash = wasm.hashSFEN(InitialPositionSFEN.STANDARD) as bigint;
-    expect(game.hashes[0]).toBe(hash);
-    // 次の指し手 (7g7f) と終局の手 (投了)
-    expect(game.nextMoves[0]).toBe(47 | (56 << 7));
+    // 局面のハッシュは tsshogi で読んだ局面の SFEN から計算したものと一致する
+    const record = importKIF(text);
+    if (record instanceof Error) {
+      throw record;
+    }
+    for (let ply = 0; ply <= 5; ply++) {
+      record.goto(ply);
+      expect(game.hashes[ply], `ply ${ply}`).toBe(wasm.hashSFEN(record.position.sfen) as bigint);
+    }
+    expect(game.hashes[0]).toBe(wasm.hashSFEN(InitialPositionSFEN.STANDARD) as bigint);
+    // 次の指し手: 1e1d (1四 = 19 ← 1五 = 24)。移動元・移動先は tsshogi の Square.index
+    expect(game.nextMoves[0]).toBe(19 | (24 << 7));
+    // 駒打ち P*2c (2三 = 13): 移動元は SQUARE_COUNT (25) + 歩 (1)
+    expect(game.nextMoves[4]).toBe(13 | (26 << 7));
+    expect(Array.from(game.nextMoves.slice(0, 5), usiOfNextMove)).toEqual([
+      "1e1d",
+      "1b1c",
+      "1d1c",
+      "1a2b",
+      "P*2c",
+    ]);
+    // 終局の手 (投了)
     expect(game.nextMoves[5]).toBe(NEXT_MOVE_SPECIAL | 2);
     expect(game.result).toBe(IndexedGameResult.BLACK_WIN);
     expect(game.date).toBe(19844);

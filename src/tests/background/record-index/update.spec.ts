@@ -37,8 +37,9 @@ function newDirs() {
   return { root, index };
 }
 
-const OPENINGS = ["７六歩(77)", "２六歩(27)", "５六歩(57)", "１六歩(17)"];
-const REPLIES = ["３四歩(33)", "８四歩(83)", "５四歩(53)"];
+// 5五将棋の初期局面からの指し手 (5d5c, 1e1d, 4e4d, 3e3d と 1b1c, 3a3b, 2a2b)
+const OPENINGS = ["５三歩(54)", "１四飛(15)", "４四金(45)", "３四銀(35)"];
+const REPLIES = ["１三歩(12)", "３二銀(31)", "２二金(21)"];
 
 /** 2 手の棋譜 (先手の初手と後手の応手) */
 function kif(opening: number, reply: number, black = "先手", date = "2024/05/01"): string {
@@ -89,7 +90,8 @@ function hashOf(sfen: string): bigint {
   return wasm.hashSFEN(sfen) as bigint;
 }
 
-const AFTER_7G7F = "lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1";
+/** 初手 5d5c (OPENINGS[0]) の後の局面 */
+const AFTER_5D5C = "rbsgk/4p/P4/5/KGSBR w - 1";
 
 function searchPaths(index: RootIndex, sfen: string): string[] {
   const session = search([{ rootNo: 0, index }], hashOf(sfen));
@@ -113,8 +115,8 @@ describe("record-index/update", () => {
     writeFile(dirs.root, "sub/c.kif", kif(0, 1, "C", "2023年1月2日"));
     writeFile(dirs.root, "sub/deep/d.kif", kif(2, 2));
     writeFile(dirs.root, "sub-x/e.kif", kif(0, 2));
-    writeFile(dirs.root, "broken.kif", "   1 ７六歩(78)\n");
-    writeFile(dirs.root, "ignored.csa", "PI\n+\n+7776FU\n");
+    writeFile(dirs.root, "broken.kif", "   1 ５三歩(53)\n");
+    writeFile(dirs.root, "ignored.csa", "PI\n+\n+5453FU\n");
     writeFile(dirs.root, ".hidden/f.kif", kif(0, 0));
     const { index, reset } = RootIndex.open(dirs.index, versions);
     expect(reset).toBe(false);
@@ -139,10 +141,10 @@ describe("record-index/update", () => {
         "sub/c.kif",
         "sub/deep/d.kif",
       ]);
-      expect(searchPaths(index, AFTER_7G7F)).toEqual(["a.kif", "sub-x/e.kif", "sub/c.kif"]);
+      expect(searchPaths(index, AFTER_5D5C)).toEqual(["a.kif", "sub-x/e.kif", "sub/c.kif"]);
 
       // 集計と並べ替え
-      const session = search([{ rootNo: 0, index }], hashOf(AFTER_7G7F));
+      const session = search([{ rootNo: 0, index }], hashOf(AFTER_5D5C));
       expect(session.summary.total).toBe(3);
       // 先手番で投了しているため後手の勝ち
       expect(session.summary.whiteWin).toBe(3);
@@ -164,7 +166,7 @@ describe("record-index/update", () => {
       const result2 = await updateRoot(options(dirs.root, index, { quick: true }));
       expect(result2).toEqual({ added: 2, removed: 3, errors: 0 });
       expect(indexedPaths(index)).toEqual(["a.kif", "sub/c.kif", "sub/g.kif", "sub-x/e.kif"]);
-      expect(searchPaths(index, AFTER_7G7F)).toEqual(["sub-x/e.kif", "sub/c.kif", "sub/g.kif"]);
+      expect(searchPaths(index, AFTER_5D5C)).toEqual(["sub-x/e.kif", "sub/c.kif", "sub/g.kif"]);
       // 読み込みに失敗したファイルは、変わっていなければ読み直さない
       expect(index.manifest.errors.map((e) => e.relPath)).toEqual(["broken.kif"]);
 
@@ -389,7 +391,7 @@ describe("record-index/update", () => {
       const dirs = newDirs();
       writeFile(dirs.root, "d/a.kif", kif(0, 0));
       writeFile(dirs.root, "d/sub/b.kif", kif(1, 0));
-      writeFile(dirs.root, "d/bad.kif", "   1 ７六歩(78)\n");
+      writeFile(dirs.root, "d/bad.kif", "   1 ５三歩(53)\n");
       writeFile(dirs.root, "e/c.kif", kif(2, 0));
       writeFile(dirs.root, "top.kif", kif(3, 0));
       const { index } = RootIndex.open(dirs.index, versions);
@@ -489,7 +491,7 @@ describe("record-index/update", () => {
   it("retry retryable errors without file changes", async () => {
     const dirs = newDirs();
     writeFile(dirs.root, "a.kif", kif(0, 0));
-    writeFile(dirs.root, "bad.kif", "   1 ７六歩(78)\n");
+    writeFile(dirs.root, "bad.kif", "   1 ５三歩(53)\n");
     const { index } = RootIndex.open(dirs.index, versions);
     try {
       let failing = true;
@@ -696,7 +698,7 @@ describe("record-index/update", () => {
         // 不要になるまで統合する
       }
       expect(searchPaths(index, InitialPositionSFEN.STANDARD)).toEqual(before);
-      expect(searchPaths(index, AFTER_7G7F)).toHaveLength(3);
+      expect(searchPaths(index, AFTER_5D5C)).toHaveLength(3);
       expect(index.gameCount).toBe(12);
 
       // 削除したファイルの棋譜は、統合で取り除かれ、無効な gameId の一覧からも消える

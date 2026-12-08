@@ -911,10 +911,10 @@ mod tests {
     #[test]
     fn test_first_new_state_has_position() {
         // 先頭に書き出される局面がルート局面ではない場合
-        let start = "lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1";
+        let start = "rbsgk/4p/P4/5/KGSBR w - 1";
         let mut pos = Board::parse_sfen(start).unwrap();
-        let next = next_sfen(&mut pos, "8b7b").unwrap();
-        let patches = vec![(next.clone(), entry("2h3h")), (start.to_string(), entry("8b7b"))];
+        let next = next_sfen(&mut pos, "3a3b").unwrap();
+        let patches = vec![(next.clone(), entry("4e4d")), (start.to_string(), entry("3a3b"))];
         let output = write_all(&SbkBook::empty(), patches);
         let entries = SbkBook::open(output).unwrap().all_entries().unwrap();
         let keys: Vec<&str> = entries.iter().map(|(s, _)| s.as_str()).collect();
@@ -925,9 +925,9 @@ mod tests {
     #[test]
     fn test_new_loop_has_root() {
         // 途中の局面から始まり、元の局面に戻る循環 (循環の外に局面が無い)
-        let start = "lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1";
+        let start = "rbsgk/4p/P4/5/KGSBR w - 1";
         let mut pos = Board::parse_sfen(start).unwrap();
-        let usis = ["8b7b", "2h3h", "7b8b", "3h2h"];
+        let usis = ["3a3b", "4e4d", "3b3a", "4d4e"];
         let mut sfens = vec![start.to_string()];
         for usi in &usis[..3] {
             let mv = create_move(&pos, &parse_usi(usi).unwrap()).unwrap();

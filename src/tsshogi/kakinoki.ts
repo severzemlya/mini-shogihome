@@ -445,6 +445,11 @@ function readRegularMove(record: Record, data: string): Error | boolean {
     const rank = stringToNumber(fromStr[2]);
     from = new Square(file, rank);
   }
+  // mini-shogihome: 書式は 1〜9 筋・一〜九段を受け付けるが、盤の外のマスは不正な指し手とする。
+  // (検証しないと Square.index が盤上の別のマスを指してしまう)
+  if (!to.valid || (from instanceof Square && !from.valid)) {
+    return new InvalidMoveError(data);
+  }
   let move = record.position.createMove(from, to);
   if (!move) {
     return new InvalidMoveError(data);

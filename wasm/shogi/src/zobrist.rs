@@ -9,14 +9,16 @@
 use crate::board::*;
 
 /// ハッシュの定義のバージョン
-pub const ZOBRIST_VERSION: u32 = 1;
+/// - 1: 本将棋 (9x9)
+/// - 2: 5五将棋 (5x5、乱数表を SQUARE_COUNT マス分にした)
+pub const ZOBRIST_VERSION: u32 = 2;
 
 /// 持ち駒の枚数の上限 (これを超える枚数は上限と同じ値として扱う)
 const MAX_HAND: usize = 18;
 
 struct Table {
     /// [マス][駒 (種類 | 手番 << 4)]
-    squares: [[u64; 32]; 81],
+    squares: [[u64; 32]; SQUARE_COUNT],
     /// [手番][種類][枚数]
     hands: [[[u64; MAX_HAND + 1]; 8]; 2],
     /// 後手番
@@ -33,13 +35,13 @@ const fn splitmix64(state: u64) -> (u64, u64) {
 
 const fn build_table() -> Table {
     let mut table = Table {
-        squares: [[0; 32]; 81],
+        squares: [[0; 32]; SQUARE_COUNT],
         hands: [[[0; MAX_HAND + 1]; 8]; 2],
         white: 0,
     };
     let mut state: u64 = 0x5348_4f47_4948_4f4d; // "SHOGIHOM"
     let mut sq = 0;
-    while sq < 81 {
+    while sq < SQUARE_COUNT {
         let mut p = 0;
         while p < 32 {
             let (s, v) = splitmix64(state);
@@ -99,37 +101,58 @@ mod tests {
     use super::*;
     use crate::moves::*;
 
-    #[test]
-    fn same_position_same_hash() {
-        let a = Board::parse_sfen(STANDARD_SFEN).unwrap();
-        let mut b = a.clone();
-        // 手順前後で同じ局面
-        for usi in ["7g7f", "3c3d", "2g2f"] {
+    fn play(start: &Board, moves: &[&str]) -> Board {
+        let mut b = start.clone();
+        for usi in moves {
             let m = create_move(&b, &parse_usi(usi).unwrap()).unwrap();
             assert!(do_move(&mut b, &m));
         }
-        let mut c = a.clone();
-        for usi in ["2g2f", "3c3d", "7g7f"] {
-            let m = create_move(&c, &parse_usi(usi).unwrap()).unwrap();
-            assert!(do_move(&mut c, &m));
-        }
+        b
+    }
+
+    #[test]
+    fn same_position_same_hash() {
+        let a = Board::parse_sfen(STANDARD_SFEN).unwrap();
+        // 手順前後で同じ局面
+        let b = play(&a, &["5d5c", "1b1c", "4e4d"]);
+        let c = play(&a, &["4e4d", "1b1c", "5d5c"]);
+        assert_eq!(b, c);
         assert_eq!(hash(&b), hash(&c));
         assert_ne!(hash(&a), hash(&b));
+        // 元に戻れば同じハッシュ
+        let d = play(&a, &["1e1d", "1a2b", "1d1e", "2b1a"]);
+        assert_eq!(hash(&a), hash(&d));
     }
 
     #[test]
     fn turn_and_hands() {
-        let black = Board::parse_sfen("4k4/9/9/9/9/9/9/9/4K4 b P 1").unwrap();
-        let white = Board::parse_sfen("4k4/9/9/9/9/9/9/9/4K4 w P 1").unwrap();
-        let two = Board::parse_sfen("4k4/9/9/9/9/9/9/9/4K4 b 2P 1").unwrap();
-        let none = Board::parse_sfen("4k4/9/9/9/9/9/9/9/4K4 b - 1").unwrap();
+        let black = Board::parse_sfen("4k/5/5/5/K4 b P 1").unwrap();
+        let white = Board::parse_sfen("4k/5/5/5/K4 w P 1").unwrap();
+        let two = Board::parse_sfen("4k/5/5/5/K4 b 2P 1").unwrap();
+        let none = Board::parse_sfen("4k/5/5/5/K4 b - 1").unwrap();
+        let white_hand = Board::parse_sfen("4k/5/5/5/K4 b p 1").unwrap();
         assert_ne!(hash(&black), hash(&white));
         assert_ne!(hash(&black), hash(&two));
         assert_ne!(hash(&black), hash(&none));
+        assert_ne!(hash(&black), hash(&white_hand));
         // 負の持ち駒は 0 として扱う
         let mut negative = none.clone();
         negative.hands[BLACK as usize][PAWN as usize] = -1;
         assert_eq!(hash(&negative), hash(&none));
+    }
+
+    #[test]
+    fn every_square_is_distinct() {
+        // 同じ駒を別のマスに置いた局面はすべて異なるハッシュになる
+        let mut hashes = Vec::new();
+        for sq in 0..SQUARE_COUNT {
+            let mut b = Board::empty();
+            b.squares[sq] = make_piece(BLACK, GOLD);
+            hashes.push(hash(&b));
+        }
+        hashes.sort_unstable();
+        hashes.dedup();
+        assert_eq!(hashes.len(), SQUARE_COUNT);
     }
 
     #[test]
@@ -139,5 +162,5 @@ mod tests {
         assert_eq!(hash(&b), STANDARD_HASH);
     }
 
-    const STANDARD_HASH: u64 = 1276089650285159086;
+    const STANDARD_HASH: u64 = 4390632714075784282;
 }

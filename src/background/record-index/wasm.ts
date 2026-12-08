@@ -14,6 +14,7 @@ type RecordIndexWasmExports = {
   ri_error_len(): number;
   ri_parser_version(): number;
   ri_zobrist_version(): number;
+  ri_board_size(): number;
   ri_index_record(format: number, ptr: number, len: number): number;
   ri_debug_positions(format: number, ptr: number, len: number): number;
   ri_hash_sfen(ptr: number, len: number): number;
@@ -100,6 +101,11 @@ export class RecordIndexWasm {
 
   get zobristVersion(): number {
     return this.call(() => this.exports.ri_zobrist_version());
+  }
+
+  /** モジュールが前提にしている盤の一辺のマス数 (tsshogi の BOARD_SIZE と一致しなければならない) */
+  get boardSize(): number {
+    return this.call(() => this.exports.ri_board_size());
   }
 
   /**

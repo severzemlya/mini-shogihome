@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import lockfile from "proper-lockfile";
+import { Square, SQUARE_COUNT } from "tsshogi";
 import {
   AddRecordIndexRootErrorType,
   AddRecordIndexRootResult,
@@ -108,18 +109,33 @@ function isInside(child: string, parent: string): boolean {
   return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
 }
 
-function usiOfNextMove(code: number): string | undefined {
+/**
+ * nextMove (specs/record-index.md の「nextMove」) を USI の指し手に変換する。
+ * 移動元は 0〜SQUARE_COUNT-1 がマス番号 (tsshogi の Square.index)、SQUARE_COUNT 以上が駒打ち
+ * (SQUARE_COUNT + 駒の種類) を表す。終局や不正な値の場合は undefined を返す。
+ */
+export function usiOfNextMove(code: number): string | undefined {
   if (code === NEXT_MOVE_NONE || code & NEXT_MOVE_SPECIAL) {
     return undefined;
   }
   const to = code & 0x7f;
   const from = (code >> 7) & 0x7f;
   const promote = (code >> 14) & 1;
-  const square = (index: number) =>
-    `${9 - (index % 9)}${String.fromCharCode("a".charCodeAt(0) + Math.floor(index / 9))}`;
+  if (to >= SQUARE_COUNT) {
+    return undefined;
+  }
   const pieces = ["", "P", "L", "N", "S", "G", "B", "R"];
-  const fromStr = from < 81 ? square(from) : `${pieces[from - 81]}*`;
-  return `${fromStr}${square(to)}${promote ? "+" : ""}`;
+  let fromStr: string;
+  if (from < SQUARE_COUNT) {
+    fromStr = Square.newByIndex(from).usi;
+  } else {
+    const piece = pieces[from - SQUARE_COUNT];
+    if (!piece) {
+      return undefined;
+    }
+    fromStr = `${piece}*`;
+  }
+  return `${fromStr}${Square.newByIndex(to).usi}${promote ? "+" : ""}`;
 }
 
 /**

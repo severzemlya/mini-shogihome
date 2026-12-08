@@ -62,6 +62,11 @@ const BOARD_PIECE_CODE: [(u32, u32); 32] = {
 // 各駒の総数 (歩〜飛)
 const PIECE_TOTAL: [i32; 8] = [0, 18, 4, 4, 4, 4, 2, 2];
 
+/// PackedSfen は本将棋 (9x9) の盤を前提にした形式のため、盤の大きさが 9 でない場合
+/// (Mini ShogiHome の 5x5) は扱えない。その場合 pack・pack_sfen・unpack は常に None を返す。
+// TODO(mini-shogihome): 5x5 の局面のキーの表現を決める。
+const SUPPORTED: bool = BOARD_SIZE == 9;
+
 const fn yane_to_ts(yane: usize) -> usize {
     let file = yane / 9 + 1;
     let rank = yane % 9 + 1;
@@ -157,6 +162,9 @@ impl BitReader<'_> {
 /// 局面をキーに変換する。キーとして一意に表せない局面 (玉が 2 枚以上ある・玉が無い・駒が多すぎる・
 /// 持ち駒が負になっている) の場合は None を返す。
 pub fn pack(board: &Board) -> Option<Packed> {
+    if !SUPPORTED {
+        return None;
+    }
     let mut w = BitWriter {
         words: [0; 8],
         index: 0,
@@ -237,6 +245,9 @@ pub fn pack_position(board: &Board) -> Option<Packed> {
 /// SFEN の解析規則は tsshogi とは異なる (空白の連続を許す・持ち駒の枚数に 0 を許さないなど) ため、
 /// packed_sfen.ts の規則に合わせている。
 pub fn pack_sfen(sfen: &str) -> Option<Packed> {
+    if !SUPPORTED {
+        return None;
+    }
     // sfen.split(/\s+/, 4)
     let mut parts = sfen.split(|c: char| c.is_whitespace() || c == '\u{feff}');
     let board_part = parts.next()?;
@@ -368,6 +379,9 @@ fn read_hand_piece(r: &mut BitReader) -> Option<(u8, u8, bool)> {
 }
 
 pub fn unpack(words: &Packed) -> Option<Board> {
+    if !SUPPORTED {
+        return None;
+    }
     let mut r = BitReader { words, cursor: 0 };
     let mut board = Board::empty();
     board.turn = r.bit()? as u8;

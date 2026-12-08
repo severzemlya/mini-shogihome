@@ -44,8 +44,10 @@ fn apery_piece_type(t: u8) -> u64 {
 pub fn hash(sfen: &str) -> Result<u64> {
     let board = Board::parse_sfen(sfen).ok_or("Invalid SFEN")?;
     let mut result: u64 = 0;
-    for file in 1..=9u8 {
-        for rank in 1..=9u8 {
+    // Apery のマス番号は 9x9 のまま ((筋 - 1) * 9 + (段 - 1))。盤上のマスだけを走査する
+    // (apery_zobrist.ts の hash と同じく、5x5 の盤は 9x9 の盤の 1 筋〜5 筋・一段〜五段に置く)。
+    for file in 1..=BOARD_SIZE as u8 {
+        for rank in 1..=BOARD_SIZE as u8 {
             let piece = board.at(square_index(file, rank));
             if piece == 0 {
                 continue;
@@ -513,16 +515,10 @@ mod tests {
     #[test]
     fn test_hash() {
         // JavaScript 版 (apery_zobrist.ts の hash) の値
-        assert_eq!(hash(STANDARD_SFEN).unwrap(), 0xeebe8ee7e1ad7e15);
-        assert_eq!(
-            hash("lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1").unwrap(),
-            0x3e7b1f82567220d5
-        );
+        assert_eq!(hash(STANDARD_SFEN).unwrap(), 0x8e23913ef5f261ba);
+        assert_eq!(hash("rbsgk/4p/P4/5/KGSBR w - 1").unwrap(), 0xd2491fa1ede3b8bb);
         // 後手番の持ち駒 (手番側の持ち駒のみ使う)
-        assert_eq!(
-            hash("4k4/9/9/9/9/9/9/9/4K4 w 2r2b4g4s4n4l18p 1").unwrap(),
-            0x3f3078ee95d7770c
-        );
+        assert_eq!(hash("4k/5/5/5/K4 w 2r2b2g2s2p 1").unwrap(), 0xd3d27c12ab1881d9);
     }
 
     #[test]
