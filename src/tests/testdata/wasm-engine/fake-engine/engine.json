@@ -1,0 +1,27 @@
+{
+  "abi": "shogihome-wasm-engine/1",
+  "module": "fake.js",
+  "moduleFormat": "esm",
+  "name": "Fake Engine",
+  "description": "テスト用の偽の WebAssembly エンジンです。",
+  "author": "ShogiHome Test",
+  "licenses": [{ "spdx": "MIT", "file": "LICENSE.txt" }],
+  "dataFiles": [{ "url": "eval.bin", "path": "/eval.bin" }],
+  "options": [
+    { "name": "Threads", "type": "spin", "default": 1, "min": 1, "max": 4 },
+    { "name": "MaxDepth", "type": "spin", "default": 64, "min": 1, "max": 64 }
+  ],
+  "presets": [
+    {
+      "id": "fake-engine-v1",
+      "displayName": "Fake Engine",
+      "values": { "MaxDepth": 8 },
+      "tags": ["game", "research"]
+    },
+    {
+      "id": "fake-engine-weak-v1",
+      "displayName": "Fake Engine (weak)",
+      "values": { "MaxDepth": 1 }
+    }
+  ]
+}

@@ -137,15 +137,15 @@ describe("background/usi/index", () => {
     };
 
     // go:black
-    const position1 = "position startpos moves 7g7f 3c3d";
+    const position1 = "position startpos moves 2e3d 4a3b";
     go(sessionID, position1, timeStates);
     expect(mockChildProcess.prototype.send).toBeCalledTimes(5);
-    expect(mockChildProcess.prototype.send).nthCalledWith(4, "position startpos moves 7g7f 3c3d");
+    expect(mockChildProcess.prototype.send).nthCalledWith(4, "position startpos moves 2e3d 4a3b");
     expect(mockChildProcess.prototype.send).lastCalledWith(
       "go btime 37082 wtime 23103 byoyomi 10000",
     );
     onReceive(
-      "info depth 15 seldepth 23 time 79 nodes 432 nps 7654321 multipv 1 score cp 123 currmove 2g2f hashfull 420 pv 2g2f 8c8d 2f2e",
+      "info depth 15 seldepth 23 time 79 nodes 432 nps 7654321 multipv 1 score cp 123 currmove 1e2e hashfull 420 pv 1e2e 3a2b 2e2c",
     );
     expect(handlers.onUSIInfo).toBeCalledTimes(1);
     expect(handlers.onUSIInfo).lastCalledWith(sessionID, position1, {
@@ -156,36 +156,36 @@ describe("background/usi/index", () => {
       nps: 7654321,
       multipv: 1,
       scoreCP: 123,
-      currmove: "2g2f",
+      currmove: "1e2e",
       hashfullPerMill: 420,
-      pv: ["2g2f", "8c8d", "2f2e"],
+      pv: ["1e2e", "3a2b", "2e2c"],
     });
     onReceive(
-      "info depth 32 seldepth 38 time 150 nodes 1234 nps 1234567 multipv 1 score cp 200 currmove 2g2f hashfull 560 pv 2g2f 8c8d 2f2e",
+      "info depth 32 seldepth 38 time 150 nodes 1234 nps 1234567 multipv 1 score cp 200 currmove 1e2e hashfull 560 pv 1e2e 3a2b 2e2c",
     );
     expect(handlers.onUSIInfo).toBeCalledTimes(2);
-    onReceive("bestmove 2g2f ponder 8c8d");
-    expect(handlers.onUSIBestMove).lastCalledWith(sessionID, position1, "2g2f", "8c8d");
+    onReceive("bestmove 1e2e ponder 3a2b");
+    expect(handlers.onUSIBestMove).lastCalledWith(sessionID, position1, "1e2e", "3a2b");
 
     // go:white
-    const position2 = "position startpos moves 7g7f 3c3d 2g2f";
+    const position2 = "position startpos moves 2e3d 4a3b 1e2e";
     go(sessionID, position2, timeStates);
     expect(mockChildProcess.prototype.send).lastCalledWith(
       "go btime 37082 wtime 23103 binc 0 winc 5000",
     );
     onReceive(
-      "info depth 47 seldepth 53 time 232 nodes 7501 nps 1234567 multipv 1 score cp -25 currmove 8c8d hashfull 720 pv 8c8d 2f2e 4a3b",
+      "info depth 47 seldepth 53 time 232 nodes 7501 nps 1234567 multipv 1 score cp -25 currmove 3a2b hashfull 720 pv 3a2b 2e2c 2b2c",
     );
     expect(handlers.onUSIInfo).toBeCalledTimes(3);
     onReceive(
-      "info depth 53 seldepth 61 time 541 nodes 18091 nps 2105219 multipv 1 score cp 109 currmove 8c8d hashfull 911 pv 8c8d 2f2e 4a3b",
+      "info depth 53 seldepth 61 time 541 nodes 18091 nps 2105219 multipv 1 score cp 109 currmove 3a2b hashfull 911 pv 3a2b 2e2c 2b2c",
     );
     expect(handlers.onUSIInfo).toBeCalledTimes(4);
-    onReceive("bestmove 8c8d ponder 2f2e");
-    expect(handlers.onUSIBestMove).lastCalledWith(sessionID, position2, "8c8d", "2f2e");
+    onReceive("bestmove 3a2b ponder 2e2c");
+    expect(handlers.onUSIBestMove).lastCalledWith(sessionID, position2, "3a2b", "2e2c");
 
     // go ponder, ponderhit
-    const position3 = "position startpos moves 7g7f 3c3d 2g2f 8c8d";
+    const position3 = "position startpos moves 2e3d 4a3b 1e2e 3a2b";
     goPonder(sessionID, position3, timeStates);
     expect(mockChildProcess.prototype.send).lastCalledWith(
       "go ponder btime 37082 wtime 23103 byoyomi 10000",
@@ -257,7 +257,7 @@ describe("background/usi/index", () => {
       white: { timeMs: 28103, byoyomi: 0, increment: 5 },
     };
 
-    goPonder(sessionID, "position startpos moves 7g7f 3c3d 2g2f 8c8d", timeStates);
+    goPonder(sessionID, "position startpos moves 2e3d 4a3b 1e2e 3a2b", timeStates);
     expect(mockChildProcess.prototype.send).lastCalledWith("go ponder");
     ponderHit(sessionID, timeStates);
     expect(mockChildProcess.prototype.send).lastCalledWith(
@@ -277,16 +277,16 @@ describe("background/usi/index", () => {
     onReceive("readyok");
     await readyPromise;
 
-    const position1 = "position startpos moves 7g7f 3c3d";
+    const position1 = "position startpos moves 2e3d 4a3b";
     goInfinite(sessionID, position1);
     expect(mockChildProcess.prototype.send).toBeCalledTimes(5);
-    expect(mockChildProcess.prototype.send).nthCalledWith(4, "position startpos moves 7g7f 3c3d");
+    expect(mockChildProcess.prototype.send).nthCalledWith(4, "position startpos moves 2e3d 4a3b");
     expect(mockChildProcess.prototype.send).lastCalledWith("go infinite");
     stop(sessionID);
     expect(mockChildProcess.prototype.send).toBeCalledTimes(6);
     expect(mockChildProcess.prototype.send).lastCalledWith("stop");
-    onReceive("bestmove 2g2f ponder 8c8d");
-    expect(handlers.onUSIBestMove).lastCalledWith(sessionID, position1, "2g2f", "8c8d");
+    onReceive("bestmove 1e2e ponder 3a2b");
+    expect(handlers.onUSIBestMove).lastCalledWith(sessionID, position1, "1e2e", "3a2b");
 
     onClose();
 
@@ -310,26 +310,26 @@ describe("background/usi/index", () => {
     onReceive("readyok");
     await readyPromise;
 
-    const position1 = "position sfen 3sks3/9/4+P4/9/9/8+B/9/9/9 b S2rb4gs4n4l17p 1";
+    const position1 = "position sfen 3sk/5/3+P1/5/K4 b BG2rbgsp 1";
     goMate(sessionID, position1);
     expect(mockChildProcess.prototype.send).toBeCalledTimes(5);
     expect(mockChildProcess.prototype.send).nthCalledWith(
       4,
-      "position sfen 3sks3/9/4+P4/9/9/8+B/9/9/9 b S2rb4gs4n4l17p 1",
+      "position sfen 3sk/5/3+P1/5/K4 b BG2rbgsp 1",
     );
     expect(mockChildProcess.prototype.send).lastCalledWith("go mate infinite");
-    onReceive("checkmate 1f5b 4a5b S*5b");
-    expect(handlers.onUSICheckmate).lastCalledWith(sessionID, position1, ["1f5b", "4a5b", "S*5b"]);
+    onReceive("checkmate B*2b 2a2b G*1b");
+    expect(handlers.onUSICheckmate).lastCalledWith(sessionID, position1, ["B*2b", "2a2b", "G*1b"]);
 
     goMate(sessionID, position1, 30);
     expect(mockChildProcess.prototype.send).toBeCalledTimes(7);
     expect(mockChildProcess.prototype.send).nthCalledWith(
       4,
-      "position sfen 3sks3/9/4+P4/9/9/8+B/9/9/9 b S2rb4gs4n4l17p 1",
+      "position sfen 3sk/5/3+P1/5/K4 b BG2rbgsp 1",
     );
     expect(mockChildProcess.prototype.send).lastCalledWith("go mate 30000");
-    onReceive("checkmate 1f5b 4a5b S*5b");
-    expect(handlers.onUSICheckmate).lastCalledWith(sessionID, position1, ["1f5b", "4a5b", "S*5b"]);
+    onReceive("checkmate B*2b 2a2b G*1b");
+    expect(handlers.onUSICheckmate).lastCalledWith(sessionID, position1, ["B*2b", "2a2b", "G*1b"]);
 
     onClose();
 
@@ -467,11 +467,11 @@ describe("background/usi/index", () => {
     expect(mockChildProcess.prototype.send).lastCalledWith(
       expect.stringMatching(/^go btime \d+ wtime 30000 byoyomi 10000$/),
     );
-    getChildProcessHandler("receive", 1)("bestmove 7g7f");
+    getChildProcessHandler("receive", 1)("bestmove 2e3d");
     expect(handlers.onUSIBestMove).lastCalledWith(
       sessionID,
       "position startpos",
-      "7g7f",
+      "2e3d",
       undefined,
     );
 

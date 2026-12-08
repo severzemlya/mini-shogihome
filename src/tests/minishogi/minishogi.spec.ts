@@ -75,16 +75,16 @@ describe("minishogi", () => {
   });
 
   it("usi record", () => {
-    // 飛車で歩を取って成り、金で取り返す。
-    const record = Record.newByUSI("position startpos moves 1e1b+ 2a1b") as Record;
+    // 飛車で歩を取り、金で取り返す。(敵陣は 1 段目だけなので 1二では成れない)
+    const record = Record.newByUSI("position startpos moves 1e1b 2a1b") as Record;
     expect(record).toBeInstanceOf(Record);
     expect(record.position.sfen).toBe("rbs1k/4g/5/P4/KGSB1 b Pr 1");
     expect(record.position.color).toBe(Color.BLACK);
-    expect(record.usi).toBe("position startpos moves 1e1b+ 2a1b");
+    expect(record.usi).toBe("position startpos moves 1e1b 2a1b");
   });
 
   it("KIF round trip", () => {
-    const record = Record.newByUSI("position startpos moves 1e1b+ 2a1b P*2b 1b2b") as Record;
+    const record = Record.newByUSI("position startpos moves 1e1b 2a1b P*2b 1b2b") as Record;
     const kif = exportKIF(record);
     expect(kif).toContain("手合割：5五将棋");
     const imported = importKIF(kif) as Record;
@@ -103,7 +103,7 @@ describe("minishogi", () => {
   });
 
   it("CSA round trip", () => {
-    const record = Record.newByUSI("position startpos moves 1e1b+ 2a1b P*2b 1b2b") as Record;
+    const record = Record.newByUSI("position startpos moves 1e1b 2a1b P*2b 1b2b") as Record;
     const csa = exportCSA(record);
     const imported = importCSA(csa) as Record;
     expect(imported).toBeInstanceOf(Record);

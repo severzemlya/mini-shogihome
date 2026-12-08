@@ -188,7 +188,10 @@ export default (env = {}) => {
       //
       // なお externals の判定は元の request で行われるため、この除外なしでは
       // NormalModuleReplacementPlugin も resolve.alias も効かない。
-      externals: /^(?!virtual:)[^.@].*$/,
+      //
+      // mini-shogihome: tsshogi は npm のパッケージではなく src/tsshogi に取り込んでいるため、
+      // 外部化せずに同梱する (外部化すると実行時に MODULE_NOT_FOUND になる)。
+      externals: /^(?!virtual:|tsshogi$)[^.@].*$/,
       // webpack 5.110.0 以降はモジュールを連結 (concatenate) すると、連結されたスコープの外にある
       // モジュールの初期化が import の順序より前に実行されることがある。preload.ts が
       // global.window を用意する前に @/renderer/ipc/api.ts が評価され、起動時に

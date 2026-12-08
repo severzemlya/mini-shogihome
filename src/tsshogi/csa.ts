@@ -12,7 +12,13 @@ import {
 import { Color } from "./color.js";
 import { ImmutableHand } from "./hand.js";
 import { anySpecialMove, Move, specialMove, SpecialMove, SpecialMoveType } from "./move.js";
-import { Piece, PieceType, promotedPieceType } from "./piece.js";
+import {
+  isMinishogiHandPieceType,
+  isMinishogiPieceType,
+  Piece,
+  PieceType,
+  promotedPieceType,
+} from "./piece.js";
 import {
   Position,
   countNotExistingPieces,
@@ -40,6 +46,7 @@ enum LineType {
   METADATA,
   POSITION,
   RANK,
+  INVALID_BOARD,
   PIECES,
   FIRST_TURN,
   MOVE,
@@ -96,6 +103,13 @@ const linePatterns: {
   {
     pattern: new RegExp(`^P[1-${BOARD_SIZE}]( \\* ?|[-+][A-Z][A-Z]){${BOARD_SIZE}}$`),
     type: LineType.RANK,
+    sectionType: SectionType.HEADER,
+  },
+  {
+    // mini-shogihome: 上のどれにも当てはまらない局面の行 (9 列の P1〜P9 など)。
+    // 黙って読み飛ばすと空の盤や壊れた局面になるため、エラーにする。
+    pattern: /^P[0-9I]/,
+    type: LineType.INVALID_BOARD,
     sectionType: SectionType.HEADER,
   },
   {
@@ -184,17 +198,36 @@ const csaNameToPieceType: { [name: string]: PieceType } = {
   RY: PieceType.DRAGON,
 };
 
-function parsePosition(line: string, position: Position): void {
+/**
+ * CSA 形式の駒の名前を駒の種類に変換します。
+ * mini-shogihome: 5五将棋に存在しない駒 (KY / KE / NY / NK) は undefined を返します。
+ */
+function parseCSAPieceName(name: string): PieceType | undefined {
+  const pieceType = csaNameToPieceType[name];
+  return pieceType && isMinishogiPieceType(pieceType) ? pieceType : undefined;
+}
+
+function parsePosition(line: string, position: Position): Error | undefined {
   position.resetBySFEN(InitialPositionSFEN.STANDARD);
   for (let i = 2; i + 4 <= line.length; i += 4) {
     const file = Number(line[i]);
     const rank = Number(line[i + 1]);
-    position.board.remove(new Square(file, rank));
+    const square = new Square(file, rank);
+    // mini-shogihome: 盤外のマスや、平手の局面に無い駒を落とす指定は受け付けない。
+    // (9x9 の駒落ち "PI82HI22KA" などが別のマスの駒を取り除いてしまうのを防ぐ)
+    const pieceType = parseCSAPieceName(line.slice(i + 2, i + 4));
+    if (!square.valid || !pieceType || position.board.at(square)?.type !== pieceType) {
+      return new InvalidLineError(line);
+    }
+    position.board.remove(square);
   }
 }
 
 function parseRank(line: string, position: Position): Error | undefined {
   const rank = Number(line[1]);
+  if (rank < 1 || rank > BOARD_SIZE) {
+    return new InvalidLineError(line);
+  }
   let begin = 2;
   for (let x = 0; x < BOARD_SIZE; x += 1) {
     const file = BOARD_SIZE - x;
@@ -214,7 +247,7 @@ function parseRank(line: string, position: Position): Error | undefined {
     }
 
     const color = section[0] === "+" ? Color.BLACK : Color.WHITE;
-    const pieceType = csaNameToPieceType[section.slice(1)];
+    const pieceType = parseCSAPieceName(section.slice(1));
     if (!pieceType) {
       return new InvalidPieceNameError(section);
     }
@@ -241,12 +274,20 @@ function parsePieces(line: string, position: Position): Error | undefined {
     }
     const file = Number(section[0]);
     const rank = Number(section[1]);
-    const pieceType = csaNameToPieceType[section.slice(2)];
+    const pieceType = parseCSAPieceName(section.slice(2));
     if (!pieceType) {
       return new InvalidPieceNameError(section);
     }
-    if (file !== 0 && rank !== 0) {
-      position.board.set(new Square(file, rank), new Piece(color, pieceType));
+    if (file !== 0 || rank !== 0) {
+      // mini-shogihome: 盤外のマス (9x9 の座標など) は受け付けない。
+      const square = new Square(file, rank);
+      if (!square.valid) {
+        return new InvalidLineError(line);
+      }
+      position.board.set(square, new Piece(color, pieceType));
+    } else if (!isMinishogiHandPieceType(pieceType)) {
+      // mini-shogihome: 持ち駒にできるのは FU / GI / KI / KA / HI だけ。
+      return new InvalidPieceNameError(section);
     } else if (color === Color.BLACK) {
       position.blackHand.add(pieceType, 1);
     } else {
@@ -264,12 +305,17 @@ function parseMove(line: string, position: ImmutablePosition): Move | Error {
   const fromRank = Number(line[2]);
   const toFile = Number(line[3]);
   const toRank = Number(line[4]);
-  const pieceType = csaNameToPieceType[line.slice(5, 7)];
+  const pieceType = parseCSAPieceName(line.slice(5, 7));
   if (!pieceType) {
     return new InvalidPieceNameError(line);
   }
   const from = fromFile === 0 && fromRank === 0 ? pieceType : new Square(fromFile, fromRank);
   const to = new Square(toFile, toRank);
+  // mini-shogihome: 盤外のマス (9x9 の座標など) を含む指し手は受け付けない。
+  // 検査しないとインデックスが盤の配列の外を指したり、別のマスに化けたりする。
+  if (!to.valid || (from instanceof Square && !from.valid)) {
+    return new InvalidMoveError(line);
+  }
   let move = position.createMove(from, to);
   if (!move) {
     return new InvalidMoveError(line);
@@ -390,9 +436,15 @@ export function importCSA(data: string): Record | Error {
           }
           break;
         }
-        case LineType.POSITION:
-          parsePosition(parsed.line, position);
+        case LineType.POSITION: {
+          const error = parsePosition(parsed.line, position);
+          if (error) {
+            return error;
+          }
           break;
+        }
+        case LineType.INVALID_BOARD:
+          return new InvalidLineError(parsed.line);
         case LineType.RANK: {
           const error = parseRank(parsed.line, position);
           if (error) {

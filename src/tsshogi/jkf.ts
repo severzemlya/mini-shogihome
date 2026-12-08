@@ -5,7 +5,13 @@ import { Color } from "./color.js";
 import { getSpecialMoveByName, getCSASpecialMoveName } from "./csa.js";
 import { kakinokiToMetadataKey, metadataKeyToKakinoki } from "./kakinoki.js";
 import { Move } from "./move.js";
-import { Piece, PieceType, isPromotable } from "./piece.js";
+import {
+  Piece,
+  PieceType,
+  isMinishogiHandPieceType,
+  isMinishogiPieceType,
+  isPromotable,
+} from "./piece.js";
 import { ImmutablePosition, InitialPositionSFEN, Position, isPromotableRank } from "./position.js";
 import { ImmutableNode, ImmutableRecord, Record } from "./record.js";
 import { Square } from "./square.js";
@@ -313,13 +319,26 @@ export function importJKF(jkf: JKF): Record | Error {
           if (jkf.initial.data) {
             position.setColor(jkfToColor(jkf.initial.data.color));
             if (Array.isArray(jkf.initial.data.board)) {
+              // mini-shogihome: 5x5 以外の盤 (9x9 の局面など) は、盤外の駒を黙って捨てると
+              // 別の局面になってしまうため受け付けない。
+              const board = jkf.initial.data.board;
+              if (
+                board.length !== BOARD_SIZE ||
+                board.some((column) => !Array.isArray(column) || column.length !== BOARD_SIZE)
+              ) {
+                return new Error("invalid board size: JKF board must be 5x5");
+              }
               for (let x = 1; x <= BOARD_SIZE; x++) {
                 for (let y = 1; y <= BOARD_SIZE; y++) {
-                  const piece = jkf.initial.data.board[x - 1][y - 1];
+                  const piece = board[x - 1][y - 1];
                   if (piece?.kind) {
                     const square = new Square(x, y);
                     const color = jkfToColor(piece.color);
                     const pieceType = jkfToPieceType(piece.kind);
+                    // mini-shogihome: 香・桂とその成駒は 5五将棋に存在しない。
+                    if (!pieceType || !isMinishogiPieceType(pieceType)) {
+                      return new Error("invalid piece: " + JSON.stringify(piece));
+                    }
                     position.board.set(square, new Piece(color, pieceType));
                   }
                 }
@@ -327,8 +346,12 @@ export function importJKF(jkf: JKF): Record | Error {
             }
             for (const kind of Object.values(JKFKind)) {
               const b = jkf.initial.data.hands[0][kind] || 0;
-              position.blackHand.set(jkfToPieceType(kind), b);
               const w = jkf.initial.data.hands[1][kind] || 0;
+              // mini-shogihome: 持ち駒にできるのは FU / GI / KI / KA / HI だけ。
+              if ((b || w) && !isMinishogiHandPieceType(jkfToPieceType(kind))) {
+                return new Error("invalid hand piece: " + kind);
+              }
+              position.blackHand.set(jkfToPieceType(kind), b);
               position.whiteHand.set(jkfToPieceType(kind), w);
             }
           }

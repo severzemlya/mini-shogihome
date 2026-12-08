@@ -10,24 +10,24 @@ recv:setoption name USI_Ponder value true
 recv:isready
 send:readyok
 recv:usinewgame
-recv:position startpos moves 2g2f
+recv:position startpos moves 3e3d
 recv:go btime 33000 wtime 30000 binc 5000 winc 5000
-send:bestmove 8c8d ponder 2f2e
+send:bestmove 3a3b ponder 1e1d
 # bestmove 直後の早期 Ponder 開始
-recv:position startpos moves 2g2f 8c8d 2f2e
+recv:position startpos moves 3e3d 3a3b 1e1d
 recv:go ponder
 # 相手の応手が予想と一致 → ponderhit (時間情報付き)
 recv:ponderhit btime 36000 wtime 34000 binc 5000 winc 5000
-send:bestmove 8d8e ponder 7g7f
-recv:position startpos moves 2g2f 8c8d 2f2e 8d8e 7g7f
+send:bestmove 1b1c ponder 5d5c
+recv:position startpos moves 3e3d 3a3b 1e1d 1b1c 5d5c
 recv:go ponder
 # 相手の応手が予想と不一致 → stop で Ponder を中断して通常の go を送る
 recv:stop
-send:bestmove 8e8f
-recv:position startpos moves 2g2f 8c8d 2f2e 8d8e 6i7h
+send:bestmove 4a5b
+recv:position startpos moves 3e3d 3a3b 1e1d 1b1c 4e4d
 recv:go btime 38000 wtime 38000 binc 5000 winc 5000
-send:bestmove 3c3d ponder 2e2d
-recv:position startpos moves 2g2f 8c8d 2f2e 8d8e 6i7h 3c3d 2e2d
+send:bestmove 2a2b ponder 3d2c
+recv:position startpos moves 3e3d 3a3b 1e1d 1b1c 4e4d 2a2b 3d2c
 recv:go ponder
 # 早期 Ponder 中に対局が終了する
 recv:stop

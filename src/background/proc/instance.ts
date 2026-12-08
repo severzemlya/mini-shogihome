@@ -8,7 +8,8 @@ import { app } from "electron";
 export function launchNewInstance(args: string[]): void {
   if (process.platform === "darwin" && app.isPackaged) {
     // macOS ではアプリケーションのバンドルを open -n で起動する
-    const appPath = app.getPath("exe").replace("/Contents/MacOS/ShogiHome", "");
+    // 実行ファイルの名前は productName ("Mini ShogiHome") になるので、名前に依らずに取り除く。
+    const appPath = app.getPath("exe").replace(/\/Contents\/MacOS\/[^/]+$/, "");
     const child = spawn("open", ["-n", appPath, "--args", ...args], {
       detached: true,
       stdio: "ignore",

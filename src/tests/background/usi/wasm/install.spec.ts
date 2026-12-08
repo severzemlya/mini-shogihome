@@ -25,7 +25,6 @@ import {
   EnginePackageFile,
   parseEngineIndex,
 } from "@/common/wasm-engine/package.js";
-import { PUBLIC_ENGINES_DIR } from "@plugins/builtin_engines.js";
 import * as log from "@/background/log.js";
 import * as electronHelpers from "@/background/helpers/electron.js";
 import { getNopLogger } from "@/tests/mock/log.js";
@@ -44,11 +43,12 @@ const mockUSI = usi as Mocked<typeof usi>;
 const mockSettings = settings as Mocked<typeof settings>;
 const mockLog = log as Mocked<typeof log>;
 
-const ENGINE_ID = "sunfish4-lite";
+const ENGINE_ID = "fake-engine";
 
-// テスト用の配信物として、リポジトリにある本家のエンジンの成果物を使う。
+// テスト用の配信物として、テストデータにある偽のエンジンのパッケージを使う。
+// (Mini ShogiHome は WebAssembly エンジンを同梱しない)
 // 同梱の一覧 (engine-index.json) には依存せず、テスト用の一覧をここから組み立てる。
-const ENGINE_DIR = path.join(PUBLIC_ENGINES_DIR, ENGINE_ID);
+const ENGINE_DIR = path.resolve("src/tests/testdata/wasm-engine", ENGINE_ID);
 const PACKAGE_URL = `https://engines.example.com/${ENGINE_ID}/v1/`;
 
 type Server = {
@@ -151,7 +151,7 @@ describe("background/usi/wasm/install", () => {
       ...emptyUSIEngine(),
       uri: "es://usi-engine/test",
       // エンジンが id name で返す名前。表示名にはマニフェストの name が使われる。
-      name: "Sunfish4",
+      name: "Fake",
       path: enginePath,
       options: {
         MaxDepth: { name: "MaxDepth", type: "spin", order: 100, default: 64 },
@@ -204,8 +204,8 @@ describe("background/usi/wasm/install", () => {
     expect(result.engines).toHaveLength(1);
     const [engine] = result.engines;
     expect(mockUSI.getUSIEngineInfo).toHaveBeenCalledWith(result.installed.enginePath, 10);
-    expect(engine.name).toBe("Sunfish4-Lite");
-    expect(engine.defaultName).toBe("Sunfish4-Lite");
+    expect(engine.name).toBe("Fake Engine");
+    expect(engine.defaultName).toBe("Fake Engine");
     expect(engine.path).toBe(result.installed.enginePath);
     expect(engine.options.MaxDepth).toEqual({
       name: "MaxDepth",
@@ -214,7 +214,7 @@ describe("background/usi/wasm/install", () => {
       default: 64,
     });
     // 全てのプリセットのタグを OR で集めたものに「ダウンロード」のタグを加える。
-    // (Sunfish4-Lite は最初のプリセットだけが game と research を持つ)
+    // (Fake Engine は最初のプリセットだけが game と research を持つ)
     expect(engine.tags).toEqual([
       getPredefinedUSIEngineTag("game"),
       getPredefinedUSIEngineTag("research"),
@@ -235,18 +235,18 @@ describe("background/usi/wasm/install", () => {
     // 手元のファイルが壊れていても修復できる。
     const [installed] = await listInstalledEnginePackages();
     const dir = path.dirname(installed.enginePath);
-    fs.writeFileSync(path.join(dir, "sunfish4.wasm"), "broken");
+    fs.writeFileSync(path.join(dir, "fake.wasm"), "broken");
     expect((await listInstalledEnginePackages())[0].broken).toBeTruthy();
 
     await installEnginePackage(ENGINE_ID, 10, () => {});
     expect((await listInstalledEnginePackages())[0].broken).toBeFalsy();
     // 内容が同じファイルは取り直さず、壊れたものだけを取得する。
-    expect(server.requested.map((url) => path.basename(url))).toEqual(["sunfish4.wasm"]);
+    expect(server.requested.map((url) => path.basename(url))).toEqual(["fake.wasm"]);
   });
 
   it("hashMismatch", async () => {
-    server.overrides.set("/sunfish4.js", Buffer.from("console.log('evil');"));
-    await expect(installEnginePackage(ENGINE_ID, 10, () => {})).rejects.toThrow(/sunfish4\.js/);
+    server.overrides.set("/fake.js", Buffer.from("console.log('evil');"));
+    await expect(installEnginePackage(ENGINE_ID, 10, () => {})).rejects.toThrow(/fake\.js/);
     // 何もインストールされず、一時ディレクトリも残らない。
     expect(await listInstalledEnginePackages()).toEqual([]);
     expect(fs.readdirSync(getEnginePackagesDir())).toEqual([]);

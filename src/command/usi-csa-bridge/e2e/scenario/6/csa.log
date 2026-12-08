@@ -23,15 +23,11 @@ send:Increment:5
 send:Least_Time_Per_Move:0
 send:END Time
 send:BEGIN Position
-send:P1 *  *  *  * -OU *  *  *  *
-send:P2 *  *  *  *  *  *  *  *  *
-send:P3 *  *  *  *  *  *  *  *  *
-send:P4 *  *  *  *  *  *  *  *  *
-send:P5 *  *  *  *  *  *  *  *  *
-send:P6 *  *  *  *  *  *  *  *  *
-send:P7 *  *  *  *  *  *  *  *  *
-send:P8 *  *  *  *  * +HI *  *  *
-send:P9 *  *  *  * +OU *  *  *  *
+send:P1 *  * -OU *  *
+send:P2 *  *  *  *  *
+send:P3 *  *  *  *  *
+send:P4 *  *  * +HI *
+send:P5 *  * +OU *  *
 send:P+
 send:P-
 send:+
@@ -39,24 +35,24 @@ send:END Position
 send:END Game_Summary
 recv:AGREE test+test-30-5F+Enemy+usi-csa-bridge+20260805000600
 send:START:test+test-30-5F+Enemy+usi-csa-bridge+20260805000600
-send:+4858HI,T1
-recv:-5141OU
-send:-5141OU,T1
-send:+5848HI,T1
-recv:-4151OU
-send:-4151OU,T1
-send:+4858HI,T1
-recv:-5141OU
-send:-5141OU,T1
-send:+5848HI,T1
-recv:-4151OU
-send:-4151OU,T1
-send:+4858HI,T1
-recv:-5141OU
-send:-5141OU,T1
-send:+5848HI,T1
-recv:-4151OU
-send:-4151OU,T1
+send:+2434HI,T1
+recv:-3121OU
+send:-3121OU,T1
+send:+3424HI,T1
+recv:-2131OU
+send:-2131OU,T1
+send:+2434HI,T1
+recv:-3121OU
+send:-3121OU,T1
+send:+3424HI,T1
+recv:-2131OU
+send:-2131OU,T1
+send:+2434HI,T1
+recv:-3121OU
+send:-3121OU,T1
+send:+3424HI,T1
+recv:-2131OU
+send:-2131OU,T1
 # 同一局面が 4 回出現し、連続王手をかけていた先手の反則負けとなる
 send:#OUTE_SENNICHITE
 send:#WIN

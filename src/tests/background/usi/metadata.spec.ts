@@ -73,7 +73,10 @@ describe("usi/metadata", () => {
     const dir = path.join(tmpdir, "wasm-engine@v1");
     fs.mkdirSync(dir, { recursive: true });
     const manifestPath = path.join(dir, "engine.json");
-    fs.copyFileSync(path.resolve("public/engines/sunfish4-lite/engine.json"), manifestPath);
+    fs.copyFileSync(
+      path.resolve("src/tests/testdata/wasm-engine/fake-engine/engine.json"),
+      manifestPath,
+    );
     await expect(loadUSIEngineMeta(manifestPath)).resolves.toEqual({ isShellScript: false });
   });
 });

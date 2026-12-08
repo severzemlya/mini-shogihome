@@ -116,13 +116,16 @@ async function convertFromFile(
   };
 
   const fileSize = (await fs.stat(settings.singleFileSource)).size;
+
+  // Create directory if not exists
+  // NOTE: readline のインターフェースを作った後に await すると、その間にストリームが
+  //   読み終わってしまい、for await が 1 行も受け取れないことがある。必ず先に作る。
+  await fs.mkdir(settings.destination, { recursive: true });
+
   const lineReader = readline.createInterface({
     input: createReadStream(settings.singleFileSource),
     crlfDelay: Infinity,
   });
-
-  // Create directory if not exists
-  await fs.mkdir(settings.destination, { recursive: true });
 
   let lineNo = 0;
   let readBytes = 0;
@@ -223,6 +226,8 @@ class SingleFileWriter {
   ) {}
 
   async open(): Promise<void> {
+    // Create directory if not exists
+    await fs.mkdir(path.dirname(this.settings.singleFileDestination), { recursive: true });
     this.fd = await fs.open(this.settings.singleFileDestination, "w");
   }
 

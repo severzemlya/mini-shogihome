@@ -9,10 +9,32 @@ import {
   parseUSIMove,
   specialMove,
 } from "./move.js";
-import { DoMoveOption, ImmutablePosition, InitialPositionSFEN, Position } from "./position.js";
+import {
+  DoMoveOption,
+  ImmutablePosition,
+  InitialPositionSFEN,
+  isPromotableRank,
+  Position,
+} from "./position.js";
 import { formatMove, formatSpecialMove } from "./text.js";
-import { PieceType } from "./piece.js";
+import { isPromotable, PieceType } from "./piece.js";
 import { Square } from "./square.js";
+
+/**
+ * mini-shogihome: USI 形式の指し手として余分な文字が無いかを確かめる。
+ * 移動は "5d5c" / "5d5c+" (5 文字目は成りの "+" だけ)、打つ手は "P*2b" の形になる。
+ */
+function isUSIMoveToken(token: string): boolean {
+  return token.length === 4 || (token.length === 5 && token[1] !== "*" && token[4] === "+");
+}
+
+function canPromote(move: Move, color: Color): boolean {
+  return (
+    move.from instanceof Square &&
+    isPromotable(move.pieceType) &&
+    (isPromotableRank(color, move.from.rank) || isPromotableRank(color, move.to.rank))
+  );
+}
 
 const usenHandTable = {
   [PieceType.PAWN]: 81 + 10,
@@ -1318,6 +1340,8 @@ export class Record implements ImmutableRecord {
    * @param data
    */
   static newByUSI(data: string): Record | Error {
+    // mini-shogihome: 前後の空白や改行 (ファイルから読み込んだ場合など) は無視する。
+    data = data.trim();
     const positionStartpos = "position startpos";
     const startpos = "startpos";
     const prefixPositionStartpos = "position startpos ";
@@ -1343,7 +1367,7 @@ export class Record implements ImmutableRecord {
   }
 
   private static newByUSIFromSFEN(data: string): Record | Error {
-    const sections = data.split(" ");
+    const sections = data.split(/\s+/);
     if (sections.length < 3) {
       return new InvalidUSIError(data);
     }
@@ -1360,7 +1384,8 @@ export class Record implements ImmutableRecord {
     if (data.length === 0) {
       return record;
     }
-    const sections = data.split(" ");
+    // mini-shogihome: 連続した空白やタブ・改行も区切りとして扱う。
+    const sections = data.trim().split(/\s+/);
     if (sections[0] !== "moves") {
       return new InvalidUSIError(data);
     }
@@ -1384,15 +1409,23 @@ export class Record implements ImmutableRecord {
         record.append(SpecialMoveType.ENTERING_OF_KING);
         break;
       }
-      const parsed = parseUSIMove(sections[i]);
+      // mini-shogihome: 解釈できない手 (9x9 の座標や余分な文字の付いた手など) で黙って打ち切ると、
+      // 途中までの棋譜が正しいものとして扱われてしまう。エラーとして呼び出し元に知らせる。
+      // parseUSIMove は先頭の 4〜5 文字しか見ないので、手の長さと成りの記号もここで確かめる。
+      const parsed = isUSIMoveToken(sections[i]) ? parseUSIMove(sections[i]) : null;
       if (!parsed) {
-        break;
+        return new InvalidMoveError(sections[i]);
       }
       let move = record.position.createMove(parsed.from, parsed.to);
       if (!move) {
         return new InvalidMoveError(sections[i]);
       }
       if (parsed.promote) {
+        // mini-shogihome: 指し手の合法性は検査しないが (ignoreValidation)、成れない駒や
+        // 敵陣 (1 段) に関わらない成りは、存在しない局面を作ってしまうのでエラーにする。
+        if (!canPromote(move, record.position.color)) {
+          return new InvalidMoveError(sections[i]);
+        }
         move = move.withPromote();
       }
       record.append(move, { ignoreValidation: true });
