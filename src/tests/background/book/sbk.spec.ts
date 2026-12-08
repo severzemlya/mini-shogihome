@@ -26,10 +26,10 @@ async function storeToBuffer(book: SbkBook): Promise<Buffer> {
 describe("background/book/sbk", () => {
   describe("copy via in-memory", () => {
     const testCases = [
-      { input: "shogigui01.sbk", expected: "shogigui01-copy.sbk" },
-      { input: "shogigui02.sbk", expected: "shogigui02-copy.sbk" },
-      { input: "shogigui01-copy.sbk", expected: "shogigui01-copy.sbk" },
-      { input: "shogigui02-copy.sbk", expected: "shogigui02-copy.sbk" },
+      { input: "minishogi01.sbk", expected: "minishogi01-copy.sbk" },
+      { input: "minishogi02.sbk", expected: "minishogi02-copy.sbk" },
+      { input: "minishogi01-copy.sbk", expected: "minishogi01-copy.sbk" },
+      { input: "minishogi02-copy.sbk", expected: "minishogi02-copy.sbk" },
     ];
     for (const { input, expected } of testCases) {
       it(`${input} → ${expected}`, async () => {
@@ -52,10 +52,10 @@ describe("background/book/sbk", () => {
 
   describe("copy via on-the-fly", () => {
     const testCases = [
-      { input: "shogigui01.sbk", expected: "shogigui01-copy-otf.sbk" },
-      { input: "shogigui02.sbk", expected: "shogigui02-copy-otf.sbk" },
-      { input: "shogigui01-copy-otf.sbk", expected: "shogigui01-copy-otf.sbk" },
-      { input: "shogigui02-copy-otf.sbk", expected: "shogigui02-copy-otf.sbk" },
+      { input: "minishogi01.sbk", expected: "minishogi01-copy-otf.sbk" },
+      { input: "minishogi02.sbk", expected: "minishogi02-copy-otf.sbk" },
+      { input: "minishogi01-copy-otf.sbk", expected: "minishogi01-copy-otf.sbk" },
+      { input: "minishogi02-copy-otf.sbk", expected: "minishogi02-copy-otf.sbk" },
     ];
     for (const { input, expected } of testCases) {
       it(`${input} → ${expected}`, async () => {
@@ -79,12 +79,12 @@ describe("background/book/sbk", () => {
   describe("new loop via on-the-fly", () => {
     it("keeps positions of a loop which is not connected to the original book", async () => {
       const initial = InitialPositionSFEN.STANDARD;
-      const after76 = "lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1";
+      const after2e1d = "rbsgk/4p/5/P3B/KGS1R w - 1";
       const source: SbkBook = {
         format: "sbk",
         entries: new Map([
-          [initial, { type: "normal", moves: [{ usi: "7g7f", count: 1 }] }],
-          [after76, { type: "normal", moves: [{ usi: "3c3d", count: 1 }] }],
+          [initial, { type: "normal", moves: [{ usi: "2e1d", count: 1 }] }],
+          [after2e1d, { type: "normal", moves: [{ usi: "4a3b", count: 1 }] }],
         ]),
       };
       const tempDir = path.join(getTempPathForTesting(), "sbk-new-loop");
@@ -94,8 +94,8 @@ describe("background/book/sbk", () => {
 
       // 元の定跡とつながらない局面から始まり、元の局面に戻る循環を追加する
       const book = await loadSbkBookOnTheFly(sourcePath);
-      const start = "lnsgkgsnl/1r5b1/ppppppppp/9/9/7P1/PPPPPPP1P/1B5R1/LNSGKGSNL w - 1";
-      const usis = ["8b7b", "2h3h", "7b8b", "3h2h"];
+      const start = "rbsgk/4p/5/P3R/KGSB1 w - 1";
+      const usis = ["4a3b", "1d1c", "3b4a", "1c1d"];
       const pos = Position.newBySFEN(start) as Position;
       const loop: [string, string][] = [];
       for (const usi of usis) {
@@ -113,19 +113,19 @@ describe("background/book/sbk", () => {
           sfen,
         ).toEqual([usi]);
       }
-      expect(reloaded.entries.get(after76)?.moves.map((m) => m.usi)).toEqual(["3c3d"]);
+      expect(reloaded.entries.get(after2e1d)?.moves.map((m) => m.usi)).toEqual(["4a3b"]);
     });
   });
 
   describe("remove move via on-the-fly", () => {
     it("keeps the destination of the removed move reachable", async () => {
       const initial = InitialPositionSFEN.STANDARD;
-      const after76 = "lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1";
+      const after2e1d = "rbsgk/4p/5/P3B/KGS1R w - 1";
       const source: SbkBook = {
         format: "sbk",
         entries: new Map([
-          [initial, { type: "normal", moves: [{ usi: "7g7f", count: 1 }] }],
-          [after76, { type: "normal", moves: [{ usi: "3c3d", count: 1 }], comment: "child" }],
+          [initial, { type: "normal", moves: [{ usi: "2e1d", count: 1 }] }],
+          [after2e1d, { type: "normal", moves: [{ usi: "4a3b", count: 1 }], comment: "child" }],
         ]),
       };
       const tempDir = path.join(getTempPathForTesting(), "sbk-remove-move");
@@ -141,22 +141,22 @@ describe("background/book/sbk", () => {
       book.entries.set(initial, entry);
       const output = await storeToBuffer(book);
 
-      expect(SBook.decode(output).BookStates.map((state) => state.Position)).toContain(after76);
+      expect(SBook.decode(output).BookStates.map((state) => state.Position)).toContain(after2e1d);
       const reloaded = await loadSbkBook(output);
       // 指し手を全て削除した局面は情報を持たないため読み込まれない
       expect(reloaded.entries.get(initial)).toBeUndefined();
-      expect(reloaded.entries.get(after76)?.comment).toBe("child");
-      expect(reloaded.entries.get(after76)?.moves.map((m) => m.usi)).toEqual(["3c3d"]);
+      expect(reloaded.entries.get(after2e1d)?.comment).toBe("child");
+      expect(reloaded.entries.get(after2e1d)?.moves.map((m) => m.usi)).toEqual(["4a3b"]);
     });
 
     it("does not treat moves missing from a patch as removed", async () => {
       const initial = InitialPositionSFEN.STANDARD;
-      const after76 = "lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1";
+      const after2e1d = "rbsgk/4p/5/P3B/KGS1R w - 1";
       const source: SbkBook = {
         format: "sbk",
         entries: new Map([
-          [initial, { type: "normal", moves: [{ usi: "7g7f", count: 1 }] }],
-          [after76, { type: "normal", moves: [{ usi: "3c3d", count: 1 }], comment: "child" }],
+          [initial, { type: "normal", moves: [{ usi: "2e1d", count: 1 }] }],
+          [after2e1d, { type: "normal", moves: [{ usi: "4a3b", count: 1 }], comment: "child" }],
         ]),
       };
       const tempDir = path.join(getTempPathForTesting(), "sbk-remove-move");
@@ -166,17 +166,17 @@ describe("background/book/sbk", () => {
 
       // 棋譜の取り込みなどで作られるパッチは、元の SBK の指し手を含まない
       const book = await loadSbkBookOnTheFly(sourcePath);
-      book.entries.set(initial, { type: "patch", moves: [{ usi: "2g2f", count: 1 }] });
+      book.entries.set(initial, { type: "patch", moves: [{ usi: "5d5c", count: 1 }] });
       const output = await storeToBuffer(book);
 
       // 元の指し手は削除されていないため、編集していない遷移先に Position を書き出さない
-      expect(SBook.decode(output).BookStates.map((state) => state.Position)).not.toContain(after76);
+      expect(SBook.decode(output).BookStates.map((state) => state.Position)).not.toContain(after2e1d);
       const reloaded = await loadSbkBook(output);
       // 元の指し手は残り、パッチの指し手が追加される
       const moves = reloaded.entries.get(initial)?.moves.map((m) => m.usi);
-      expect(moves?.sort()).toEqual(["2g2f", "7g7f"]);
-      expect(reloaded.entries.get(after76)?.comment).toBe("child");
-      expect(reloaded.entries.get(after76)?.moves.map((m) => m.usi)).toEqual(["3c3d"]);
+      expect(moves?.sort()).toEqual(["2e1d", "5d5c"]);
+      expect(reloaded.entries.get(after2e1d)?.comment).toBe("child");
+      expect(reloaded.entries.get(after2e1d)?.moves.map((m) => m.usi)).toEqual(["4a3b"]);
     });
   });
 
@@ -190,7 +190,7 @@ describe("background/book/sbk", () => {
         format: "sbk",
         entries: new Map([
           [handicapRoot, { type: "normal", moves: [{ usi: "4a3b", count: 1 }] }],
-          [standardRoot, { type: "normal", moves: [{ usi: "7g7f", count: 1 }] }],
+          [standardRoot, { type: "normal", moves: [{ usi: "2e1d", count: 1 }] }],
         ]),
       };
       const tempDir = path.join(getTempPathForTesting(), "sbk-edit-root");
@@ -218,15 +218,15 @@ describe("background/book/sbk", () => {
       expect(reloaded.entries.get(handicapRoot)?.comment).toBe("edited");
       expect(reloaded.entries.get(handicapRoot)?.moves.map((m) => m.usi)).toEqual(["4a3b"]);
       expect(reloaded.entries.get(standardRoot)?.comment).toBe("edited");
-      expect(reloaded.entries.get(standardRoot)?.moves.map((m) => m.usi)).toEqual(["7g7f"]);
+      expect(reloaded.entries.get(standardRoot)?.moves.map((m) => m.usi)).toEqual(["2e1d"]);
     });
   });
 });
 
 describe("background/book/sbk (unreachable state)", () => {
   it("on-the-fly copy keeps a state that has no position and no parent", async () => {
-    const base = fs.readFileSync("src/tests/testdata/book/shogigui01-copy-otf.sbk");
-    const book0 = await loadSbkBookOnTheFly("src/tests/testdata/book/shogigui01-copy-otf.sbk");
+    const base = fs.readFileSync("src/tests/testdata/book/minishogi01-copy-otf.sbk");
+    const book0 = await loadSbkBookOnTheFly("src/tests/testdata/book/minishogi01-copy-otf.sbk");
     // Id = rowCount, Games = 1, Comment = "x" で、どこからも参照されない局面を追加する
     const id = book0.sbkIndex!.rowCount;
     expect(id).toBeLessThan(128); // 1 バイトの varint で書けること
@@ -249,5 +249,71 @@ describe("background/book/sbk (unreachable state)", () => {
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("background/book/sbk (invalid data)", () => {
+  const ninebynine = "src/tests/testdata/book/ninebynine/shogigui01.sbk";
+  const hirate = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
+
+  it("rejects 9x9 files (in-memory)", async () => {
+    await expect(loadSbkBook(fs.readFileSync(ninebynine))).rejects.toThrow(
+      `Invalid SFEN: ${hirate}`,
+    );
+  });
+
+  it("rejects 9x9 files (on-the-fly)", async () => {
+    await expect(loadSbkBookOnTheFly(ninebynine)).rejects.toThrow(`Invalid SFEN: ${hirate}`);
+  });
+
+  it("does not drop positions which cannot be parsed", async () => {
+    const book: SbkBook = {
+      format: "sbk",
+      entries: new Map([
+        [InitialPositionSFEN.STANDARD, { type: "normal", moves: [{ usi: "2e1d", count: 1 }] }],
+        [hirate, { type: "normal", moves: [{ usi: "7g7f", count: 1 }] }],
+      ]),
+    };
+    await expect(storeToBuffer(book)).rejects.toThrow(`Invalid SFEN: ${hirate}`);
+  });
+
+  it("does not drop moves which cannot be parsed", async () => {
+    const book: SbkBook = {
+      format: "sbk",
+      entries: new Map([
+        [
+          InitialPositionSFEN.STANDARD,
+          {
+            type: "normal",
+            moves: [
+              { usi: "2e1d", count: 1 },
+              { usi: "7g7f", count: 1 },
+            ],
+          },
+        ],
+      ]),
+    };
+    await expect(storeToBuffer(book)).rejects.toThrow(
+      `Invalid book move: 7g7f (${InitialPositionSFEN.STANDARD})`,
+    );
+    // 移動元に駒が無い指し手
+    book.entries.get(InitialPositionSFEN.STANDARD)!.moves[1].usi = "3c3b";
+    await expect(storeToBuffer(book)).rejects.toThrow(
+      `Invalid book move: 3c3b (${InitialPositionSFEN.STANDARD})`,
+    );
+  });
+
+  it("does not drop moves which cannot be parsed (on-the-fly)", async () => {
+    const book = await loadSbkBookOnTheFly("src/tests/testdata/book/minishogi01.sbk");
+    book.entries.set(InitialPositionSFEN.STANDARD, {
+      type: "patch",
+      moves: [{ usi: "9i9h", count: 1 }],
+    });
+    await expect(storeToBuffer(book)).rejects.toThrow(
+      `Invalid book move: 9i9h (${InitialPositionSFEN.STANDARD})`,
+    );
+    book.entries.delete(InitialPositionSFEN.STANDARD);
+    book.entries.set("invalid", { type: "normal", moves: [{ usi: "2e1d", count: 1 }] });
+    await expect(storeToBuffer(book)).rejects.toThrow("Invalid SFEN: invalid");
   });
 });

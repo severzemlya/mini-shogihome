@@ -528,6 +528,10 @@ mod tests {
     fn test_hash() {
         // JavaScript 版 (apery_zobrist.ts の hash) の値
         assert_eq!(hash(STANDARD_SFEN).unwrap(), 0x8e23913ef5f261ba);
+        // src/tests/background/book/apery_zobrist.spec.ts と同じ値
+        assert_eq!(hash("rbsgk/4p/5/P3B/KGS1R w - 2").unwrap(), 0x48cea0e57f70e275);
+        assert_eq!(hash("r1s1k/2g1+B/1p3/5/KGS1R w Pb 12").unwrap(), 0x04dfc78e2c123184);
+        assert_eq!(hash("4k/5/2+r2/5/K4 b 2PGS 1").unwrap(), 0x3c37de5c28760fb2);
         assert_eq!(hash("rbsgk/4p/P4/5/KGSBR w - 1").unwrap(), 0xd2491fa1ede3b8bb);
         // 後手番の持ち駒 (手番側の持ち駒のみ使う)
         assert_eq!(hash("4k/5/5/5/K4 w 2r2b2g2s2p 1").unwrap(), 0xd3d27c12ab1881d9);

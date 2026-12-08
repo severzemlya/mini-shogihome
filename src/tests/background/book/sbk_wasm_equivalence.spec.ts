@@ -18,6 +18,7 @@ import { getTempPathForTesting } from "@/background/proc/env.js";
 import { clearBook, openBook, saveBook } from "@/background/book/index.js";
 import { BookBackend, defaultBookSession } from "@/common/book.js";
 import { editBook, snapshotBook } from "@/tests/mock/book_ops.js";
+import { listLegalMoves } from "@/renderer/players/minishogi_ai.js";
 
 const tmpdir = path.join(getTempPathForTesting(), "book/sbk-wasm-equivalence");
 
@@ -40,8 +41,8 @@ function random(seed: number) {
 // 乱数で定跡を作る
 function randomEntries(seed: number, games: number, depth: number): Map<string, BookEntry> {
   const rnd = random(seed);
-  const files = "123456789";
-  const ranks = "abcdefghi";
+  const files = "12345";
+  const ranks = "abcde";
   const entries = new Map<string, BookEntry>();
   for (let g = 0; g < games; g++) {
     const pos = new Position();
@@ -49,7 +50,7 @@ function randomEntries(seed: number, games: number, depth: number): Map<string, 
       const candidates: Move[] = [];
       for (let i = 0; i < 300 && candidates.length < 3; i++) {
         const usi =
-          files[rnd(9)] + ranks[rnd(9)] + files[rnd(9)] + ranks[rnd(9)] + (rnd(4) ? "" : "+");
+          files[rnd(5)] + ranks[rnd(5)] + files[rnd(5)] + ranks[rnd(5)] + (rnd(4) ? "" : "+");
         const move = pos.createMoveByUSI(usi);
         if (move && pos.isValidMove(move)) {
           candidates.push(move);
@@ -78,7 +79,7 @@ function randomEntries(seed: number, games: number, depth: number): Map<string, 
               Depth: rnd(30),
               SelDepth: rnd(40),
               Nodes: BigInt(rnd(1000000)) * 1000n,
-              Variation: rnd(2) ? "7g7f 3c3d" : undefined,
+              Variation: rnd(2) ? "2e1d 4a3b" : undefined,
               EngineName: rnd(2) ? "engine" : undefined,
             },
           ];
@@ -99,17 +100,19 @@ function randomEntries(seed: number, games: number, depth: number): Map<string, 
 }
 
 // 定跡の局面に対する編集内容を乱数で作る (On-the-fly モードの in-memory のエントリーに相当する)
+// 指し手はその局面の合法手から選ぶ (解析できない指し手は保存時にエラーになる)
 function randomPatches(seed: number, sfens: string[]): Map<string, BookEntry> {
   const rnd = random(seed);
   const patches = new Map<string, BookEntry>();
-  const moves = ["7g7f", "2g2f", "3c3d", "8c8d", "5g5f", "P*5e", "9g9f", "1c1d"];
-  for (let i = 0; i < Math.min(40, sfens.length); i++) {
-    const sfen = sfens[rnd(sfens.length)];
+  const validSfens = sfens.filter((sfen) => Position.newBySFEN(sfen));
+  for (let i = 0; i < Math.min(40, validSfens.length); i++) {
+    const sfen = validSfens[rnd(validSfens.length)];
+    const moves = listLegalMoves(Position.newBySFEN(sfen)!).map((move) => move.usi);
     const entry: BookEntry = {
       type: rnd(2) ? "patch" : "normal",
       moves: [],
     };
-    for (let j = rnd(4); j > 0; j--) {
+    for (let j = moves.length ? rnd(4) : 0; j > 0; j--) {
       entry.moves.push({
         usi: moves[rnd(moves.length)],
         count: rnd(3) ? rnd(10) : undefined,
@@ -128,9 +131,9 @@ function randomPatches(seed: number, sfens: string[]): Map<string, BookEntry> {
   }
   // 元の定跡に無い局面
   const pos = new Position();
-  patches.set(pos.sfen, { type: "normal", moves: [{ usi: "7g7f", count: 1 }] });
-  pos.doMove(pos.createMoveByUSI("7g7f")!);
-  patches.set(pos.sfen, { type: "patch", moves: [{ usi: "3c3d", count: 2 }] });
+  patches.set(pos.sfen, { type: "normal", moves: [{ usi: "2e1d", count: 1 }] });
+  pos.doMove(pos.createMoveByUSI("2e1d")!);
+  patches.set(pos.sfen, { type: "patch", moves: [{ usi: "4a3b", count: 2 }] });
   return patches;
 }
 
@@ -146,9 +149,11 @@ async function compare(filePath: string, patchSeed: number) {
   const full = data.length > 0 ? await loadSbkBook(data) : undefined;
   const sfens = [
     ...(full ? full.entries.keys() : []),
+    "rbsgk/4p/5/P4/KGSBR b - 1",
+    "rbsgk/4p/5/P4/KGSBR b - 5",
+    "rbsgk/4p/5/P4/KGSBR  b  -  1",
+    // 9x9 の盤の局面は解析できない
     "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1",
-    "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 5",
-    "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL  b  -  1",
     "invalid",
   ];
   for (const sfen of sfens) {
@@ -211,6 +216,57 @@ describe("[transition] background/book/wasm/sbk equals JavaScript version", () =
   }
 });
 
+describe("[transition] background/book/wasm/sbk reports the same errors as JavaScript version", () => {
+  const filePath = "src/tests/testdata/book/minishogi01.sbk";
+  const initial = "rbsgk/4p/5/P4/KGSBR b - 1";
+
+  async function errors(patches: Map<string, BookEntry>): Promise<[string, string]> {
+    const js = await loadSbkBookOnTheFly(filePath);
+    const wasm = await SbkWasmBook.open(filePath);
+    const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+    const jsError = await collect((output) =>
+      storeSbkBook({ ...js, entries: patches } as SbkBook, output),
+    ).then(() => "resolved", message);
+    const wasmError = await collect((output) => wasm.store(patches, output)).then(
+      () => "resolved",
+      message,
+    );
+    return [jsError, wasmError];
+  }
+
+  it("invalid move", async () => {
+    const [js, wasm] = await errors(
+      new Map([[initial, { type: "patch", moves: [{ usi: "7g7f", count: 1 }] }]]),
+    );
+    expect(js).toBe(`Invalid book move: 7g7f (${initial})`);
+    expect(wasm).toBe(js);
+  });
+
+  it("move from an empty square", async () => {
+    const [js, wasm] = await errors(
+      new Map([[initial, { type: "normal", moves: [{ usi: "3c3b", count: 1 }] }]]),
+    );
+    expect(js).toBe(`Invalid book move: 3c3b (${initial})`);
+    expect(wasm).toBe(js);
+  });
+
+  it("invalid position", async () => {
+    const hirate = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
+    const [js, wasm] = await errors(
+      new Map([[hirate, { type: "normal", moves: [{ usi: "7g7f", count: 1 }] }]]),
+    );
+    expect(js).toBe(`Invalid SFEN: ${hirate}`);
+    expect(wasm).toBe(js);
+  });
+
+  it("9x9 file", async () => {
+    const ninebynine = "src/tests/testdata/book/ninebynine/shogigui01.sbk";
+    const hirate = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
+    await expect(loadSbkBookOnTheFly(ninebynine)).rejects.toThrow(`Invalid SFEN: ${hirate}`);
+    await expect(SbkWasmBook.open(ninebynine)).rejects.toThrow(`Invalid SFEN: ${hirate}`);
+  });
+});
+
 describe("[transition] background/book SBK on-the-fly: WebAssembly equals JavaScript", () => {
   const dir = path.join(tmpdir, "api");
 
@@ -243,8 +299,8 @@ describe("[transition] background/book SBK on-the-fly: WebAssembly equals JavaSc
   }
 
   for (const input of [
-    "src/tests/testdata/book/shogigui01.sbk",
-    "src/tests/testdata/book/shogigui02.sbk",
+    "src/tests/testdata/book/minishogi01.sbk",
+    "src/tests/testdata/book/minishogi02.sbk",
     "src/tests/testdata/book/sbk-merge.sbk",
     undefined,
   ]) {

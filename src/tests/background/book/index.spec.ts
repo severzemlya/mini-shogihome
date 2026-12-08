@@ -26,6 +26,18 @@ import { defaultBookSession, SbkMoveEvaluation } from "@/common/book";
 
 const tmpdir = path.join(getTempPathForTesting(), "book");
 
+// 期待値ファイル (yaneuraou-copy.db など) と比較する。
+// 意図して出力を変更した場合は、次のコマンドで期待値ファイルを更新する。
+//   UPDATE_GOLDEN=1 npx vitest run src/tests/background/book/index.spec.ts
+function expectGoldenFile(outputPath: string, goldenPath: string) {
+  if (process.env.UPDATE_GOLDEN) {
+    fs.copyFileSync(outputPath, goldenPath);
+  }
+  expect(fs.readFileSync(outputPath).toString("hex")).toBe(
+    fs.readFileSync(goldenPath).toString("hex"),
+  );
+}
+
 function sha256File(filePath: string) {
   return new Promise((resolve, reject) => {
     const hash = crypto.createHash("sha256");
@@ -68,36 +80,27 @@ describe("background/book", () => {
             const mode = await openBook(defaultBookSession, source, pattern.options);
             expect(mode).toBe(pattern.mode);
 
-            const moves = await searchBookMoves(
-              defaultBookSession,
-              "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1",
-            );
+            const moves = await searchBookMoves(defaultBookSession, "rbsgk/4p/5/P4/KGSBR b - 1");
             expect(moves).toHaveLength(5);
-            expect(moves[0].usi).toBe("2g2f");
-            expect(moves[0].usi2).toBe("3c3d");
+            expect(moves[0].usi).toBe("2e1d");
+            expect(moves[0].usi2).toBe("4a3b");
             expect(moves[0].score).toBe(63);
             expect(moves[0].depth).toBe(27);
-            expect(moves[1].usi).toBe("7g7f");
+            expect(moves[1].usi).toBe("5d5c");
             expect(moves[1].usi2).toBeUndefined();
             expect(moves[1].score).toBe(20);
             expect(moves[1].depth).toBe(25);
-            expect(moves[2].usi).toBe("5g5f");
-            expect(moves[3].usi).toBe("2h7h");
-            expect(moves[4].usi).toBe("3g3f");
-            const moves2 = await searchBookMoves(
-              defaultBookSession,
-              "lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1",
-            );
+            expect(moves[2].usi).toBe("3e3d");
+            expect(moves[3].usi).toBe("1e1c");
+            expect(moves[4].usi).toBe("4e4d");
+            const moves2 = await searchBookMoves(defaultBookSession, "rbsgk/4p/5/P3B/KGS1R w - 1");
             expect(moves2).toHaveLength(3);
             const moves3 = await searchBookMoves(
               defaultBookSession,
-              "r6nl/l3gbks1/2ns1g1p1/ppppppp1p/7P1/PSPPPPP1P/1P1G2N1L/1KGB1S2R/LN7 w - 1",
+              "r1s1k/2g1+B/1p3/5/KGS1R w Pb 12",
             );
             expect(moves3).toHaveLength(0);
-            const moves4 = await searchBookMoves(
-              defaultBookSession,
-              "lnsgkgsnl/1r5b1/pppppp1pp/6p2/9/2P4P1/PP1PPPP1P/1B5R1/LNSGKGSNL w - 1",
-            );
+            const moves4 = await searchBookMoves(defaultBookSession, "rbsgk/5/P3p/4B/KGS1R w - 1");
             expect(moves4).toHaveLength(3);
 
             // comments
@@ -132,39 +135,38 @@ describe("background/book", () => {
           );
           expect(mode).toBe(pattern.mode);
 
-          const moves = await searchBookMoves(
-            defaultBookSession,
-            "lnsgkgsnl/1r5b1/pppppp1pp/6p2/9/2P4P1/PP1PPPP1P/1B5R1/LNSGKGSNL w - 4",
-          );
+          const moves = await searchBookMoves(defaultBookSession, "r1sgk/2b1p/P4/4B/KGS1R w - 4");
           expect(moves).toHaveLength(3);
-          expect(moves[0].usi).toBe("4c4d");
+          expect(moves[0].usi).toBe("5a5c");
           expect(moves[0].score).toBe(-30);
           expect(moves[0].count).toBe(69);
-          expect(moves[1].usi).toBe("3d3e");
+          expect(moves[1].usi).toBe("3b2c");
           expect(moves[1].score).toBe(-50);
           expect(moves[1].count).toBe(23);
-          expect(moves[2].usi).toBe("2c2d");
+          expect(moves[2].usi).toBe("1b1c");
           expect(moves[2].score).toBe(-100);
           expect(moves[2].count).toBe(8);
 
+          // 棋譜 (scripts/gen-minishogi-book-fixtures.ts) の各局面
           const singleMoveCases = [
-            "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1",
-            "lnsgkgsnl/1r5b1/ppppppppp/9/9/7P1/PPPPPPP1P/1B5R1/LNSGKGSNL w - 2",
-            "lnsgkgsnl/1r5b1/pppppp1pp/6p2/9/7P1/PPPPPPP1P/1B5R1/LNSGKGSNL b - 3",
-            "lnsgkgsnl/1r5b1/pppppp2p/6pp1/9/2P4P1/PP1PPPP1P/1B5R1/LNSGKGSNL b - 5",
-            "lnsgkgsnl/1r5b1/pppppp2p/6pp1/9/2P4P1/PP1PPPP1P/1B1K3R1/LNSG1GSNL w - 6",
-            "lnsgkgsnl/1r5b1/pppp1p2p/4p1pp1/9/2P4P1/PP1PPPP1P/1B1K3R1/LNSG1GSNL b - 7",
-            "lnsgkgsnl/1r5b1/pppp1p2p/4p1pp1/7P1/2P6/PP1PPPP1P/1B1K3R1/LNSG1GSNL w - 8",
-            "lnsgkgsnl/1r5b1/pppp1p2p/4p1p2/7p1/2P6/PP1PPPP1P/1B1K3R1/LNSG1GSNL b p 9",
-            "lnsgkgsnl/1r5b1/pppp1p2p/4p1p2/7R1/2P6/PP1PPPP1P/1B1K5/LNSG1GSNL w Pp 10",
-            "lnsgkgsnl/1r7/pppp1p2p/4p1p2/7R1/2P6/PP1PPPP1P/1+b1K5/LNSG1GSNL b Pbp 11",
-            "lnsgkgsnl/1r7/pppp1p2p/4p1p2/7R1/2P6/PP1PPPP1P/1S1K5/LN1G1GSNL w BPbp 12",
-            "lnsgkgsnl/7r1/pppp1p2p/4p1p2/7R1/2P6/PP1PPPP1P/1S1K5/LN1G1GSNL b BPbp 13",
-            "lnsgkgsnl/7r1/pppp1p1Pp/4p1p2/7R1/2P6/PP1PPPP1P/1S1K5/LN1G1GSNL w Bbp 14",
-            "lnsgkgsnl/4r4/pppp1p1Pp/4p1p2/7R1/2P6/PP1PPPP1P/1S1K5/LN1G1GSNL b Bbp 15",
-            "lnsgkgsnl/4r4/pppp1p1Pp/4p1p2/7R1/2P6/PP1PPPP1P/1SK6/LN1G1GSNL w Bbp 16",
-            "lnsgkgsnl/4r4/pppp1p1Pp/4p1p1b/7R1/2P6/PP1PPPP1P/1SK6/LN1G1GSNL b Bp 17",
-            "lnsgkgsnl/4r4/pppp1p1Pp/4p1p1b/5R3/2P6/PP1PPPP1P/1SK6/LN1G1GSNL w Bp 18",
+            "rbsgk/4p/5/P4/KGSBR b - 1",
+            "rbsgk/4p/5/P3B/KGS1R w - 2",
+            "r1sgk/2b1p/5/P3B/KGS1R b - 3",
+            "r1sgk/2b2/P3p/4B/KGS1R b - 5",
+            "r1sgk/2B2/P3p/5/KGS1R w B 6",
+            "r2gk/1sB2/P3p/5/KGS1R b B 7",
+            "r2gk/1sB2/P3p/3S1/KG2R w B 8",
+            "r2gk/1sB2/P4/3Sp/KG2R b B 9",
+            "r2gk/1sB2/P4/K2Sp/1G2R w B 10",
+            "r1sgk/2B2/P4/K2Sp/1G2R b B 11",
+            "r1sgk/2B2/P2S1/K3p/1G2R w B 12",
+            "2sgk/2B2/r2S1/K3p/1G2R b Bp 13",
+            "2sgk/2B2/r2S1/1K2p/1G2R w Bp 14",
+            "2sgk/2B2/2rS1/1K2p/1G2R b Bp 15",
+            "2sgk/2B2/2r2/1K2S/1G2R w BPp 16",
+            "2sgk/2B2/4r/1K2S/1G2R b BPp 17",
+            "2sgk/2BP1/4r/1K2S/1G2R w Bp 18",
+            "2sgk/2BP1/4r/1K1pS/1G2R b B 19",
           ];
           for (const sfen of singleMoveCases) {
             const moves = await searchBookMoves(defaultBookSession, sfen);
@@ -172,8 +174,9 @@ describe("background/book", () => {
           }
 
           const notFoundCases = [
-            "lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 2",
-            "lnsgk1snl/4r1g2/pppp1p1Pp/4p1p1b/5R3/2P6/PP1PPPP1P/1SK6/LN1G1GSNL b Bp 19",
+            "rbsgk/4p/P4/5/KGSBR w - 2",
+            // 棋譜の最後の局面
+            "2s+Pk/2B2/4r/1K1pS/1G2R w BG 20",
           ];
           for (const sfen of notFoundCases) {
             const moves = await searchBookMoves(defaultBookSession, sfen);
@@ -198,37 +201,31 @@ describe("background/book", () => {
           );
           expect(mode).toBe(pattern.mode);
 
-          const moves = await searchBookMoves(
-            defaultBookSession,
-            "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1",
-          );
+          const moves = await searchBookMoves(defaultBookSession, "rbsgk/4p/5/P4/KGSBR b - 1");
           expect(moves).toHaveLength(5);
-          expect(moves[0].usi).toBe("2g2f");
+          expect(moves[0].usi).toBe("2e1d");
           expect(moves[0].score).toBe(63);
           expect(moves[0].depth).toBe(27);
-          expect(moves[1].usi).toBe("7g7f");
+          expect(moves[1].usi).toBe("5d5c");
           expect(moves[1].score).toBe(20);
           expect(moves[1].depth).toBe(25);
-          expect(moves[2].usi).toBe("5g5f");
-          expect(moves[3].usi).toBe("2h7h");
-          expect(moves[4].usi).toBe("3g3f");
+          expect(moves[2].usi).toBe("3e3d");
+          expect(moves[3].usi).toBe("1e1c");
+          expect(moves[4].usi).toBe("4e4d");
 
-          const moves2 = await searchBookMoves(
-            defaultBookSession,
-            "lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1",
-          );
+          const moves2 = await searchBookMoves(defaultBookSession, "rbsgk/4p/5/P3B/KGS1R w - 1");
           expect(moves2).toHaveLength(3);
 
           const moves3 = await searchBookMoves(
             defaultBookSession,
-            "r6nl/l3gbks1/2ns1g1p1/ppppppp1p/7P1/PSPPPPP1P/1P1G2N1L/1KGB1S2R/LN7 w - 1",
+            "r1s1k/2g1+B/1p3/5/KGS1R w Pb 12",
           );
           expect(moves3).toHaveLength(0);
         });
       }
     });
 
-    describe("shogigui01-copy.sbk", () => {
+    describe("minishogi01-copy.sbk", () => {
       const patterns = [
         // JavaScript 版のみ in-memory モードがある (WebAssembly 版は閾値によらず On-the-fly モード)
         { options: { sbkOnTheFlyThresholdMB: 0.01, backend: "js" as const }, mode: "in-memory" },
@@ -240,16 +237,15 @@ describe("background/book", () => {
         it(`mode=${pattern.mode} options=${JSON.stringify(pattern.options)}`, async () => {
           const mode = await openBook(
             defaultBookSession,
-            "src/tests/testdata/book/shogigui01-copy.sbk",
+            "src/tests/testdata/book/minishogi01-copy.sbk",
             pattern.options,
           );
           expect(mode).toBe(pattern.mode);
 
-          const moves = await searchBookMoves(
-            defaultBookSession,
-            "lnsgk2nl/4r1gs1/pPpppp2p/6pR1/9/2P6/P1BPPPP1P/2S1K4/LN1G1GSNL w Pb2p 1",
-          );
-          expect(moves).toHaveLength(2);
+          const moves = await searchBookMoves(defaultBookSession, "rbsgk/4p/P4/5/KGSBR w - 1");
+          expect(moves.map((move) => move.usi)).toEqual(["1b1c", "5a5b"]);
+          const moves2 = await searchBookMoves(defaultBookSession, "2sgk/r3p/PB3/5/KGSb1 w r 1");
+          expect(moves2.map((move) => move.usi)).toEqual(["5b5a"]);
         });
       }
     });
@@ -261,7 +257,7 @@ describe("background/book", () => {
         expect(session).not.toBe(defaultBookSession);
         expect(usedSessions.has(session)).toBe(false);
         usedSessions.add(session);
-        const sfen = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
+        const sfen = "rbsgk/4p/5/P4/KGSBR b - 1";
         await expect(searchBookMoves(session, sfen)).resolves.toHaveLength(5);
         closeBookSession(session);
         await expect(searchBookMoves(session, sfen)).rejects.toBeInstanceOf(Error);
@@ -271,63 +267,51 @@ describe("background/book", () => {
 
   it("saveBook", async () => {
     const tempFilePath = path.join(tmpdir, "savetest.db");
-    await updateBookMove(
-      defaultBookSession,
-      "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1",
-      {
-        usi: "2g2f",
-        usi2: "8c8d",
-        score: 42,
-        depth: 20,
-        count: 123,
-        comment: "ibisha\npopular",
-      },
-    );
-    await updateBookMove(
-      defaultBookSession,
-      "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1",
-      {
-        usi: "7g7f",
-        usi2: "3c3d",
-        comment: "",
-      },
-    );
-    await updateBookMove(
-      defaultBookSession,
-      "lnsgkgsnl/1r5b1/ppppppppp/9/9/2P7/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1",
-      {
-        usi: "3c3d",
-        usi2: "6g6f",
-        score: -31.5, // 小数点以下は四捨五入
-        comment: "",
-      },
-    );
+    await updateBookMove(defaultBookSession, "rbsgk/4p/5/P4/KGSBR b - 1", {
+      usi: "2e1d",
+      usi2: "1b1c",
+      score: 42,
+      depth: 20,
+      count: 123,
+      comment: "kaku\npopular",
+    });
+    await updateBookMove(defaultBookSession, "rbsgk/4p/5/P4/KGSBR b - 1", {
+      usi: "5d5c",
+      usi2: "1b1c",
+      comment: "",
+    });
+    await updateBookMove(defaultBookSession, "rbsgk/4p/P4/5/KGSBR w - 1", {
+      usi: "1b1c",
+      usi2: "2e1d",
+      score: -31.5, // 小数点以下は四捨五入
+      comment: "",
+    });
     await saveBook(defaultBookSession, tempFilePath);
     const output = fs.readFileSync(tempFilePath, "utf-8");
     expect(output).toBe(`#YANEURAOU-DB2016 1.00
-sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/2P7/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1
-3c3d 6g6f -32 none 
-sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
-2g2f 8c8d 42 20 123
-#ibisha
+sfen rbsgk/4p/5/P4/KGSBR b - 1
+2e1d 1b1c 42 20 123
+#kaku
 #popular
-7g7f 3c3d none none 
+5d5c 1b1c none none 
+sfen rbsgk/4p/P4/5/KGSBR w - 1
+1b1c 2e1d -32 none 
 `);
   });
 
   describe("updateBookMove", () => {
     it("yaneuraou", async () => {
-      const sfen = "lnsgkgsnl/1r5b1/p1pppp1pp/1p4p2/9/2P4P1/PP1PPPP1P/1B5R1/LNSGKGSNL b - 5";
+      const sfen = "rbsgk/5/4p/P3B/KGS1R b - 3";
       await updateBookMove(defaultBookSession, sfen, {
-        usi: "2f2e",
-        usi2: "8d8e",
+        usi: "3e3d",
+        usi2: "4a3b",
         score: 42,
         depth: 20,
         count: 123,
-        comment: "yokofu",
+        comment: "gin",
       });
       await updateBookMove(defaultBookSession, sfen, {
-        usi: "6i7h",
+        usi: "1d2c",
         usi2: "4a3b",
         score: -30,
         depth: 19,
@@ -337,15 +321,15 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
       const moves = await searchBookMoves(defaultBookSession, sfen);
       expect(moves).toHaveLength(2);
       expect(moves[0]).toEqual({
-        usi: "2f2e",
-        usi2: "8d8e",
+        usi: "3e3d",
+        usi2: "4a3b",
         score: 42,
         depth: 20,
         count: 123,
-        comment: "yokofu",
+        comment: "gin",
       });
       expect(moves[1]).toEqual({
-        usi: "6i7h",
+        usi: "1d2c",
         usi2: "4a3b",
         score: -30,
         depth: 19,
@@ -356,16 +340,16 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
 
     it("ybb", async () => {
       await openBook(defaultBookSession, "src/tests/testdata/book/yaneuraou.ybb");
-      const sfen = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
+      const sfen = "rbsgk/4p/5/P4/KGSBR b - 1";
       await updateBookMove(defaultBookSession, sfen, {
-        usi: "2g2f",
+        usi: "2e1d",
         score: 100,
         depth: 30,
         count: 999,
       });
       const moves = await searchBookMoves(defaultBookSession, sfen);
       expect(moves).toHaveLength(5);
-      expect(moves[0].usi).toBe("2g2f");
+      expect(moves[0].usi).toBe("2e1d");
       expect(moves[0].score).toBe(100);
       expect(moves[0].depth).toBe(30);
       expect(moves[0].count).toBe(999);
@@ -373,16 +357,17 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
 
     it("apery", async () => {
       await openBook(defaultBookSession, "src/tests/testdata/book/apery.bin");
-      const sfen = "lnsgkgsnl/1r5b1/p1pppp1pp/1p4p2/9/2P4P1/PP1PPPP1P/1B5R1/LNSGKGSNL b - 5";
+      // apery.bin に無い局面
+      const sfen = "rbsgk/5/4p/P3B/KGS1R b - 3";
       await updateBookMove(defaultBookSession, sfen, {
-        usi: "2f2e",
+        usi: "3e3d",
         score: 42,
         depth: 20,
         count: 123,
         comment: "",
       });
       await updateBookMove(defaultBookSession, sfen, {
-        usi: "6i7h",
+        usi: "1d2c",
         score: -30,
         count: 21,
         comment: "",
@@ -390,12 +375,12 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
       const moves = await searchBookMoves(defaultBookSession, sfen);
       expect(moves).toHaveLength(2);
       expect(moves[0]).toEqual({
-        usi: "2f2e",
+        usi: "3e3d",
         score: 42,
         count: 123,
       });
       expect(moves[1]).toEqual({
-        usi: "6i7h",
+        usi: "1d2c",
         score: -30,
         count: 21,
       });
@@ -407,9 +392,7 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
       const copyFilePath = path.join(tmpdir, "copy.db");
       await openBook(defaultBookSession, "src/tests/testdata/book/yaneuraou.db");
       await saveBook(defaultBookSession, copyFilePath);
-      const output = fs.readFileSync(copyFilePath, "utf-8");
-      const expected = fs.readFileSync("src/tests/testdata/book/yaneuraou-copy.db", "utf-8");
-      expect(output).toBe(expected);
+      expectGoldenFile(copyFilePath, "src/tests/testdata/book/yaneuraou-copy.db");
     });
 
     it("apery", async () => {
@@ -445,35 +428,32 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
 
   it("updateBookMoveOrder", async () => {
     await openBook(defaultBookSession, "src/tests/testdata/book/yaneuraou.db");
-    const sfen = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
+    const sfen = "rbsgk/4p/5/P4/KGSBR b - 1";
 
-    await updateBookMoveOrder(defaultBookSession, sfen, "2g2f", 2);
-    await updateBookMoveOrder(defaultBookSession, sfen, "3g3f", 0);
+    await updateBookMoveOrder(defaultBookSession, sfen, "2e1d", 2);
+    await updateBookMoveOrder(defaultBookSession, sfen, "4e4d", 0);
 
     const moves = await searchBookMoves(defaultBookSession, sfen);
     expect(moves).toHaveLength(5);
-    expect(moves[0].usi).toBe("3g3f");
-    expect(moves[1].usi).toBe("7g7f");
-    expect(moves[2].usi).toBe("5g5f");
-    expect(moves[3].usi).toBe("2g2f");
-    expect(moves[4].usi).toBe("2h7h");
+    expect(moves[0].usi).toBe("4e4d");
+    expect(moves[1].usi).toBe("5d5c");
+    expect(moves[2].usi).toBe("3e3d");
+    expect(moves[3].usi).toBe("2e1d");
+    expect(moves[4].usi).toBe("1e1c");
   });
 
   it("removeBookMove", async () => {
     await openBook(defaultBookSession, "src/tests/testdata/book/yaneuraou.db");
-    const sfen = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
+    const sfen = "rbsgk/4p/5/P4/KGSBR b - 1";
 
-    await removeBookMove(defaultBookSession, sfen, "2g2f");
-    await removeBookMove(defaultBookSession, sfen, "2h7h");
+    await removeBookMove(defaultBookSession, sfen, "2e1d");
+    await removeBookMove(defaultBookSession, sfen, "1e1c");
 
-    const moves = await searchBookMoves(
-      defaultBookSession,
-      "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1",
-    );
+    const moves = await searchBookMoves(defaultBookSession, "rbsgk/4p/5/P4/KGSBR b - 1");
     expect(moves).toHaveLength(3);
-    expect(moves[0].usi).toBe("7g7f");
-    expect(moves[1].usi).toBe("5g5f");
-    expect(moves[2].usi).toBe("3g3f");
+    expect(moves[0].usi).toBe("5d5c");
+    expect(moves[1].usi).toBe("3e3d");
+    expect(moves[2].usi).toBe("4e4d");
   });
 
   describe("importBookMoves", () => {
@@ -491,11 +471,9 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
           entryCount: 43,
           duplicateCount: 4,
         },
-        includedSFEN: [
-          "ln1gk1snl/1rs3gb1/p1ppppppp/9/1p5P1/P8/1PPPPPP1P/1BG3SR1/LNS1KG1NL w - 1",
-          "lnsgkgsnl/1r5b1/p1pppp1pp/1p4p2/9/2P1P4/PP1P1PPPP/1B2R4/LNSGKGSNL w - 1",
-        ],
-        missedSFEN: ["ln1gk1snl/1rs3gb1/2ppppppp/p8/1p5P1/P8/1PPPPPP1P/1BG3SR1/LNS1KG1NL b - 1"],
+        includedSFEN: ["r1sgk/2b1p/3B1/P4/KGS1R w - 1", "2sgk/r3p/PB3/5/KGSb1 w r 1"],
+        // 棋譜の最後の局面
+        missedSFEN: ["2sgk/2b2/5/r2SB/KG1R1 b Pp 1"],
       },
       {
         title: "directory with ply",
@@ -512,11 +490,9 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
           entryCount: 23,
           duplicateCount: 1,
         },
-        includedSFEN: ["lnsgkgsnl/1r5b1/p1ppppppp/9/1p5P1/9/PPPPPPP1P/1B5R1/LNSGKGSNL b - 1"],
-        missedSFEN: [
-          "lnsgkgsnl/1r5b1/p1ppppppp/9/1p5P1/9/PPPPPPP1P/1BG4R1/LNS1KGSNL w - 1",
-          "lnsgkgsnl/1r5b1/p1pppp1pp/1p4p2/9/2P1P4/PP1P1PPPP/1B2R4/LNSGKGSNL w - 1",
-        ],
+        includedSFEN: ["rbsgk/4p/5/P3B/KGS1R w - 1"],
+        // 1 手目と 7 手目
+        missedSFEN: ["rbsgk/4p/5/P4/KGSBR b - 1", "r1sgk/2b2/3B1/P2Sp/KG2R b - 1"],
       },
       {
         title: "directory with player name",
@@ -533,10 +509,13 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
           entryCount: 10,
           duplicateCount: 0,
         },
-        includedSFEN: ["lnsgkgsnl/1r5b1/p1ppppppp/9/1p5P1/9/PPPPPPP1P/1BG4R1/LNS1KGSNL w - 1"],
+        // 藤井竜王 (先手) の 3 手目
+        includedSFEN: ["r1sgk/2b1p/5/P3B/KGS1R b - 1"],
         missedSFEN: [
-          "lnsgkgsnl/1r5b1/p1ppppppp/9/1p5P1/9/PPPPPPP1P/1B5R1/LNSGKGSNL b - 1",
-          "lnsgkgsnl/1r5b1/p1pppp1pp/1p4p2/9/2P1P4/PP1P1PPPP/1B2R4/LNSGKGSNL w - 1",
+          // 羽生名人 (後手) の 2 手目
+          "rbsgk/4p/5/P3B/KGS1R w - 1",
+          // .sfen ファイルの局面
+          "rbsgk/5/P3p/5/KGSBR b - 1",
         ],
       },
       {
@@ -552,8 +531,9 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
           entryCount: 10,
           duplicateCount: 0,
         },
-        includedSFEN: ["lnsgkgsnl/1r5b1/p1pppp1pp/6p2/1p7/2P4P1/PPBPPPP1P/7R1/LNSGKGSNL b - 1"],
-        missedSFEN: ["lnsgk1snl/1r4gb1/p1ppppppp/9/1p5P1/9/PPPPPPP1P/1BG4R1/LNS1KGSNL b - 1"],
+        includedSFEN: ["r1s1k/2b1p/P3g/1K2B/1GS1R b - 1"],
+        // 他のファイルの局面
+        missedSFEN: ["r1sgk/2b1p/3B1/P4/KGS1R w - 1"],
       },
       {
         title: "single file black",
@@ -569,8 +549,8 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
           entryCount: 5,
           duplicateCount: 0,
         },
-        includedSFEN: ["lnsgkgsnl/1r5b1/p1pppp1pp/6p2/1p7/2P4P1/PPBPPPP1P/7R1/LNSGKGSNL b - 1"],
-        missedSFEN: ["lnsgkgsnl/1r5b1/p1pppp1pp/6p2/1p7/2P4P1/PPBPPPP1P/1S5R1/LN1GKGSNL w - 1"],
+        includedSFEN: ["r1s1k/2b1p/P3g/1K2B/1GS1R b - 1"],
+        missedSFEN: ["r1s1k/2bgp/P4/1K2B/1GS1R w - 1"],
       },
       {
         title: "single file white",
@@ -586,8 +566,8 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
           entryCount: 5,
           duplicateCount: 0,
         },
-        includedSFEN: ["lnsgkgsnl/1r5b1/p1pppp1pp/6p2/1p7/2P4P1/PPBPPPP1P/1S5R1/LN1GKGSNL w - 1"],
-        missedSFEN: ["lnsgkgsnl/1r5b1/p1pppp1pp/6p2/1p7/2P4P1/PPBPPPP1P/7R1/LNSGKGSNL b - 1"],
+        includedSFEN: ["r1s1k/2bgp/P4/1K2B/1GS1R w - 1"],
+        missedSFEN: ["r1s1k/2b1p/P3g/1K2B/1GS1R b - 1"],
       },
     ];
     for (const pattern of patterns) {
@@ -613,30 +593,20 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
       sourceType: SourceType.DIRECTORY,
       sourceDirectory: "src/tests/testdata/book/source-with-score",
     });
-    expect(
-      await searchBookMoves(
-        defaultBookSession,
-        "lnsgkgsnl/1r5b1/p1pppp1pp/1p4p2/9/2P6/PP1PPPPPP/1B1R5/LNSGKGSNL b - 1",
-      ),
-    ).toEqual([{ usi: "6g6f", count: 3, depth: 31, score: -72, comment: "" }]);
-    expect(
-      await searchBookMoves(
-        defaultBookSession,
-        "lnsgkgsnl/1r5b1/p1pppp1pp/1p4p2/9/2PP5/PP2PPPPP/1B1R5/LNSGKGSNL w - 1",
-      ),
-    ).toEqual([{ usi: "8d8e", count: 3, depth: 21, score: 97, comment: "" }]);
-    expect(
-      await searchBookMoves(
-        defaultBookSession,
-        "ln1gkgsnl/1r1s3b1/p1pppp1pp/6p2/1p7/2PP5/PPB1PPPPP/3R5/LNSGKGSNL b - 1",
-      ),
-    ).toEqual([{ usi: "1g1f", count: 3, score: 32000, comment: "" }]);
-    expect(
-      await searchBookMoves(
-        defaultBookSession,
-        "ln1gkgsnl/1r1s3b1/p1pppp1pp/6p2/1p7/2PP4P/PPB1PPPP1/3R5/LNSGKGSNL w - 1",
-      ),
-    ).toEqual([{ usi: "5a4b", count: 3, score: 32000, comment: "" }]);
+    // 5 手目の後のコメント: 深い方 (src02.kifu の深さ 31) の評価値を使う
+    expect(await searchBookMoves(defaultBookSession, "r1sgk/2b2/3Bp/P4/KGS1R b - 1")).toEqual([
+      { usi: "3e2d", count: 3, depth: 31, score: -72, comment: "" },
+    ]);
+    // 6 手目の後のコメント: 後手の指し手なので符号を反転する
+    expect(await searchBookMoves(defaultBookSession, "r1sgk/2b2/3Bp/P2S1/KG2R w - 1")).toEqual([
+      { usi: "1c1d", count: 3, depth: 21, score: 97, comment: "" },
+    ]);
+    expect(await searchBookMoves(defaultBookSession, "2sgk/2b2/r2B1/P2Sp/KG1R1 b - 1")).toEqual([
+      { usi: "2c1d", count: 3, score: 32000, comment: "" },
+    ]);
+    expect(await searchBookMoves(defaultBookSession, "2sgk/2b2/r4/P2SB/KG1R1 w P 1")).toEqual([
+      { usi: "5c5d", count: 3, score: 32000, comment: "" },
+    ]);
   });
 
   it("importBookMoves - importScore: false", async () => {
@@ -646,40 +616,37 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
       sourceDirectory: "src/tests/testdata/book/source-with-score",
       importScore: false,
     });
-    expect(
-      await searchBookMoves(
-        defaultBookSession,
-        "lnsgkgsnl/1r5b1/p1pppp1pp/1p4p2/9/2P6/PP1PPPPPP/1B1R5/LNSGKGSNL b - 1",
-      ),
-    ).toEqual([{ usi: "6g6f", count: 3, comment: "" }]);
+    expect(await searchBookMoves(defaultBookSession, "r1sgk/2b2/3Bp/P4/KGS1R b - 1")).toEqual([
+      { usi: "3e2d", count: 3, comment: "" },
+    ]);
   });
 
   it("importBookMoves - SBK specific", async () => {
-    await openBook(defaultBookSession, "src/tests/testdata/book/shogigui01-copy.sbk");
+    await openBook(defaultBookSession, "src/tests/testdata/book/minishogi01-copy.sbk");
 
-    const initialSfen = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
+    const initialSfen = "rbsgk/4p/5/P4/KGSBR b - 1";
     const baseline = await loadSbkBook(
-      fs.readFileSync("src/tests/testdata/book/shogigui01-copy.sbk"),
+      fs.readFileSync("src/tests/testdata/book/minishogi01-copy.sbk"),
     );
     const baselineGames = baseline.entries.get(initialSfen)?.games ?? 0;
     const baselineWonBlack = baseline.entries.get(initialSfen)?.wonBlack ?? 0;
     const baselineWonWhite = baseline.entries.get(initialSfen)?.wonWhite ?? 0;
 
-    // 7g7f 3c3d の後は先手番 → 先手が投了 → 後手勝ち (×2)
-    // 7g7f 3c3d 2g2f の後は後手番 → 後手が投了 → 先手勝ち (×1)
+    // 2e1d 4a3b の後は先手番 → 先手が投了 → 後手勝ち (×2)
+    // 2e1d 4a3b 1d2c の後は後手番 → 後手が投了 → 先手勝ち (×1)
     const sfenPath = path.join(tmpdir, "import-stats-test.sfen");
     fs.writeFileSync(
       sfenPath,
-      "position startpos moves 7g7f 3c3d resign\n" +
-        "position startpos moves 7g7f 3c3d resign\n" +
-        "position startpos moves 7g7f 3c3d 2g2f resign\n",
+      "position startpos moves 2e1d 4a3b resign\n" +
+        "position startpos moves 2e1d 4a3b resign\n" +
+        "position startpos moves 2e1d 4a3b 1d2c resign\n",
     );
 
     await importBookMoves(defaultBookSession, {
       ...defaultBookImportSettings(),
       sourceType: SourceType.FILE,
       sourceRecordFile: sfenPath,
-      maxPly: 1, // 初期局面からの 7g7f だけを取り込む
+      maxPly: 1, // 初期局面からの 2e1d だけを取り込む
     });
 
     const tempFilePath = path.join(tmpdir, "stats-test.sbk");
@@ -698,76 +665,48 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
       expect(mode).toBe("on-the-fly");
 
       // 先頭へ追加
-      await updateBookMove(
-        defaultBookSession,
-        "lnsgkgsnl/1r5b1/p1pppp1pp/1p4p2/9/2P4P1/PP1PPPP1P/1B5R1/LNSGKGSNL b - 1",
-        {
-          usi: "2f2e",
-          score: 20,
-          depth: 19,
-          count: 89,
-          comment: "patch-1",
-        },
-      );
+      await updateBookMove(defaultBookSession, "r1sgk/2b1p/5/P1B2/KGS1R b - 1", {
+        usi: "1e1c",
+        score: 20,
+        depth: 19,
+        count: 89,
+        comment: "patch-1",
+      });
       // 途中へ追加
-      await updateBookMove(
-        defaultBookSession,
-        "lnsgkgsnl/1r5b1/pppppp1pp/6p2/9/2PP5/PP2PPPPP/1B5R1/LNSGKGSNL w - 1",
-        {
-          usi: "8b3b",
-          score: 10,
-          depth: 23,
-          count: 8,
-          comment: "patch-2",
-        },
-      );
+      await updateBookMove(defaultBookSession, "r1sgk/4p/1b3/P1B2/KGS1R w - 1", {
+        usi: "4c3b",
+        score: 10,
+        depth: 23,
+        count: 8,
+        comment: "patch-2",
+      });
       // 末尾へ追加
-      await updateBookMove(
-        defaultBookSession,
-        "lnsgkgsnl/6rb1/pppppp1pp/6p2/9/2PP5/PP2PPPPP/1BS4R1/LN1GKGSNL w - 1",
-        {
-          usi: "3d3f",
-          score: 15,
-          depth: 21,
-          count: 7,
-          comment: "patch-3",
-        },
-      );
+      await updateBookMove(defaultBookSession, "rbsgk/5/P3p/5/KGSBR b - 1", {
+        usi: "2e1d",
+        score: 15,
+        depth: 21,
+        count: 7,
+        comment: "patch-3",
+      });
       // 既存の指し手を更新
-      await updateBookMove(
-        defaultBookSession,
-        "lnsgkgsnl/1r5b1/pppppp1pp/6p2/9/3P5/PPP1PPPPP/1BS4R1/LN1GKGSNL w - 1",
-        {
-          usi: "8b3b",
-          count: 2,
-          comment: "patch-4",
-        },
-      );
+      await updateBookMove(defaultBookSession, "r1sgk/2b1p/5/P1S1B/KG2R w - 1", {
+        usi: "1b1c",
+        count: 2,
+        comment: "patch-4",
+      });
       // 既存の指し手の順序を更新
-      await updateBookMoveOrder(
-        defaultBookSession,
-        "lnsgkgsnl/1r5b1/pppppp1pp/6p2/9/3P5/PPP1PPPPP/1BS4R1/LN1GKGSNL w - 1",
-        "3a4b",
-        1,
-      );
+      await updateBookMoveOrder(defaultBookSession, "r1sgk/2b1p/5/P1S1B/KG2R w - 1", "3b4c", 1);
       // 指し手を削除
-      await removeBookMove(
-        defaultBookSession,
-        "lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1",
-        "3c3d",
-      );
+      await removeBookMove(defaultBookSession, "rbsgk/4p/5/P3B/KGS1R w - 1", "1b1c");
 
       const mergeFilePath = path.join(tmpdir, "merge.db");
       await saveBook(defaultBookSession, mergeFilePath);
-      const output = fs.readFileSync(mergeFilePath, "utf-8");
-      const expected = fs.readFileSync("src/tests/testdata/book/yaneuraou-merge.db", "utf-8");
-      expect(output).toBe(expected);
+      expectGoldenFile(mergeFilePath, "src/tests/testdata/book/yaneuraou-merge.db");
 
       // 2回目の書き込みを検査する
       const mergeFilePath2 = path.join(tmpdir, "merge2.db");
       await saveBook(defaultBookSession, mergeFilePath2);
-      const output2 = fs.readFileSync(mergeFilePath2, "utf-8");
-      expect(output2).toBe(expected);
+      expectGoldenFile(mergeFilePath2, "src/tests/testdata/book/yaneuraou-merge.db");
     });
 
     it("apery", async () => {
@@ -777,103 +716,76 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
       expect(mode).toBe("on-the-fly");
 
       // 指し手を追加
-      await updateBookMove(
-        defaultBookSession,
-        "lnsgkgsnl/1r5b1/pppppp1pp/9/6pP1/2P6/PP1PPPP1P/1B5R1/LNSGKGSNL w - 1",
-        {
-          usi: "8b3b",
-          score: -10,
-          count: 7,
-          comment: "",
-        },
-      );
+      await updateBookMove(defaultBookSession, "rbsgk/5/4p/P3B/KGS1R b - 3", {
+        usi: "3e3d",
+        score: -10,
+        count: 7,
+        comment: "",
+      });
       // 末尾に指し手を追加
-      await updateBookMove(
-        defaultBookSession,
-        "+B2g3nl/l1s2kgs1/p1nppp2p/2p3p2/2r6/P8/1PPPPPP1P/2GK2SR1/LNS2G1NL w b3p 1",
-        { usi: "B*8c", score: 0, count: 1, comment: "" },
-      );
+      await updateBookMove(defaultBookSession, "2sgk/2B2/4r/1K2S/1G2R b BPp 17", {
+        usi: "B*3c",
+        score: 0,
+        count: 1,
+        comment: "",
+      });
       // 既存の指し手を更新
-      await updateBookMove(
-        defaultBookSession,
-        "lnsgkgsnl/1r5b1/pppppp1pp/6p2/9/2P4P1/PP1PPPP1P/1B5R1/LNSGKGSNL w - 1",
-        { usi: "2c2d", score: -120, count: 10, comment: "" },
-      );
+      await updateBookMove(defaultBookSession, "r1sgk/2b1p/P4/4B/KGS1R w - 4", {
+        usi: "1b1c",
+        score: -120,
+        count: 10,
+        comment: "",
+      });
       // 既存の指し手の順序を更新
-      await updateBookMoveOrder(
-        defaultBookSession,
-        "lnsgkgsnl/1r5b1/pppppp1pp/6p2/9/2P4P1/PP1PPPP1P/1B5R1/LNSGKGSNL w - 1",
-        "3d3e",
-        0,
-      );
+      await updateBookMoveOrder(defaultBookSession, "r1sgk/2b1p/P4/4B/KGS1R w - 4", "3b2c", 0);
       // 指し手を削除
-      await removeBookMove(
-        defaultBookSession,
-        "lnsgkgsnl/4r4/pppp1p1Pp/4p1p1b/5R3/2P6/PP1PPPP1P/1SK6/LN1G1GSNL w Bp 1",
-        "4a3b",
-      );
+      await removeBookMove(defaultBookSession, "2sgk/2BP1/4r/1K2S/1G2R w Bp 18", "P*2d");
 
       const mergeFilePath = path.join(tmpdir, "merge.bin");
       await saveBook(defaultBookSession, mergeFilePath);
-      const output = fs.readFileSync(mergeFilePath, "hex");
-      const expected = fs.readFileSync("src/tests/testdata/book/apery-merge.bin", "hex");
-      expect(output).toBe(expected);
+      expectGoldenFile(mergeFilePath, "src/tests/testdata/book/apery-merge.bin");
 
       // 2回目の書き込みを検査する
       const mergeFilePath2 = path.join(tmpdir, "merge2.bin");
       await saveBook(defaultBookSession, mergeFilePath2);
-      const output2 = fs.readFileSync(mergeFilePath2, "hex");
-      expect(output2).toBe(expected);
+      expectGoldenFile(mergeFilePath2, "src/tests/testdata/book/apery-merge.bin");
     });
 
     it("SBK", async () => {
-      const mode = await openBook(defaultBookSession, "src/tests/testdata/book/shogigui01.sbk", {
+      const mode = await openBook(defaultBookSession, "src/tests/testdata/book/minishogi01.sbk", {
         sbkOnTheFlyThresholdMB: 0.0001,
       });
       expect(mode).toBe("on-the-fly");
 
-      await updateBookMove(
-        defaultBookSession,
-        "lnsgkgsnl/1r5b1/p1pppp2p/6pR1/1p7/2P6/PP1PPPP1P/1B7/LNSGKGSNL w Pp 1",
-        { usi: "2b8h+" },
-      );
-      await updateBookMove(
-        defaultBookSession,
-        "lnsgkgsnl/1r5b1/p1pppp2p/6pR1/1p7/2P6/PP1PPPP1P/1B7/LNSGKGSNL w Pp 1",
-        { usi: "2b8h+", count: 5 },
-      );
-      await updateBookMove(
-        defaultBookSession,
-        "lnsgkgsnl/1r7/p1pppp2p/6pR1/1p7/2P6/PP1PPPP1P/1+b7/LNSGKGSNL b Pbp 1",
-        { usi: "7i8h" },
-      );
-      await updateBookMove(
-        defaultBookSession,
-        "lnsgkgsnl/1r7/p1pppp2p/6pR1/1p7/2P6/PP1PPPP1P/1+b7/LNSGKGSNL b Pbp 1",
-        { usi: "7i8h", count: 4, sbkEval: SbkMoveEvaluation.Forced },
-      );
-      await updateBookMove(
-        defaultBookSession,
-        "lnsgkgsnl/1r7/p1ppppb1p/6pR1/1p7/2P6/PP1PPPP1P/1S7/LN1GKGSNL b BPp 1",
-        { usi: "2d2h" },
-      );
-      await updateBookMove(
-        defaultBookSession,
-        "lnsgkgsnl/1r7/p1ppppb1p/6pR1/1p7/2P6/PP1PPPP1P/1S7/LN1GKGSNL b BPp 1",
-        { usi: "2d2h", count: 3, sbkEval: SbkMoveEvaluation.Good },
-      );
+      // 5d5c 5a5b 2e3d 4a1d 1e2e の後の局面
+      await updateBookMove(defaultBookSession, "2sgk/r3p/P4/2B1b/KGSR1 w - 1", { usi: "1d2c" });
+      await updateBookMove(defaultBookSession, "2sgk/r3p/P4/2B1b/KGSR1 w - 1", {
+        usi: "1d2c",
+        count: 5,
+      });
+      // 5d5c 5a5b 2e3d 4a1d 1e2e 1d2e の後の局面
+      await updateBookMove(defaultBookSession, "2sgk/r3p/P4/2B2/KGSb1 b r 1", { usi: "3d2e" });
+      await updateBookMove(defaultBookSession, "2sgk/r3p/P4/2B2/KGSb1 b r 1", {
+        usi: "3d2e",
+        count: 4,
+        sbkEval: SbkMoveEvaluation.Forced,
+      });
+      // 5d5c 5a5b 2e3d 4a1d 1e2e 1d2e 3d4c の後の局面 (コメントがある)
+      await updateBookMove(defaultBookSession, "2sgk/r3p/PB3/5/KGSb1 w r 1", { usi: "R*1c" });
+      await updateBookMove(defaultBookSession, "2sgk/r3p/PB3/5/KGSb1 w r 1", {
+        usi: "R*1c",
+        count: 3,
+        sbkEval: SbkMoveEvaluation.Good,
+      });
 
       const mergeFilePath = path.join(tmpdir, "merge.sbk");
       await saveBook(defaultBookSession, mergeFilePath);
-      const output = fs.readFileSync(mergeFilePath, "hex");
-      const expected = fs.readFileSync("src/tests/testdata/book/sbk-merge.sbk", "hex");
-      expect(output).toBe(expected);
+      expectGoldenFile(mergeFilePath, "src/tests/testdata/book/sbk-merge.sbk");
 
       // 2回目の書き込みを検査する
       const mergeFilePath2 = path.join(tmpdir, "merge2.sbk");
       await saveBook(defaultBookSession, mergeFilePath2);
-      const output2 = fs.readFileSync(mergeFilePath2, "hex");
-      expect(output2).toBe(expected);
+      expectGoldenFile(mergeFilePath2, "src/tests/testdata/book/sbk-merge.sbk");
     });
 
     it("ybb", async () => {
@@ -882,27 +794,26 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
       });
       expect(mode).toBe("on-the-fly");
 
-      await updateBookMove(
-        defaultBookSession,
-        "lnsgkgsnl/1r5b1/ppppppppp/9/9/7P1/PPPPPPP1P/1B5R1/LNSGKGSNL w - 1",
-        { usi: "3c3d", score: -123, depth: 41 },
-      );
-      await updateBookMove(
-        defaultBookSession,
-        "lnsgkgsnl/1r5b1/pppppp1pp/6p2/9/7P1/PPPPPPP1P/1B5R1/LNSGKGSNL b - 1",
-        { usi: "7g7f", depth: 39 },
-      );
-      await updateBookMove(
-        defaultBookSession,
-        "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1",
-        { usi: "2h7h", score: 43 },
-      );
+      // 新しい局面 (1e1c の後)
+      await updateBookMove(defaultBookSession, "rbsgk/4p/4R/P4/KGSB1 w - 1", {
+        usi: "1b1c",
+        score: -123,
+        depth: 41,
+      });
+      // 新しい局面 (1e1c 4a3b の後)
+      await updateBookMove(defaultBookSession, "r1sgk/2b1p/4R/P4/KGSB1 b - 1", {
+        usi: "5d5c",
+        depth: 39,
+      });
+      // 既存の指し手を更新
+      await updateBookMove(defaultBookSession, "rbsgk/4p/5/P4/KGSBR b - 1", {
+        usi: "1e1c",
+        score: 43,
+      });
 
       const mergeFilePath = path.join(tmpdir, "merge.ybb");
       await saveBook(defaultBookSession, mergeFilePath);
-      const output = fs.readFileSync(mergeFilePath, "hex");
-      const expected = fs.readFileSync("src/tests/testdata/book/yaneuraou-edit.ybb", "hex");
-      expect(output).toBe(expected);
+      expectGoldenFile(mergeFilePath, "src/tests/testdata/book/yaneuraou-edit.ybb");
     });
 
     it("[js] forbidOverwrite", async () => {
@@ -931,12 +842,12 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
   });
 
   describe("exportBook", () => {
-    const sfen1 = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
-    const sfen2 = "lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1";
+    const sfen1 = "rbsgk/4p/5/P4/KGSBR b - 1";
+    const sfen2 = "rbsgk/4p/5/P3B/KGS1R w - 1";
 
     it("yane2016 → yane2016 (in-memory)", async () => {
       await updateBookMove(defaultBookSession, sfen1, {
-        usi: "2g2f",
+        usi: "2e1d",
         score: 50,
         depth: 10,
         count: 1,
@@ -947,13 +858,13 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
       await exportBook(defaultBookSession, outPath, "yane2016");
 
       const output = fs.readFileSync(outPath, "utf-8");
-      expect(output).toContain("2g2f");
+      expect(output).toContain("2e1d");
     });
 
     it("apery → apery (in-memory)", async () => {
       await openBook(defaultBookSession, "src/tests/testdata/book/apery.bin");
       await updateBookMove(defaultBookSession, sfen2, {
-        usi: "8c8d",
+        usi: "1b1c",
         score: 0,
         count: 1,
         comment: "",
@@ -984,8 +895,7 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
       const outPath = path.join(tmpdir, "export-yane-otf-same.db");
       await exportBook(defaultBookSession, outPath, "yane2016");
 
-      const expected = fs.readFileSync("src/tests/testdata/book/yaneuraou-copy.db", "utf-8");
-      expect(fs.readFileSync(outPath, "utf-8")).toBe(expected);
+      expectGoldenFile(outPath, "src/tests/testdata/book/yaneuraou-copy.db");
     });
 
     // [JavaScript 版のみ] WebAssembly 版はやねうら王形式から他の形式への変換に未対応
@@ -1007,7 +917,7 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
     it("[js] sbk (on-the-fly) → yane2016: moves preserved", async () => {
       const mode = await openBook(
         defaultBookSession,
-        "src/tests/testdata/book/shogigui01-copy.sbk",
+        "src/tests/testdata/book/minishogi01-copy.sbk",
         {
           sbkOnTheFlyThresholdMB: 0.001,
           backend: "js",
@@ -1031,7 +941,7 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
 
     it("wrong extension: throws", async () => {
       await updateBookMove(defaultBookSession, sfen1, {
-        usi: "2g2f",
+        usi: "2e1d",
         score: 0,
         count: 1,
         comment: "",
@@ -1048,9 +958,7 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
       await openBook(defaultBookSession, "src/tests/testdata/book/yaneuraou.db", { backend: "js" });
       const outPath = path.join(tmpdir, "export-from-db.ybb");
       await exportBook(defaultBookSession, outPath, "ybb");
-      const output = fs.readFileSync(outPath, "hex");
-      const expected = fs.readFileSync("src/tests/testdata/book/yaneuraou.ybb", "hex");
-      expect(output).toBe(expected);
+      expectGoldenFile(outPath, "src/tests/testdata/book/yaneuraou.ybb");
     });
 
     // [JavaScript 版のみ] WebAssembly 版は常に On-the-fly モードで開く
@@ -1065,7 +973,7 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
       expect(await openBook(defaultBookSession, outPath)).toBe("in-memory");
       const moves = await searchBookMoves(defaultBookSession, sfen1);
       expect(moves).toHaveLength(5);
-      expect(moves[0].usi).toBe("2g2f");
+      expect(moves[0].usi).toBe("2e1d");
       expect(moves[0].score).toBe(63);
       expect(moves[0].depth).toBe(27);
     });
@@ -1081,7 +989,7 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
       expect(await openBook(defaultBookSession, outPath)).toBe("in-memory");
       const moves = await searchBookMoves(defaultBookSession, sfen1);
       expect(moves).toHaveLength(5);
-      expect(moves[0].usi).toBe("2g2f");
+      expect(moves[0].usi).toBe("2e1d");
       expect(moves[0].score).toBe(63);
       expect(moves[0].depth).toBe(27);
     });
@@ -1090,32 +998,28 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
   describe("searchBookEntry", () => {
     it("yaneuraou.db (in-memory)", async () => {
       await openBook(defaultBookSession, "src/tests/testdata/book/yaneuraou.db");
-      const entry = await searchBookEntry(
-        defaultBookSession,
-        "lnsgkgsnl/1r5b1/pppppp1pp/6p2/9/3P5/PPP1PPPPP/1BS4R1/LN1GKGSNL w - 1",
-      );
+      const entry = await searchBookEntry(defaultBookSession, "r1sgk/2b1p/5/P1S1B/KG2R w - 1");
       expect(entry?.comment).toBe("position comment 1\nposition comment 2");
       expect(entry?.minPly).toBe(1);
       expect(entry?.moves).toHaveLength(4);
       expect(entry?.games).toBeUndefined();
 
-      const missing = await searchBookEntry(
-        defaultBookSession,
-        "r6nl/l3gbks1/2ns1g1p1/ppppppp1p/7P1/PSPPPPP1P/1P1G2N1L/1KGB1S2R/LN7 w - 1",
-      );
+      const missing = await searchBookEntry(defaultBookSession, "r1s1k/2g1+B/1p3/5/KGS1R w Pb 12");
       expect(missing).toBeNull();
     });
 
     // [JavaScript 版のみ] in-memory モード
-    it("[js] shogigui01.sbk (in-memory)", async () => {
-      await openBook(defaultBookSession, "src/tests/testdata/book/shogigui01.sbk", {
+    it("[js] minishogi01.sbk (in-memory)", async () => {
+      await openBook(defaultBookSession, "src/tests/testdata/book/minishogi01.sbk", {
         backend: "js",
       });
-      const initialSfen = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
+      // エンジンの解析結果がある局面
+      const sfen = "rbsgk/4p/5/P3B/KGS1R w - 1";
       const baseline = (
-        await loadSbkBook(fs.readFileSync("src/tests/testdata/book/shogigui01.sbk"))
-      ).entries.get(initialSfen);
-      const entry = await searchBookEntry(defaultBookSession, initialSfen);
+        await loadSbkBook(fs.readFileSync("src/tests/testdata/book/minishogi01.sbk"))
+      ).entries.get(sfen);
+      expect(baseline?.sbkEvals).toHaveLength(2);
+      const entry = await searchBookEntry(defaultBookSession, sfen);
       expect(entry?.moves.length).toBe(baseline?.moves.length);
       expect(entry?.comment).toBe(baseline?.comment);
       expect(entry?.games).toBe(baseline?.games);
@@ -1136,10 +1040,10 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
   });
 
   describe("updateBookPositionComment", () => {
-    const initialSfen = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
+    const initialSfen = "rbsgk/4p/5/P4/KGSBR b - 1";
 
     it("yane2016", async () => {
-      await updateBookMove(defaultBookSession, initialSfen, { usi: "7g7f" });
+      await updateBookMove(defaultBookSession, initialSfen, { usi: "2e1d" });
       await updateBookPositionComment(defaultBookSession, initialSfen, "line1\nline2");
       let entry = await searchBookEntry(defaultBookSession, initialSfen);
       expect(entry?.comment).toBe("line1\nline2");
@@ -1159,7 +1063,7 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
     });
 
     it("sbk", async () => {
-      await openBook(defaultBookSession, "src/tests/testdata/book/shogigui01.sbk");
+      await openBook(defaultBookSession, "src/tests/testdata/book/minishogi01.sbk");
       await updateBookPositionComment(defaultBookSession, initialSfen, "sbk comment");
       const entry = await searchBookEntry(defaultBookSession, initialSfen);
       expect(entry?.comment).toBe("sbk comment");
@@ -1192,20 +1096,22 @@ sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
 
     // [JavaScript 版のみ] in-memory モード
     it("[js] sbk (in-memory)", async () => {
-      await openBook(defaultBookSession, "src/tests/testdata/book/shogigui01.sbk", {
+      await openBook(defaultBookSession, "src/tests/testdata/book/minishogi01.sbk", {
         backend: "js",
       });
-      const baseline = await loadSbkBook(fs.readFileSync("src/tests/testdata/book/shogigui01.sbk"));
+      const baseline = await loadSbkBook(
+        fs.readFileSync("src/tests/testdata/book/minishogi01.sbk"),
+      );
       const info = getBookInfo(defaultBookSession);
       expect(info.format).toBe("sbk");
       expect(info.type).toBe("in-memory");
-      expect(info.path).toBe("src/tests/testdata/book/shogigui01.sbk");
+      expect(info.path).toBe("src/tests/testdata/book/minishogi01.sbk");
       expect(info.entryCount).toBe(baseline.entries.size);
       expect(info.unsaved).toBeFalsy();
       expect(info.sbkAuthor).toBe(baseline.sbkAuthor);
       expect(info.sbkDescription).toBe(baseline.sbkDescription);
 
-      const initialSfen = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
+      const initialSfen = "rbsgk/4p/5/P4/KGSBR b - 1";
       await updateBookPositionComment(defaultBookSession, initialSfen, "modified");
       expect(getBookInfo(defaultBookSession).unsaved).toBeTruthy();
     });

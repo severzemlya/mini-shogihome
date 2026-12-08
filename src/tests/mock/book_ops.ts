@@ -15,15 +15,16 @@ import {
 import { BookPositionEntry } from "@/common/book.js";
 import { defaultBookImportSettings, SourceType } from "@/common/settings/book.js";
 
-export const initialSfen = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
-export const after76 = "lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1";
-export const after7634 = "lnsgkgsnl/1r5b1/pppppp1pp/6p2/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL b - 1";
+export const initialSfen = "rbsgk/4p/5/P4/KGSBR b - 1";
+export const after2e1d = "rbsgk/4p/5/P3B/KGS1R w - 1";
+export const after2e1d4a3b = "r1sgk/2b1p/5/P3B/KGS1R b - 1";
 
+// 2 番目と 4 番目の棋譜は 4 手目で同じ局面 (r1sgk/2b2/4p/P1S1B/KG2R b - 1) に合流する
 const records = [
-  "position startpos moves 7g7f 3c3d 2g2f 8c8d 2f2e 8d8e resign",
-  "position startpos moves 7g7f 3c3d 6g6f 8c8d 2h6h resign",
-  "position startpos moves 2g2f 8c8d 7g7f 3c3d 2f2e resign",
-  "position startpos moves 7g7f 8c8d 2g2f 8d8e 8h7g 3c3d 7i8h resign",
+  "position startpos moves 2e1d 4a3b 1d2c 3b4c 2c3d 4c3b resign",
+  "position startpos moves 2e1d 4a3b 3e3d 1b1c 1e2e resign",
+  "position startpos moves 5d5c 1b1c 2e1d 4a3b 1d2c resign",
+  "position startpos moves 2e1d 1b1c 3e3d 4a3b 4e4d 2a2b 5e4e resign",
 ];
 
 /**
@@ -43,14 +44,14 @@ export async function editBook(
     sourceRecordFile: sfenPath,
     maxPly: 6,
   });
-  await updateBookMove(session, initialSfen, { usi: "5g5f", count: 1, comment: "中飛車" });
-  await updateBookMove(session, after76, { usi: "8c8d", count: 10, score: 30, depth: 12 });
+  await updateBookMove(session, initialSfen, { usi: "3e3d", count: 1, comment: "銀上がり" });
+  await updateBookMove(session, after2e1d, { usi: "1b1c", count: 10, score: 30, depth: 12 });
   if (positionComment) {
-    await updateBookPositionComment(session, after76, "角道を開ける");
-    await updateBookPositionComment(session, after7634, "");
+    await updateBookPositionComment(session, after2e1d, "角を出る");
+    await updateBookPositionComment(session, after2e1d4a3b, "");
   }
-  await updateBookMoveOrder(session, initialSfen, "5g5f", 0);
-  await removeBookMove(session, after7634, "2g2f");
+  await updateBookMoveOrder(session, initialSfen, "3e3d", 0);
+  await removeBookMove(session, after2e1d4a3b, "1d2c");
 }
 
 /**

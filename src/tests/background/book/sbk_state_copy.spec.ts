@@ -62,13 +62,18 @@ function expectSameAsReencode(data: Uint8Array): void {
 }
 
 describe("background/book/sbk_state_copy", () => {
-  const files = fs
-    .readdirSync("src/tests/testdata/book")
-    .filter((name) => name.endsWith(".sbk"))
+  // ninebynine には ShogiGUI で作った 9x9 の SBK ファイルがある (State のコピーは盤の大きさによらない)
+  const files = ["src/tests/testdata/book", "src/tests/testdata/book/ninebynine"]
+    .flatMap((dir) =>
+      fs
+        .readdirSync(dir)
+        .filter((name) => name.endsWith(".sbk"))
+        .map((name) => `${dir}/${name}`),
+    )
     .sort();
   for (const name of files) {
     it(`same as re-encoding: ${name}`, () => {
-      const data = fs.readFileSync(`src/tests/testdata/book/${name}`);
+      const data = fs.readFileSync(name);
       let offset = 0;
       let states = 0;
       while (offset < data.length) {

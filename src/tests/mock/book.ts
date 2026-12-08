@@ -1,7 +1,8 @@
 import fs from "node:fs";
 
 export async function createTestAperyBookFile(path: string, size: number) {
-  const moves = [0x1c39, 0x15a1, 0x0e14, 0x122e, 0x2143];
+  // 5x5 の盤のマスだけを使う指し手 (5d5c, 2e1d, 4a3b, P*2b, 2b2a+)
+  const moves = [0x13a6, 0x0683, 0x0d93, 0x288a, 0x4509];
   const entriesPerKey = moves.length;
   if (size % (entriesPerKey * 16) !== 0) {
     throw new Error(`size must be a multiple of ${entriesPerKey} * 16`);
