@@ -4,7 +4,7 @@ import { Move, parseUSIMove } from "./move.js";
 import { Square } from "./square.js";
 import { BOARD_SIZE, PROMOTION_ZONE_RANKS } from "./config.js";
 import { Hand, ImmutableHand } from "./hand.js";
-import { Piece, PieceType } from "./piece.js";
+import { Piece, PieceType, isMinishogiHandPieceType } from "./piece.js";
 import {
   Direction,
   directionToDeltaMap,
@@ -283,6 +283,10 @@ export class Position {
     // 検査しないと盤の配列の外を参照したり、インデックスが別のマスに化けたりする。
     // KIF / KI2 / CSA / JKF / USEN の読み込みはここを通るので、全てで盤外の指し手がエラーになる。
     if (!to.valid || (from instanceof Square && !from.valid)) {
+      return null;
+    }
+    // mini-shogihome: 香・桂や成駒などの、5五将棋で打つことのできない駒の打ち込みは扱わない。
+    if (!(from instanceof Square) && !isMinishogiHandPieceType(from)) {
       return null;
     }
     let pieceType: PieceType;

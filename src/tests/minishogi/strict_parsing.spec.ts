@@ -9,6 +9,7 @@ import {
   InitialPositionSFEN,
   Move,
   parseCSAMove,
+  PieceType,
   Position,
   Record,
   Square,
@@ -112,6 +113,38 @@ describe("minishogi/strict parsing", () => {
       expect(importCSA("P-11OU\nP+55OU60FU\n+\n")).toBeInstanceOf(Error);
     });
 
+    it("5五将棋に無い駒 (香・桂とその成駒)", () => {
+      // 盤上の駒 (P1〜P5 の行)
+      const withLance = csa5x5Position.replace("P3 *  *  *  *  * ", "P3 *  * -KY *  * ");
+      expect(importCSA(withLance)).toBeInstanceOf(Error);
+      const withKnight = csa5x5Position.replace("P3 *  *  *  *  * ", "P3 *  * +KE *  * ");
+      expect(importCSA(withKnight)).toBeInstanceOf(Error);
+      // P+ / P- の盤上の駒
+      expect(importCSA("P-11OU\nP+55OU33NY\n+\n")).toBeInstanceOf(Error);
+      expect(importCSA("P-11OU\nP+55OU33NK\n+\n")).toBeInstanceOf(Error);
+      // P+ / P- の持ち駒
+      expect(importCSA("P-11OU\nP+55OU00KY\n+\n")).toBeInstanceOf(Error);
+      expect(importCSA("P-11OU00KE\nP+55OU\n+\n")).toBeInstanceOf(Error);
+      // 打つ手
+      expect(importCSA("PI\n+\n+0033KY\n")).toBeInstanceOf(Error);
+      expect(importCSA("PI\n+\n+0033KE\n")).toBeInstanceOf(Error);
+      expect(parseCSAMove(new Position(), "+0033KY")).toBeInstanceOf(Error);
+    });
+
+    it("持ち駒にできない駒", () => {
+      // 持ち駒にできるのは FU / GI / KI / KA / HI だけ
+      const record = importCSA("P-11OU\nP+55OU00FU00GI00KI00KA00HI\n+\n") as Record;
+      expect(record).toBeInstanceOf(Record);
+      expect(record.initialPosition.sfen).toBe("4k/5/5/5/K4 b RBGSP 1");
+      expect(importCSA("P-11OU\nP+55OU00TO\n+\n")).toBeInstanceOf(Error);
+      expect(importCSA("P-11OU\nP+55OU00RY\n+\n")).toBeInstanceOf(Error);
+      expect(importCSA("P-11OU\nP+55OU00OU\n+\n")).toBeInstanceOf(Error);
+      // 成駒を打つ手
+      const position = Position.newBySFEN("4k/5/5/5/K4 b P 1") as Position;
+      expect(parseCSAMove(position, "+0033FU")).toBeInstanceOf(Move);
+      expect(parseCSAMove(position, "+0033TO")).toBeInstanceOf(Error);
+    });
+
     it("盤外のマスを含む指し手", () => {
       const position = new Position();
       // 5x5 の盤内の手
@@ -172,6 +205,74 @@ describe("minishogi/strict parsing", () => {
       expect(importJKFString(JSON.stringify(jkf))).toBeInstanceOf(Error);
     });
 
+    it("JKF の 5x5 以外の盤", () => {
+      const record = new Record(Position.newBySFEN("4k/5/4P/5/K4 b G 1") as Position);
+      const jkf = JSON.parse(exportJKFString(record));
+      expect(jkf.initial.preset).toBe("OTHER");
+      const ok = importJKFString(JSON.stringify(jkf)) as Record;
+      expect(ok).toBeInstanceOf(Record);
+      expect(ok.initialPosition.sfen).toBe("4k/5/4P/5/K4 b G 1");
+
+      // 9x9 の盤 (5x5 の範囲の外にある駒を黙って捨てない)
+      const nine = JSON.parse(JSON.stringify(jkf));
+      nine.initial.data.board = Array.from({ length: 9 }, () =>
+        Array.from({ length: 9 }, () => ({})),
+      );
+      nine.initial.data.board[0][0] = { color: 1, kind: "OU" };
+      nine.initial.data.board[8][8] = { color: 0, kind: "OU" };
+      expect(importJKFString(JSON.stringify(nine))).toBeInstanceOf(Error);
+      // 列の数だけが違う
+      const sixFiles = JSON.parse(JSON.stringify(jkf));
+      sixFiles.initial.data.board.push([{}, {}, {}, {}, {}]);
+      expect(importJKFString(JSON.stringify(sixFiles))).toBeInstanceOf(Error);
+      // 段の数だけが違う (6 段目は空でもエラー)
+      const sixRanks = JSON.parse(JSON.stringify(jkf));
+      sixRanks.initial.data.board[2].push({});
+      expect(importJKFString(JSON.stringify(sixRanks))).toBeInstanceOf(Error);
+    });
+
+    it("JKF の 5五将棋に無い駒", () => {
+      const jkf = JSON.parse(
+        exportJKFString(new Record(Position.newBySFEN("4k/5/4P/5/K4 b G 1") as Position)),
+      );
+      // 盤上の香
+      const lance = JSON.parse(JSON.stringify(jkf));
+      lance.initial.data.board[2][2] = { color: 0, kind: "KY" };
+      expect(importJKFString(JSON.stringify(lance))).toBeInstanceOf(Error);
+      // 盤上の成桂
+      const promKnight = JSON.parse(JSON.stringify(jkf));
+      promKnight.initial.data.board[2][2] = { color: 1, kind: "NK" };
+      expect(importJKFString(JSON.stringify(promKnight))).toBeInstanceOf(Error);
+      // 持ち駒の香・桂
+      const handLance = JSON.parse(JSON.stringify(jkf));
+      handLance.initial.data.hands[0].KY = 1;
+      expect(importJKFString(JSON.stringify(handLance))).toBeInstanceOf(Error);
+      const handKnight = JSON.parse(JSON.stringify(jkf));
+      handKnight.initial.data.hands[1].KE = 1;
+      expect(importJKFString(JSON.stringify(handKnight))).toBeInstanceOf(Error);
+      // 香を打つ手
+      const drop = JSON.parse(JSON.stringify(jkf));
+      drop.moves.push({ move: { color: 0, to: { x: 3, y: 3 }, piece: "KY" } });
+      expect(importJKFString(JSON.stringify(drop))).toBeInstanceOf(Error);
+      drop.moves[1].move.piece = "KI";
+      expect(importJKFString(JSON.stringify(drop))).toBeInstanceOf(Record);
+    });
+
+    it("KIF / KI2 の香・桂を打つ手", () => {
+      expect(importKIF(kifHeader + "   1 ３三香打     ( 0:00/00:00:00)\n")).toBeInstanceOf(Error);
+      expect(importKIF(kifHeader + "   1 ３三桂打     ( 0:00/00:00:00)\n")).toBeInstanceOf(Error);
+      expect(importKI2("手合割：5五将棋\n▲３三香打\n")).toBeInstanceOf(Error);
+    });
+
+    it("Position.createMove は 5五将棋で打てない駒を扱わない", () => {
+      const position = Position.newBySFEN("4k/5/5/5/K4 b P 1") as Position;
+      expect(position.createMove(PieceType.PAWN, new Square(3, 3))).toBeInstanceOf(Move);
+      expect(position.createMove(PieceType.LANCE, new Square(3, 3))).toBeNull();
+      expect(position.createMove(PieceType.KNIGHT, new Square(3, 3))).toBeNull();
+      expect(position.createMove(PieceType.PROM_PAWN, new Square(3, 3))).toBeNull();
+      expect(position.createMove(PieceType.KING, new Square(3, 3))).toBeNull();
+    });
+
     it("Position.createMove は盤外のマスを扱わない", () => {
       const position = new Position();
       expect(position.createMove(new Square(5, 4), new Square(5, 3))).toBeInstanceOf(Move);
@@ -196,6 +297,51 @@ describe("minishogi/strict parsing", () => {
       const record = Record.newByUSI("position startpos moves 2e3d  4a3b ") as Record;
       expect(record).toBeInstanceOf(Record);
       expect(record.usi).toBe("position startpos moves 2e3d 4a3b");
+    });
+
+    it("タブや改行も区切りとして扱う", () => {
+      for (const data of [
+        "position startpos moves 5d5c 1b1c \n",
+        "position startpos moves 5d5c 1b1c\r\n",
+        "position startpos moves 5d5c\t1b1c",
+        "position startpos moves 5d5c\n1b1c\n",
+        "position sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 5d5c\t1b1c",
+      ]) {
+        const record = Record.newByUSI(data) as Record;
+        expect(record, JSON.stringify(data)).toBeInstanceOf(Record);
+        expect(record.usi).toBe("position startpos moves 5d5c 1b1c");
+      }
+    });
+
+    it("余分な文字の付いた手", () => {
+      // parseUSIMove は先頭の 4〜5 文字しか見ないが、残りを黙って捨てない
+      expect(Record.newByUSI("position startpos moves 5d5cx1b1c")).toBeInstanceOf(Error);
+      expect(Record.newByUSI("position startpos moves 5d5c=")).toBeInstanceOf(Error);
+      expect(Record.newByUSI("position startpos moves 5d5c++")).toBeInstanceOf(Error);
+      expect(Record.newByUSI("position startpos moves 2e3d P*3c+")).toBeInstanceOf(Error);
+    });
+
+    it("成れない手の成り", () => {
+      // 敵陣は 1 段目だけなので、1五→1二 (歩を取る) では成れない
+      expect(Record.newByUSI("position startpos moves 1e1b+ 2a1b")).toBeInstanceOf(Error);
+      const notPromoted = Record.newByUSI("position startpos moves 1e1b 2a1b") as Record;
+      expect(notPromoted).toBeInstanceOf(Record);
+      expect(notPromoted.position.sfen).toBe("rbs1k/4g/5/P4/KGSB1 b Pr 1");
+      // 成れない駒 (金・玉)
+      expect(Record.newByUSI("position sfen 4k/G4/5/5/K4 b - 1 moves 5b5a+")).toBeInstanceOf(Error);
+      expect(Record.newByUSI("position sfen 4k/K4/5/5/5 b - 1 moves 5b5a+")).toBeInstanceOf(Error);
+      // 敵陣に入る成り・敵陣から出る成り
+      const enter = Record.newByUSI("position sfen 4k/5/R4/5/K4 b - 1 moves 5c5a+") as Record;
+      expect(enter).toBeInstanceOf(Record);
+      expect(enter.position.sfen).toBe("+R3k/5/5/5/K4 w - 1");
+      const leaveBlack = Record.newByUSI("position sfen R3k/5/5/5/K4 b - 1 moves 5a5c+") as Record;
+      expect(leaveBlack).toBeInstanceOf(Record);
+      expect(leaveBlack.position.sfen).toBe("4k/5/+R4/5/K4 w - 1");
+      // 後手の敵陣は 5 段目
+      const white = Record.newByUSI("position sfen 4k/4r/5/5/K4 w - 1 moves 1b1e+") as Record;
+      expect(white).toBeInstanceOf(Record);
+      expect(white.position.sfen).toBe("4k/5/5/5/K3+r b - 1");
+      expect(Record.newByUSI("position sfen 4k/4r/5/5/K4 w - 1 moves 1b1d+")).toBeInstanceOf(Error);
     });
 
     it("終局の指定はそれ以降を読まない", () => {

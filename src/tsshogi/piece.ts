@@ -70,6 +70,30 @@ export const handPieceTypes: PieceType[] = [
   PieceType.ROOK,
 ] as const;
 
+/**
+ * mini-shogihome: 5五将棋に存在する駒の種類かどうかを返します。
+ * 香・桂とその成駒は 5五将棋には存在しないため false を返します。
+ */
+export function isMinishogiPieceType(pieceType: PieceType): boolean {
+  switch (pieceType) {
+    case PieceType.LANCE:
+    case PieceType.KNIGHT:
+    case PieceType.PROM_LANCE:
+    case PieceType.PROM_KNIGHT:
+      return false;
+    default:
+      return pieceTypes.includes(pieceType);
+  }
+}
+
+/**
+ * mini-shogihome: 5五将棋で持ち駒にできる (打つことができる) 駒の種類かどうかを返します。
+ * 歩・銀・金・角・飛だけが該当します。
+ */
+export function isMinishogiHandPieceType(pieceType: PieceType): boolean {
+  return isMinishogiPieceType(pieceType) && handPieceTypes.includes(pieceType);
+}
+
 const promotable: { [pieceType in PieceType]: boolean } = {
   pawn: true,
   lance: true,
