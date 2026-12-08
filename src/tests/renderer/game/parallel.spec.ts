@@ -70,18 +70,18 @@ describe("renderer/game/parallel", () => {
   it("ParallelGameManager/basic/2games/parallelism1", () => {
     const mockPlayer01 = createMockPlayer({
       // 1st game (black)
-      "position startpos": { usi: "7g7f" },
-      "position startpos moves 7g7f 3c3d": { usi: "2g2f" },
+      "position startpos": { usi: "4e4d" },
+      "position startpos moves 4e4d 2a2b": { usi: "3e3d" },
       // 2nd game (white)
-      "position startpos moves 7g7f": { usi: "3c3d" },
+      "position startpos moves 4e4d": { usi: "2a2b" },
     });
     const mockPlayer02 = createMockPlayer({
       // 1st game (white)
-      "position startpos moves 7g7f": { usi: "3c3d" },
-      "position startpos moves 7g7f 3c3d 2g2f": { usi: "resign" },
+      "position startpos moves 4e4d": { usi: "2a2b" },
+      "position startpos moves 4e4d 2a2b 3e3d": { usi: "resign" },
       // 2nd game (black)
-      "position startpos": { usi: "7g7f" },
-      "position startpos moves 7g7f 3c3d": { usi: "resign" },
+      "position startpos": { usi: "4e4d" },
+      "position startpos moves 4e4d 2a2b": { usi: "resign" },
     });
     const mockPlayerBuilder = createMockPlayerBuilder({
       [playerURI01]: mockPlayer01,
@@ -114,8 +114,8 @@ describe("renderer/game/parallel", () => {
         expect(mockHandlers.onProgress).toHaveBeenCalled();
         expect(mockHandlers.onError).not.toBeCalled();
         expect(mockHandlers.records).toHaveLength(2);
-        expect(mockHandlers.records[0]).toBe("position startpos moves 7g7f 3c3d 2g2f");
-        expect(mockHandlers.records[1]).toBe("position startpos moves 7g7f 3c3d");
+        expect(mockHandlers.records[0]).toBe("position startpos moves 4e4d 2a2b 3e3d");
+        expect(mockHandlers.records[1]).toBe("position startpos moves 4e4d 2a2b");
       },
     );
   });
@@ -124,54 +124,54 @@ describe("renderer/game/parallel", () => {
     // Worker 1
     const mockPlayer01_W1 = createMockPlayer({
       // 1st game (black)
-      "position startpos": { usi: "7g7f" },
-      "position startpos moves 7g7f 3c3d": { usi: "2g2f" },
+      "position startpos": { usi: "4e4d" },
+      "position startpos moves 4e4d 2a2b": { usi: "3e3d" },
       // 4th game (white)
-      "position startpos moves 7g7f": { usi: "3c3d" },
+      "position startpos moves 4e4d": { usi: "2a2b" },
     });
     const mockPlayer02_W1 = createMockPlayer({
       // 1st game (white)
-      "position startpos moves 7g7f": { usi: "3c3d" },
-      "position startpos moves 7g7f 3c3d 2g2f": { usi: "resign" },
+      "position startpos moves 4e4d": { usi: "2a2b" },
+      "position startpos moves 4e4d 2a2b 3e3d": { usi: "resign" },
       // 4th game (black)
-      "position startpos": { usi: "7g7f" },
-      "position startpos moves 7g7f 3c3d": { usi: "resign" },
+      "position startpos": { usi: "4e4d" },
+      "position startpos moves 4e4d 2a2b": { usi: "resign" },
     });
 
     // Worker 2
     const mockPlayer01_W2 = createMockPlayer({
       // 2nd game (white)
-      "position startpos moves 5g5f": { usi: "3c3d" },
-      "position startpos moves 5g5f 3c3d 2h5h": { usi: "resign" },
+      "position startpos moves 5d5c": { usi: "2a2b" },
+      "position startpos moves 5d5c 2a2b 2e1d": { usi: "resign" },
       // 5th game (black)
-      "position startpos": { usi: "2g2f" },
-      "position startpos moves 2g2f 3c3d": { usi: "2f2e" },
+      "position startpos": { usi: "3e3d" },
+      "position startpos moves 3e3d 2a2b": { usi: "3d2c" },
     });
     const mockPlayer02_W2 = createMockPlayer({
       // 2nd game (black)
-      "position startpos": { usi: "5g5f" },
-      "position startpos moves 5g5f 3c3d": { usi: "2h5h" },
+      "position startpos": { usi: "5d5c" },
+      "position startpos moves 5d5c 2a2b": { usi: "2e1d" },
       // 5th game (white)
-      "position startpos moves 2g2f": { usi: "3c3d" },
-      "position startpos moves 2g2f 3c3d 2f2e": { usi: "resign" },
+      "position startpos moves 3e3d": { usi: "2a2b" },
+      "position startpos moves 3e3d 2a2b 3d2c": { usi: "resign" },
     });
 
     // Worker 3
     const mockPlayer01_W3 = createMockPlayer({
       // 3rd game (black)
-      "position startpos": { usi: "1g1f" },
-      "position startpos moves 1g1f 3c3d": { usi: "1f1e" },
+      "position startpos": { usi: "1e1d" },
+      "position startpos moves 1e1d 2a2b": { usi: "1d1c" },
       // 6th game (white)
-      "position startpos moves 6i7h": { usi: "8c8d" },
-      "position startpos moves 6i7h 8c8d 3i4h": { usi: "resign" },
+      "position startpos moves 2e1d": { usi: "1b1c" },
+      "position startpos moves 2e1d 1b1c 4e4d": { usi: "resign" },
     });
     const mockPlayer02_W3 = createMockPlayer({
       // 3rd game (white)
-      "position startpos moves 1g1f": { usi: "3c3d" },
-      "position startpos moves 1g1f 3c3d 1f1e": { usi: "resign" },
+      "position startpos moves 1e1d": { usi: "2a2b" },
+      "position startpos moves 1e1d 2a2b 1d1c": { usi: "resign" },
       // 6th game (black)
-      "position startpos": { usi: "6i7h" },
-      "position startpos moves 6i7h 8c8d": { usi: "3i4h" },
+      "position startpos": { usi: "2e1d" },
+      "position startpos moves 2e1d 1b1c": { usi: "4e4d" },
     });
 
     // Create player builders that return different players for each build call
@@ -212,24 +212,24 @@ describe("renderer/game/parallel", () => {
         expect(mockHandlers.onProgress).toHaveBeenCalled();
         expect(mockHandlers.onError).not.toBeCalled();
         expect(mockHandlers.records).toHaveLength(6);
-        expect(mockHandlers.records).toContain("position startpos moves 7g7f 3c3d 2g2f");
-        expect(mockHandlers.records).toContain("position startpos moves 7g7f 3c3d");
-        expect(mockHandlers.records).toContain("position startpos moves 5g5f 3c3d 2h5h");
-        expect(mockHandlers.records).toContain("position startpos moves 2g2f 3c3d 2f2e");
-        expect(mockHandlers.records).toContain("position startpos moves 1g1f 3c3d 1f1e");
-        expect(mockHandlers.records).toContain("position startpos moves 6i7h 8c8d 3i4h");
+        expect(mockHandlers.records).toContain("position startpos moves 4e4d 2a2b 3e3d");
+        expect(mockHandlers.records).toContain("position startpos moves 4e4d 2a2b");
+        expect(mockHandlers.records).toContain("position startpos moves 5d5c 2a2b 2e1d");
+        expect(mockHandlers.records).toContain("position startpos moves 3e3d 2a2b 3d2c");
+        expect(mockHandlers.records).toContain("position startpos moves 1e1d 2a2b 1d1c");
+        expect(mockHandlers.records).toContain("position startpos moves 2e1d 1b1c 4e4d");
       },
     );
   });
 
   it("ParallelGameManager/stop", () => {
     const mockPlayer01 = createMockPlayer({
-      "position startpos": { usi: "7g7f" },
-      "position startpos moves 7g7f 3c3d": { usi: "2g2f" },
+      "position startpos": { usi: "4e4d" },
+      "position startpos moves 4e4d 2a2b": { usi: "3e3d" },
     });
     const mockPlayer02 = createMockPlayer({
-      "position startpos moves 7g7f": { usi: "3c3d" },
-      "position startpos moves 7g7f 3c3d 2g2f": { usi: "no-reply" },
+      "position startpos moves 4e4d": { usi: "2a2b" },
+      "position startpos moves 4e4d 2a2b 3e3d": { usi: "no-reply" },
     });
     const mockPlayerBuilder = createMockPlayerBuilder({
       [playerURI01]: mockPlayer01,
@@ -273,40 +273,40 @@ describe("renderer/game/parallel", () => {
 
   it("ParallelGameManager/startPositionList/parallelism1", () => {
     mockAPI.loadSFENFile.mockResolvedValueOnce([
-      "position startpos moves 2g2f 3c3d 7g7f 5c5d 3i4h 8b5b 5i6h 5a6b 6h7h 6b7b",
-      "position startpos moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 3i3h 7a7b 9g9f 9c9d 5i6h 5a5b",
+      "position startpos moves 4e4d 2a2b 3e3d 1b1c",
+      "position startpos moves 5d5c 1b1c 4e4d 2a2b",
     ]);
 
     const mockPlayer01 = createMockPlayer({
       // 1st game (black)
-      "position startpos moves 2g2f 3c3d 7g7f 5c5d 3i4h 8b5b 5i6h 5a6b 6h7h 6b7b": { usi: "2f2e" },
+      "position startpos moves 4e4d 2a2b 3e3d 1b1c": { usi: "2e1d" },
       // 2nd game (white)
-      "position startpos moves 2g2f 3c3d 7g7f 5c5d 3i4h 8b5b 5i6h 5a6b 6h7h 6b7b 4i5h": {
+      "position startpos moves 4e4d 2a2b 3e3d 1b1c 5d5c": {
         usi: "resign",
       },
       // 3rd game (black)
-      "position startpos moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 3i3h 7a7b 9g9f 9c9d 5i6h 5a5b": {
-        usi: "3g3f",
+      "position startpos moves 5d5c 1b1c 4e4d 2a2b": {
+        usi: "3e3d",
       },
       // 4th game (white)
-      "position startpos moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 3i3h 7a7b 9g9f 9c9d 5i6h 5a5b 2e2d": {
+      "position startpos moves 5d5c 1b1c 4e4d 2a2b 2e1d": {
         usi: "resign",
       },
     });
     const mockPlayer02 = createMockPlayer({
       // 1st game (white)
-      "position startpos moves 2g2f 3c3d 7g7f 5c5d 3i4h 8b5b 5i6h 5a6b 6h7h 6b7b 2f2e": {
+      "position startpos moves 4e4d 2a2b 3e3d 1b1c 2e1d": {
         usi: "resign",
       },
       // 2nd game (black)
-      "position startpos moves 2g2f 3c3d 7g7f 5c5d 3i4h 8b5b 5i6h 5a6b 6h7h 6b7b": { usi: "4i5h" },
+      "position startpos moves 4e4d 2a2b 3e3d 1b1c": { usi: "5d5c" },
       // 3rd game (white)
-      "position startpos moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 3i3h 7a7b 9g9f 9c9d 5i6h 5a5b 3g3f": {
+      "position startpos moves 5d5c 1b1c 4e4d 2a2b 3e3d": {
         usi: "resign",
       },
       // 4th game (black)
-      "position startpos moves 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 3i3h 7a7b 9g9f 9c9d 5i6h 5a5b": {
-        usi: "2e2d",
+      "position startpos moves 5d5c 1b1c 4e4d 2a2b": {
+        usi: "2e1d",
       },
     });
     const mockPlayerBuilder = createMockPlayerBuilder({

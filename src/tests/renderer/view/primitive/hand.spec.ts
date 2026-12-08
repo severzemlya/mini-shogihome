@@ -27,8 +27,9 @@ const buildConfig = (handPieceOrder: HandPieceOrder, flip?: boolean) => {
   });
 };
 
-// 全ての持ち駒を先手が持つ局面
-const position = Position.newBySFEN("4k4/9/9/9/9/9/9/9/4K4 b RB2G2S2N2L18P 1") as Position;
+// 全ての種類の持ち駒を先手が持つ局面
+// 5五将棋には桂・香が無いが、駒台のレイアウトは本将棋と共通なので配置の検証のために含める。
+const position = Position.newBySFEN("4k/5/5/5/K4 b RB2G2S2N2L2P 1") as Position;
 const hand = position.hand(Color.BLACK);
 
 const centerX = (builder: HandLayoutBuilder, type: PieceType) => {

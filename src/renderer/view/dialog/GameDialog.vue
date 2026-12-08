@@ -173,7 +173,7 @@
               v-model="gameSettings.startPositionSFEN"
               class="sfen"
               type="text"
-              placeholder="sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1"
+              placeholder="sfen rbsgk/4p/5/P4/KGSBR b - 1"
             />
           </div>
           <div v-show="gameSettings.startPosition === 'list'" class="form-item">
@@ -208,8 +208,6 @@
             <div class="form-item-label">{{ t.jishogi }}</div>
             <select v-model="gameSettings.jishogiRule">
               <option :value="JishogiRule.NONE">{{ t.none }}</option>
-              <option :value="JishogiRule.GENERAL24">{{ t.rule24 }}</option>
-              <option :value="JishogiRule.GENERAL27">{{ t.rule27 }}</option>
               <option :value="JishogiRule.TRY">{{ t.tryRule }}</option>
             </select>
           </div>

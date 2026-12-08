@@ -25,6 +25,7 @@ import { Clock } from "./clock.js";
 import { CommentBehavior } from "@/common/settings/comment.js";
 import { SearchInfoSenderType } from "@/common/record/types.js";
 import { RecordManager } from "@/renderer/record/manager.js";
+import { isValidMinishogiPieceSet } from "@/renderer/record/pieceSet.js";
 import { t } from "@/common/i18n/index.js";
 import { GameResult } from "@/common/game/result.js";
 import { USIPlayer } from "@/renderer/players/usi.js";
@@ -330,6 +331,16 @@ export class CSAGameManager {
     });
     if (error) {
       this.onError(`CSAGameManager#onGameSummary: ${error}`);
+      this.close(ReloginBehavior.DO_NOT_RELOGIN);
+      return;
+    }
+    // mini-shogihome: 5五将棋の局面でなければ対局に同意しない。
+    // (9x9 の Game_Summary などを読み込むと、空の盤や駒の欠けた盤になる場合がある)
+    const initialPosition = this.recordManager.record.initialPosition;
+    if (!isValidMinishogiPieceSet(initialPosition)) {
+      this.onError(
+        `CSAGameManager#onGameSummary: 5五将棋の局面ではありません: ${initialPosition.sfen}`,
+      );
       this.close(ReloginBehavior.DO_NOT_RELOGIN);
       return;
     }

@@ -38,11 +38,11 @@ describe("store/research", () => {
     await vi.runOnlyPendingTimersAsync();
     expect(mockAPI.usiStop).toBeCalledTimes(0);
 
-    record.append(record.position.createMoveByUSI("7g7f") as Move);
+    record.append(record.position.createMoveByUSI("4e4d") as Move);
     manager.updatePosition(record);
     await vi.runOnlyPendingTimersAsync(); // 遅延実行
     expect(mockAPI.usiGoInfinite).toBeCalledTimes(2);
-    expect(mockAPI.usiGoInfinite).toBeCalledWith(100, "position startpos moves 7g7f");
+    expect(mockAPI.usiGoInfinite).toBeCalledWith(100, "position startpos moves 4e4d");
   });
 
   it("max5Seconds", async () => {
@@ -74,7 +74,7 @@ describe("store/research", () => {
     manager.updatePosition(record);
     await vi.runOnlyPendingTimersAsync(); // 遅延実行
     expect(mockAPI.usiGoInfinite).toBeCalledTimes(3);
-    record.append(record.position.createMoveByUSI("7g7f") as Move);
+    record.append(record.position.createMoveByUSI("4e4d") as Move);
     manager.updatePosition(record);
     await vi.runOnlyPendingTimersAsync(); // 遅延実行
     expect(mockAPI.usiGoInfinite).toBeCalledTimes(6);
@@ -102,7 +102,7 @@ describe("store/research", () => {
     expect(manager.isPaused(102)).toBeTruthy();
     expect(manager.isPaused(103)).toBeFalsy();
     // update position
-    record.append(record.position.createMoveByUSI("7g7f") as Move);
+    record.append(record.position.createMoveByUSI("4e4d") as Move);
     manager.updatePosition(record);
     await vi.runOnlyPendingTimersAsync();
     expect(mockAPI.usiGoInfinite).toBeCalledTimes(5);

@@ -53,7 +53,7 @@
                 class="number"
                 type="number"
                 min="0"
-                max="18"
+                :max="maxCount"
                 :value="currentCounts[pieceType]"
                 @change="onChangeCount(pieceType, $event)"
               />
@@ -143,7 +143,15 @@ import { BoardLayoutType } from "@/common/settings/layout";
 import { getPieceImageURLTemplate } from "@/common/settings/app";
 import { fileURLToCustomSchemeURL } from "@/common/url";
 import { inputEventToNumber } from "@/renderer/helpers/form";
-import { applyPieceSet, PieceAdditionDestination, PieceSet } from "@/renderer/record/pieceSet";
+import {
+  applyPieceSet,
+  editablePieceTypes,
+  maxPieceCountPerType,
+  PieceAdditionDestination,
+  PieceSet,
+  standardPieceSet,
+  toMinishogiPieceSet,
+} from "@/renderer/record/pieceSet";
 import BoardView from "@/renderer/view/primitive/BoardView.vue";
 import DialogFrame from "./DialogFrame.vue";
 import HorizontalSelector from "@/renderer/view/primitive/HorizontalSelector.vue";
@@ -197,28 +205,9 @@ const boardMaxSize = computed(() => {
   );
 });
 
-const pieceTypes = [
-  PieceType.KING,
-  PieceType.ROOK,
-  PieceType.BISHOP,
-  PieceType.GOLD,
-  PieceType.SILVER,
-  PieceType.KNIGHT,
-  PieceType.LANCE,
-  PieceType.PAWN,
-];
-
-// 平手の駒数
-const standardCounts = {
-  [PieceType.KING]: 2,
-  [PieceType.ROOK]: 2,
-  [PieceType.BISHOP]: 2,
-  [PieceType.GOLD]: 4,
-  [PieceType.SILVER]: 4,
-  [PieceType.KNIGHT]: 4,
-  [PieceType.LANCE]: 4,
-  [PieceType.PAWN]: 18,
-} as PieceSet;
+// mini-shogihome: 5五将棋に存在しない桂・香は表示しない。
+const pieceTypes = editablePieceTypes;
+const maxCount = maxPieceCountPerType;
 
 const currentCounts = computed(() => {
   const raw = countExistingPieces(position.value);
@@ -232,7 +221,7 @@ const currentCounts = computed(() => {
 
 const applyCounts = (pieceSet: PieceSet) => {
   const cloned = position.value.clone();
-  applyPieceSet(cloned, pieceSet, destination.value);
+  applyPieceSet(cloned, toMinishogiPieceSet(pieceSet), destination.value);
   commitPosition(cloned);
 };
 
@@ -241,9 +230,11 @@ const onChangeCount = (pieceType: PieceType, event: Event) => {
     ...currentCounts.value,
     [pieceType]: inputEventToNumber(event),
   } as PieceSet);
+  // 範囲外の値が入力された場合、駒数が変わらないと表示が更新されないので実際の枚数に戻す。
+  (event.target as HTMLInputElement).value = String(currentCounts.value[pieceType]);
 };
 
-const setStandardCounts = () => applyCounts(standardCounts);
+const setStandardCounts = () => applyCounts(standardPieceSet);
 
 const setAllZero = () => {
   applyCounts(Object.fromEntries(pieceTypes.map((pieceType) => [pieceType, 0])) as PieceSet);

@@ -438,8 +438,6 @@ export const zh_tw: Texts = {
   parallelism: "並行數",
   parallelGame: "並行對局",
   jishogi: "持將棋",
-  rule24: "24點法",
-  rule27: "27點法",
   tryRule: "Try Rule",
   autoRelogin: "自動重新登入",
   restartItEveryGame: "每局重新啟動",

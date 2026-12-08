@@ -429,8 +429,6 @@ export const ja: Texts = {
   parallelism: "並列数",
   parallelGame: "並列対局",
   jishogi: "持将棋",
-  rule24: "24点法",
-  rule27: "27点法",
   tryRule: "トライルール",
   autoRelogin: "自動で再ログインする",
   restartItEveryGame: "1局ごとに再起動する",

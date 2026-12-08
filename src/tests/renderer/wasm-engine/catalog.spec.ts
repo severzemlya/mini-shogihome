@@ -22,6 +22,9 @@ import {
   resolveEngineFileURL,
 } from "@/renderer/wasm-engine/catalog.js";
 import { builtinEngineRoots, listBuiltinEngines } from "@plugins/builtin_engines.js";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import {
   CROSS_ORIGIN_ISOLATION_REQUIRED,
   EngineManifest,
@@ -111,8 +114,48 @@ describe("wasm-engine/catalog", () => {
   // エンジンを追加するのにソースを編集しなくてよいことを、この経路で担保している。
   it("BUILTIN_ENGINE_DIRS", () => {
     const expected = listBuiltinEngines(builtinEngineRoots()).map((engine) => engine.name);
-    expect(expected).toContain("sunfish4-lite");
+    // mini-shogihome: 本家の Sunfish4-Lite は 9×9 専用のため同梱していない (public/engines は空)。
+    expect(expected).toEqual([]);
     expect(BUILTIN_ENGINE_DIRS).toEqual(expected);
+  });
+
+  // 同梱エンジンが無くても、置き場所からエンジンを見つける処理自体は検証する。
+  it("listBuiltinEngines", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "builtin-engines-"));
+    try {
+      const writeEngine = (root: string, name: string) => {
+        fs.mkdirSync(path.join(root, name), { recursive: true });
+        fs.writeFileSync(path.join(root, name, "engine.json"), JSON.stringify(manifest));
+      };
+      const root1 = path.join(tmp, "root1");
+      const root2 = path.join(tmp, "root2");
+      writeEngine(root1, "minishogi-engine-b");
+      writeEngine(root2, "minishogi-engine-a");
+      // engine.json の無いディレクトリとファイルは対象外
+      fs.mkdirSync(path.join(root1, "not-an-engine"));
+      fs.writeFileSync(path.join(root1, "engine.json"), "{}");
+
+      // 存在しない置き場所は無視し、名前順に並べる
+      expect(listBuiltinEngines([root1, path.join(tmp, "missing"), root2])).toEqual([
+        { name: "minishogi-engine-a", dir: path.join(root2, "minishogi-engine-a") },
+        { name: "minishogi-engine-b", dir: path.join(root1, "minishogi-engine-b") },
+      ]);
+
+      // 置き場所の間で名前が重複したらエラー
+      writeEngine(root2, "minishogi-engine-b");
+      expect(() => listBuiltinEngines([root1, root2])).toThrow(
+        'duplicated engine directory name: "minishogi-engine-b"',
+      );
+
+      // 実行時に解決できない名前はエラー
+      const root3 = path.join(tmp, "root3");
+      writeEngine(root3, "invalid name");
+      expect(() => listBuiltinEngines([root3])).toThrow(
+        'invalid engine directory name: "invalid name"',
+      );
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 
   it("stableURIs", () => {

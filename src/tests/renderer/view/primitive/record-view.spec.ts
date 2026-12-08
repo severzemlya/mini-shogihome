@@ -13,8 +13,8 @@ function append(record: Record, usi: string, elapsedMs: number): void {
 
 function buildRecord(): Record {
   const record = new Record();
-  append(record, "7g7f", 12000);
-  append(record, "3c3d", 5000);
+  append(record, "4e4d", 12000);
+  append(record, "2a2b", 5000);
   return record;
 }
 

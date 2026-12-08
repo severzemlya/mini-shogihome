@@ -419,8 +419,6 @@ export type Texts = {
   parallelism: string;
   parallelGame: string;
   jishogi: string;
-  rule24: string;
-  rule27: string;
   tryRule: string;
   autoRelogin: string;
   restartItEveryGame: string;

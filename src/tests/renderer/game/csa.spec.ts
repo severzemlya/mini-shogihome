@@ -24,6 +24,7 @@ import {
   csaGameSettings,
   csaGameSummary,
   csaGameSummaryInvalidPosition,
+  csaGameSummaryStandardShogiPosition,
   csaGameSummaryWithMsecTimeUnit,
   csaGameSummaryWithUnequalTimeConfig,
   playerURI,
@@ -83,14 +84,14 @@ describe("game/csa", () => {
     mockAPI.csaLogout.mockResolvedValueOnce();
     const mockPlayer = createMockPlayer({
       "position startpos": {
-        usi: "7g7f",
-        info: { score: 82, pv: ["3c3d", "2g2f", "8c8d"] },
+        usi: "5d5c",
+        info: { score: 82, pv: ["1b1c", "4e4d", "2a2b"] },
       },
-      "position startpos moves 7g7f 3c3d": {
-        usi: "2g2f",
-        info: { score: 78, pv: ["8c8d", "2f2e", "8d8e"] },
+      "position startpos moves 5d5c 1b1c": {
+        usi: "4e4d",
+        info: { score: 78, pv: ["2a2b", "3e3d", "4a3b"] },
       },
-      "position startpos moves 7g7f 3c3d 2g2f 8c8d": {
+      "position startpos moves 5d5c 1b1c 4e4d 2a2b": {
         usi: "resign",
       },
     });
@@ -116,7 +117,7 @@ describe("game/csa", () => {
     onCSAStart(sessionID, { black: { time: 600 }, white: { time: 600 } });
     expect(mockAPI.csaMove).toBeCalledTimes(1);
     expect(mockAPI.csaMove.mock.calls[0][0]).toBe(sessionID);
-    expect(mockAPI.csaMove.mock.calls[0][1]).toBe("+7776FU");
+    expect(mockAPI.csaMove.mock.calls[0][1]).toBe("+5453FU");
     expect(mockPlayer.startSearch).toBeCalledTimes(1);
     expect(mockPlayer.startSearch.mock.calls[0][0].sfen).toBe(InitialPositionSFEN.STANDARD);
     expect(mockPlayer.startSearch.mock.calls[0][1]).toBe("position startpos");
@@ -125,39 +126,35 @@ describe("game/csa", () => {
       white: { timeMs: 600e3, byoyomi: 30, increment: 0 },
     });
     expect(mockPlayer.startPonder).toBeCalledTimes(0);
-    onCSAMove(sessionID, "+7776FU", {
+    onCSAMove(sessionID, "+5453FU", {
       black: { time: 590 },
       white: { time: 600 },
     });
     expect(mockAPI.csaMove).toBeCalledTimes(1);
     expect(mockPlayer.startSearch).toBeCalledTimes(1);
     expect(mockPlayer.startPonder).toBeCalledTimes(1);
-    expect(mockPlayer.startPonder.mock.calls[0][0].sfen).toBe(
-      "lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1",
-    );
-    expect(mockPlayer.startPonder.mock.calls[0][1]).toBe("position startpos moves 7g7f");
+    expect(mockPlayer.startPonder.mock.calls[0][0].sfen).toBe("rbsgk/4p/P4/5/KGSBR w - 1");
+    expect(mockPlayer.startPonder.mock.calls[0][1]).toBe("position startpos moves 5d5c");
     expect(mockPlayer.startPonder.mock.calls[0][2]).toEqual({
       black: { timeMs: 590e3, byoyomi: 30, increment: 0 },
       white: { timeMs: 600e3, byoyomi: 30, increment: 0 },
     });
-    onCSAMove(sessionID, "-3334FU", {
+    onCSAMove(sessionID, "-1213FU", {
       black: { time: 590 },
       white: { time: 580 },
     });
     expect(mockAPI.csaMove).toBeCalledTimes(2);
     expect(mockAPI.csaMove.mock.calls[1][0]).toBe(sessionID);
-    expect(mockAPI.csaMove.mock.calls[1][1]).toBe("+2726FU");
+    expect(mockAPI.csaMove.mock.calls[1][1]).toBe("+4544KI");
     expect(mockPlayer.startSearch).toBeCalledTimes(2);
-    expect(mockPlayer.startSearch.mock.calls[1][0].sfen).toBe(
-      "lnsgkgsnl/1r5b1/pppppp1pp/6p2/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL b - 1",
-    );
-    expect(mockPlayer.startSearch.mock.calls[1][1]).toBe("position startpos moves 7g7f 3c3d");
+    expect(mockPlayer.startSearch.mock.calls[1][0].sfen).toBe("rbsgk/5/P3p/5/KGSBR b - 1");
+    expect(mockPlayer.startSearch.mock.calls[1][1]).toBe("position startpos moves 5d5c 1b1c");
     expect(mockPlayer.startSearch.mock.calls[1][2]).toEqual({
       black: { timeMs: 590e3, byoyomi: 30, increment: 0 },
       white: { timeMs: 580e3, byoyomi: 30, increment: 0 },
     });
     expect(mockPlayer.startPonder).toBeCalledTimes(1);
-    onCSAMove(sessionID, "+2726FU", {
+    onCSAMove(sessionID, "+4544KI", {
       black: { time: 570 },
       white: { time: 580 },
     });
@@ -165,15 +162,13 @@ describe("game/csa", () => {
     expect(mockAPI.csaResign).toBeCalledTimes(0);
     expect(mockPlayer.startSearch).toBeCalledTimes(2);
     expect(mockPlayer.startPonder).toBeCalledTimes(2);
-    expect(mockPlayer.startPonder.mock.calls[1][0].sfen).toBe(
-      "lnsgkgsnl/1r5b1/pppppp1pp/6p2/9/2P4P1/PP1PPPP1P/1B5R1/LNSGKGSNL w - 1",
-    );
-    expect(mockPlayer.startPonder.mock.calls[1][1]).toBe("position startpos moves 7g7f 3c3d 2g2f");
+    expect(mockPlayer.startPonder.mock.calls[1][0].sfen).toBe("rbsgk/5/P3p/1G3/K1SBR w - 1");
+    expect(mockPlayer.startPonder.mock.calls[1][1]).toBe("position startpos moves 5d5c 1b1c 4e4d");
     expect(mockPlayer.startPonder.mock.calls[1][2]).toEqual({
       black: { timeMs: 570e3, byoyomi: 30, increment: 0 },
       white: { timeMs: 580e3, byoyomi: 30, increment: 0 },
     });
-    onCSAMove(sessionID, "-8384FU", {
+    onCSAMove(sessionID, "-2122KI", {
       black: { time: 570 },
       white: { time: 560 },
     });
@@ -181,11 +176,9 @@ describe("game/csa", () => {
     expect(mockAPI.csaMove).toBeCalledTimes(2);
     expect(mockAPI.csaResign).toBeCalledTimes(1);
     expect(mockPlayer.startSearch).toBeCalledTimes(3);
-    expect(mockPlayer.startSearch.mock.calls[2][0].sfen).toBe(
-      "lnsgkgsnl/1r5b1/p1pppp1pp/1p4p2/9/2P4P1/PP1PPPP1P/1B5R1/LNSGKGSNL b - 1",
-    );
+    expect(mockPlayer.startSearch.mock.calls[2][0].sfen).toBe("rbs1k/3g1/P3p/1G3/K1SBR b - 1");
     expect(mockPlayer.startSearch.mock.calls[2][1]).toBe(
-      "position startpos moves 7g7f 3c3d 2g2f 8c8d",
+      "position startpos moves 5d5c 1b1c 4e4d 2a2b",
     );
     expect(mockPlayer.startSearch.mock.calls[2][2]).toEqual({
       black: { timeMs: 570e3, byoyomi: 30, increment: 0 },
@@ -206,11 +199,11 @@ describe("game/csa", () => {
     expect(mockHandlers.onError).toBeCalledTimes(0);
     expect(recordManager.record.moves).toHaveLength(6);
     expect(recordManager.record.moves[1].comment).toBe(
-      "互角\n*評価値=82\n*読み筋=△３四歩▲２六歩△８四歩\n*エンジン=me\n",
+      "互角\n*評価値=82\n*読み筋=△１三歩▲４四金△２二金\n*エンジン=me\n",
     );
     expect(recordManager.record.moves[2].comment).toBe("");
     expect(recordManager.record.moves[3].comment).toBe(
-      "互角\n*評価値=78\n*読み筋=△８四歩▲２五歩△８五歩\n*エンジン=me\n",
+      "互角\n*評価値=78\n*読み筋=△２二金▲３四銀△３二角\n*エンジン=me\n",
     );
     expect(recordManager.record.moves[4].comment).toBe("");
     expect(recordManager.record.moves[5].move).toStrictEqual(specialMove(SpecialMoveType.RESIGN));
@@ -224,14 +217,14 @@ describe("game/csa", () => {
     mockAPI.csaLogout.mockResolvedValueOnce();
     const mockPlayer = createMockPlayer({
       "position startpos": {
-        usi: "7g7f",
-        info: { score: 82, pv: ["3c3d", "2g2f", "8c8d"] },
+        usi: "5d5c",
+        info: { score: 82, pv: ["1b1c", "4e4d", "2a2b"] },
       },
-      "position startpos moves 7g7f 3c3d": {
-        usi: "2g2f",
-        info: { score: 78, pv: ["8c8d", "2f2e", "8d8e"] },
+      "position startpos moves 5d5c 1b1c": {
+        usi: "4e4d",
+        info: { score: 78, pv: ["2a2b", "3e3d", "4a3b"] },
       },
-      "position startpos moves 7g7f 3c3d 2g2f 8c8d": {
+      "position startpos moves 5d5c 1b1c 4e4d 2a2b": {
         usi: "resign",
       },
     });
@@ -267,26 +260,26 @@ describe("game/csa", () => {
     onCSAStart(sessionID, { black: { time: 600 }, white: { time: 600 } });
     expect(mockAPI.csaMove).toBeCalledTimes(1);
     expect(mockAPI.csaMove.mock.calls[0][0]).toBe(sessionID);
-    expect(mockAPI.csaMove.mock.calls[0][1]).toBe("+7776FU");
+    expect(mockAPI.csaMove.mock.calls[0][1]).toBe("+5453FU");
     expect(mockPlayer.startSearch).toBeCalledTimes(1);
     expect(mockPlayer.startPonder).toBeCalledTimes(1); // start ponder immediately
-    onCSAMove(sessionID, "+7776FU", {
+    onCSAMove(sessionID, "+5453FU", {
       black: { time: 590 },
       white: { time: 600 },
     });
     expect(mockAPI.csaMove).toBeCalledTimes(1);
     expect(mockPlayer.startSearch).toBeCalledTimes(1);
     expect(mockPlayer.startPonder).toBeCalledTimes(2);
-    onCSAMove(sessionID, "-3334FU", {
+    onCSAMove(sessionID, "-1213FU", {
       black: { time: 590 },
       white: { time: 580 },
     });
     expect(mockAPI.csaMove).toBeCalledTimes(2);
     expect(mockAPI.csaMove.mock.calls[1][0]).toBe(sessionID);
-    expect(mockAPI.csaMove.mock.calls[1][1]).toBe("+2726FU");
+    expect(mockAPI.csaMove.mock.calls[1][1]).toBe("+4544KI");
     expect(mockPlayer.startSearch).toBeCalledTimes(2);
     expect(mockPlayer.startPonder).toBeCalledTimes(3); // start ponder immediately
-    onCSAMove(sessionID, "+2726FU", {
+    onCSAMove(sessionID, "+4544KI", {
       black: { time: 570 },
       white: { time: 580 },
     });
@@ -294,7 +287,7 @@ describe("game/csa", () => {
     expect(mockAPI.csaResign).toBeCalledTimes(0);
     expect(mockPlayer.startSearch).toBeCalledTimes(2);
     expect(mockPlayer.startPonder).toBeCalledTimes(4);
-    onCSAMove(sessionID, "-8384FU", {
+    onCSAMove(sessionID, "-2122KI", {
       black: { time: 570 },
       white: { time: 560 },
     });
@@ -317,11 +310,11 @@ describe("game/csa", () => {
     expect(mockHandlers.onError).toBeCalledTimes(0);
     expect(recordManager.record.moves).toHaveLength(6);
     expect(recordManager.record.moves[1].comment).toBe(
-      "互角\n*評価値=82\n*読み筋=△３四歩▲２六歩△８四歩\n*エンジン=me\n",
+      "互角\n*評価値=82\n*読み筋=△１三歩▲４四金△２二金\n*エンジン=me\n",
     );
     expect(recordManager.record.moves[2].comment).toBe("");
     expect(recordManager.record.moves[3].comment).toBe(
-      "互角\n*評価値=78\n*読み筋=△８四歩▲２五歩△８五歩\n*エンジン=me\n",
+      "互角\n*評価値=78\n*読み筋=△２二金▲３四銀△３二角\n*エンジン=me\n",
     );
     expect(recordManager.record.moves[4].comment).toBe("");
     expect(recordManager.record.moves[5].move).toStrictEqual(specialMove(SpecialMoveType.RESIGN));
@@ -335,14 +328,14 @@ describe("game/csa", () => {
     mockAPI.csaLogout.mockResolvedValue();
     const mockPlayer = createMockPlayer({
       "position startpos": {
-        usi: "7g7f",
-        info: { score: 82, pv: ["3c3d", "2g2f", "8c8d"] },
+        usi: "5d5c",
+        info: { score: 82, pv: ["1b1c", "4e4d", "2a2b"] },
       },
-      "position startpos moves 7g7f 3c3d": {
-        usi: "2g2f",
-        info: { score: 78, pv: ["8c8d", "2f2e", "8d8e"] },
+      "position startpos moves 5d5c 1b1c": {
+        usi: "4e4d",
+        info: { score: 78, pv: ["2a2b", "3e3d", "4a3b"] },
       },
-      "position startpos moves 7g7f 3c3d 2g2f 8c8d": {
+      "position startpos moves 5d5c 1b1c 4e4d 2a2b": {
         usi: "resign",
       },
     });
@@ -363,19 +356,19 @@ describe("game/csa", () => {
     expect(mockHandlers.onGameNext).toBeCalledTimes(1);
     onCSAGameSummary(sessionID, csaGameSummary);
     onCSAStart(sessionID, { black: { time: 600 }, white: { time: 600 } });
-    onCSAMove(sessionID, "+7776FU", {
+    onCSAMove(sessionID, "+5453FU", {
       black: { time: 590 },
       white: { time: 600 },
     });
-    onCSAMove(sessionID, "-3334FU", {
+    onCSAMove(sessionID, "-1213FU", {
       black: { time: 590 },
       white: { time: 580 },
     });
-    onCSAMove(sessionID, "+2726FU", {
+    onCSAMove(sessionID, "+4544KI", {
       black: { time: 570 },
       white: { time: 580 },
     });
-    onCSAMove(sessionID, "-8384FU", {
+    onCSAMove(sessionID, "-2122KI", {
       black: { time: 570 },
       white: { time: 560 },
     });
@@ -392,19 +385,19 @@ describe("game/csa", () => {
     expect(mockAPI.csaAgree).toBeCalledTimes(2);
     onCSAStart(sessionID, { black: { time: 600 }, white: { time: 600 } });
     expect(recordManager.record.moves).toHaveLength(1);
-    onCSAMove(sessionID, "+7776FU", {
+    onCSAMove(sessionID, "+5453FU", {
       black: { time: 590 },
       white: { time: 600 },
     });
-    onCSAMove(sessionID, "-3334FU", {
+    onCSAMove(sessionID, "-1213FU", {
       black: { time: 590 },
       white: { time: 580 },
     });
-    onCSAMove(sessionID, "+2726FU", {
+    onCSAMove(sessionID, "+4544KI", {
       black: { time: 570 },
       white: { time: 580 },
     });
-    onCSAMove(sessionID, "-8384FU", {
+    onCSAMove(sessionID, "-2122KI", {
       black: { time: 570 },
       white: { time: 560 },
     });
@@ -429,14 +422,14 @@ describe("game/csa", () => {
     mockAPI.csaLogout.mockResolvedValue();
     const mockPlayer = createMockPlayer({
       "position startpos": {
-        usi: "7g7f",
-        info: { score: 82, pv: ["3c3d", "2g2f", "8c8d"] },
+        usi: "5d5c",
+        info: { score: 82, pv: ["1b1c", "4e4d", "2a2b"] },
       },
-      "position startpos moves 7g7f 3c3d": {
-        usi: "2g2f",
-        info: { score: 78, pv: ["8c8d", "2f2e", "8d8e"] },
+      "position startpos moves 5d5c 1b1c": {
+        usi: "4e4d",
+        info: { score: 78, pv: ["2a2b", "3e3d", "4a3b"] },
       },
-      "position startpos moves 7g7f 3c3d 2g2f 8c8d": {
+      "position startpos moves 5d5c 1b1c 4e4d 2a2b": {
         usi: "resign",
       },
     });
@@ -460,19 +453,19 @@ describe("game/csa", () => {
     expect(mockHandlers.onGameNext).toBeCalledTimes(1);
     onCSAGameSummary(sessionID, csaGameSummary);
     onCSAStart(sessionID, { black: { time: 600 }, white: { time: 600 } });
-    onCSAMove(sessionID, "+7776FU", {
+    onCSAMove(sessionID, "+5453FU", {
       black: { time: 590 },
       white: { time: 600 },
     });
-    onCSAMove(sessionID, "-3334FU", {
+    onCSAMove(sessionID, "-1213FU", {
       black: { time: 590 },
       white: { time: 580 },
     });
-    onCSAMove(sessionID, "+2726FU", {
+    onCSAMove(sessionID, "+4544KI", {
       black: { time: 570 },
       white: { time: 580 },
     });
-    onCSAMove(sessionID, "-8384FU", {
+    onCSAMove(sessionID, "-2122KI", {
       black: { time: 570 },
       white: { time: 560 },
     });
@@ -491,19 +484,19 @@ describe("game/csa", () => {
     expect(mockAPI.csaAgree).toBeCalledTimes(2);
     onCSAStart(sessionID, { black: { time: 600 }, white: { time: 600 } });
     expect(recordManager.record.moves).toHaveLength(1);
-    onCSAMove(sessionID, "+7776FU", {
+    onCSAMove(sessionID, "+5453FU", {
       black: { time: 590 },
       white: { time: 600 },
     });
-    onCSAMove(sessionID, "-3334FU", {
+    onCSAMove(sessionID, "-1213FU", {
       black: { time: 590 },
       white: { time: 580 },
     });
-    onCSAMove(sessionID, "+2726FU", {
+    onCSAMove(sessionID, "+4544KI", {
       black: { time: 570 },
       white: { time: 580 },
     });
-    onCSAMove(sessionID, "-8384FU", {
+    onCSAMove(sessionID, "-2122KI", {
       black: { time: 570 },
       white: { time: 560 },
     });
@@ -528,14 +521,14 @@ describe("game/csa", () => {
     mockAPI.csaLogout.mockResolvedValueOnce();
     const mockPlayer = createMockPlayer({
       "position startpos": {
-        usi: "7g7f",
-        info: { score: 82, pv: ["3c3d", "2g2f", "8c8d"] },
+        usi: "5d5c",
+        info: { score: 82, pv: ["1b1c", "4e4d", "2a2b"] },
       },
-      "position startpos moves 7g7f 3c3d": {
-        usi: "2g2f",
-        info: { score: 78, pv: ["8c8d", "2f2e", "8d8e"] },
+      "position startpos moves 5d5c 1b1c": {
+        usi: "4e4d",
+        info: { score: 78, pv: ["2a2b", "3e3d", "4a3b"] },
       },
-      "position startpos moves 7g7f 3c3d 2g2f 8c8d": {
+      "position startpos moves 5d5c 1b1c 4e4d 2a2b": {
         usi: "resign",
       },
     });
@@ -559,14 +552,14 @@ describe("game/csa", () => {
     onCSAStart(sessionID, { black: { time: 305 }, white: { time: 610 } });
     expect(mockAPI.csaMove).toBeCalledTimes(1);
     expect(mockAPI.csaMove.mock.calls[0][0]).toBe(sessionID);
-    expect(mockAPI.csaMove.mock.calls[0][1]).toBe("+7776FU");
+    expect(mockAPI.csaMove.mock.calls[0][1]).toBe("+5453FU");
     expect(mockPlayer.startSearch).toBeCalledTimes(1);
     expect(mockPlayer.startSearch.mock.calls[0][2]).toEqual({
       black: { timeMs: 305e3, byoyomi: 0, increment: 5 },
       white: { timeMs: 610e3, byoyomi: 0, increment: 10 },
     });
     expect(mockPlayer.startPonder).toBeCalledTimes(0);
-    onCSAMove(sessionID, "+7776FU", {
+    onCSAMove(sessionID, "+5453FU", {
       black: { time: 290 },
       white: { time: 600 },
     });
@@ -577,20 +570,20 @@ describe("game/csa", () => {
       black: { timeMs: 290e3, byoyomi: 0, increment: 5 },
       white: { timeMs: 600e3, byoyomi: 0, increment: 10 },
     });
-    onCSAMove(sessionID, "-3334FU", {
+    onCSAMove(sessionID, "-1213FU", {
       black: { time: 290 },
       white: { time: 580 },
     });
     expect(mockAPI.csaMove).toBeCalledTimes(2);
     expect(mockAPI.csaMove.mock.calls[1][0]).toBe(sessionID);
-    expect(mockAPI.csaMove.mock.calls[1][1]).toBe("+2726FU");
+    expect(mockAPI.csaMove.mock.calls[1][1]).toBe("+4544KI");
     expect(mockPlayer.startSearch).toBeCalledTimes(2);
     expect(mockPlayer.startSearch.mock.calls[1][2]).toEqual({
       black: { timeMs: 290e3, byoyomi: 0, increment: 5 },
       white: { timeMs: 580e3, byoyomi: 0, increment: 10 },
     });
     expect(mockPlayer.startPonder).toBeCalledTimes(1);
-    onCSAMove(sessionID, "+2726FU", {
+    onCSAMove(sessionID, "+4544KI", {
       black: { time: 270 },
       white: { time: 580 },
     });
@@ -602,7 +595,7 @@ describe("game/csa", () => {
       black: { timeMs: 270e3, byoyomi: 0, increment: 5 },
       white: { timeMs: 580e3, byoyomi: 0, increment: 10 },
     });
-    onCSAMove(sessionID, "-8384FU", {
+    onCSAMove(sessionID, "-2122KI", {
       black: { time: 270 },
       white: { time: 560 },
     });
@@ -629,11 +622,11 @@ describe("game/csa", () => {
     expect(mockHandlers.onError).toBeCalledTimes(0);
     expect(recordManager.record.moves).toHaveLength(6);
     expect(recordManager.record.moves[1].comment).toBe(
-      "互角\n*評価値=82\n*読み筋=△３四歩▲２六歩△８四歩\n*エンジン=me\n",
+      "互角\n*評価値=82\n*読み筋=△１三歩▲４四金△２二金\n*エンジン=me\n",
     );
     expect(recordManager.record.moves[2].comment).toBe("");
     expect(recordManager.record.moves[3].comment).toBe(
-      "互角\n*評価値=78\n*読み筋=△８四歩▲２五歩△８五歩\n*エンジン=me\n",
+      "互角\n*評価値=78\n*読み筋=△２二金▲３四銀△３二角\n*エンジン=me\n",
     );
     expect(recordManager.record.moves[4].comment).toBe("");
     expect(recordManager.record.moves[5].move).toStrictEqual(specialMove(SpecialMoveType.RESIGN));
@@ -661,6 +654,29 @@ describe("game/csa", () => {
     expect(mockHandlers.onError).toBeCalledTimes(1);
   });
 
+  it("CSAGameManager/standardShogiPosition", async () => {
+    // 9x9 の Game_Summary を受け取った場合は対局に同意せずにログアウトする。
+    const sessionID = Math.floor(Math.random() * 1000);
+    mockAPI.csaLogin.mockResolvedValueOnce(sessionID);
+    mockAPI.csaLogout.mockResolvedValueOnce();
+    const mockPlayer = createMockPlayer({});
+    const mockPlayerBuilder = createMockPlayerBuilder({
+      [playerURI]: mockPlayer,
+    });
+    const recordManager = new RecordManager();
+    const manager = new CSAGameManager(recordManager, new Clock(), new Clock());
+    const mockHandlers = applyMockHandlers(manager);
+    await manager.login(csaGameSettings, mockPlayerBuilder);
+    await vi.runAllTimersAsync();
+    expect(mockAPI.csaAgree).toBeCalledTimes(0);
+    onCSAGameSummary(sessionID, csaGameSummaryStandardShogiPosition);
+    expect(mockAPI.csaAgree).toBeCalledTimes(0);
+    expect(mockAPI.csaLogout).toBeCalledTimes(1);
+    expect(mockHandlers.onError).toBeCalledTimes(1);
+    expect(mockHandlers.onClosed).toBeCalledTimes(1);
+    expect(manager.state).toBe(CSAGameState.OFFLINE);
+  });
+
   it("CSAGameManager/initialMoves", async () => {
     const sessionID = Math.floor(Math.random() * 1000);
     mockAPI.csaLogin.mockResolvedValueOnce(sessionID);
@@ -668,11 +684,11 @@ describe("game/csa", () => {
     mockAPI.csaMove.mockResolvedValue();
     mockAPI.csaLogout.mockResolvedValueOnce();
     const mockPlayer = createMockPlayer({
-      "position startpos moves 3g3f 3c3d 3i4h 4a3b": {
-        usi: "4h3g",
+      "position startpos moves 5d5c 1b1c 4e4d 2a2b": {
+        usi: "3e3d",
       },
-      "position startpos moves 3g3f 3c3d 3i4h 4a3b 4h3g 8c8d": { usi: "2g2f" },
-      "position startpos moves 3g3f 3c3d 3i4h 4a3b 4h3g 8c8d 2g2f 8d8e": { usi: "resign" },
+      "position startpos moves 5d5c 1b1c 4e4d 2a2b 3e3d 4a3b": { usi: "2e1d" },
+      "position startpos moves 5d5c 1b1c 4e4d 2a2b 3e3d 4a3b 2e1d 3b4a": { usi: "resign" },
     });
     const mockPlayerBuilder = createMockPlayerBuilder({
       [playerURI]: mockPlayer,
@@ -688,21 +704,17 @@ describe("game/csa", () => {
     onCSAGameSummary(sessionID, {
       ...csaGameSummary,
       position: `\
-P1-KY-KE-GI-KI-OU-KI-GI-KE-KY
-P2 * -HI *  *  *  *  * -KA * 
-P3-FU-FU-FU-FU-FU-FU-FU-FU-FU
-P4 *  *  *  *  *  *  *  *  * 
-P5 *  *  *  *  *  *  *  *  * 
-P6 *  *  *  *  *  *  *  *  * 
-P7+FU+FU+FU+FU+FU+FU+FU+FU+FU
-P8 * +KA *  *  *  *  * +HI * 
-P9+KY+KE+GI+KI+OU+KI+GI+KE+KY
+P1-HI-KA-GI-KI-OU
+P2 *  *  *  * -FU
+P3 *  *  *  *  * 
+P4+FU *  *  *  * 
+P5+OU+KI+GI+KA+HI
 P+
 P-
 +
-+3736FU,T5
--3334FU,T5
-+3948GI,T5
++5453FU,T5
+-1213FU,T5
++4544KI,T5
 `,
     });
     expect(mockAPI.csaAgree).toBeCalledTimes(1);
@@ -712,32 +724,32 @@ P-
     expect(mockAPI.csaMove).toBeCalledTimes(0);
     expect(mockPlayer.startSearch).toBeCalledTimes(0);
     expect(mockPlayer.startPonder).toBeCalledTimes(1);
-    onCSAMove(sessionID, "-4132KI", {
+    onCSAMove(sessionID, "-2122KI", {
       black: { time: 585 },
       white: { time: 588 },
     });
     expect(mockAPI.csaMove).toBeCalledTimes(1);
     expect(mockAPI.csaMove.mock.calls[0][0]).toBe(sessionID);
-    expect(mockAPI.csaMove.mock.calls[0][1]).toBe("+4837GI");
+    expect(mockAPI.csaMove.mock.calls[0][1]).toBe("+3534GI");
     expect(mockPlayer.startSearch).toBeCalledTimes(1);
     expect(mockPlayer.startPonder).toBeCalledTimes(1);
-    onCSAMove(sessionID, "+4837GI", {
+    onCSAMove(sessionID, "+3534GI", {
       black: { time: 585 },
       white: { time: 588 },
     });
     expect(mockAPI.csaMove).toBeCalledTimes(1);
     expect(mockPlayer.startSearch).toBeCalledTimes(1);
     expect(mockPlayer.startPonder).toBeCalledTimes(2);
-    onCSAMove(sessionID, "-8384FU", {
+    onCSAMove(sessionID, "-4132KA", {
       black: { time: 585 },
       white: { time: 585 },
     });
     expect(mockAPI.csaMove).toBeCalledTimes(2);
     expect(mockAPI.csaMove.mock.calls[1][0]).toBe(sessionID);
-    expect(mockAPI.csaMove.mock.calls[1][1]).toBe("+2726FU");
+    expect(mockAPI.csaMove.mock.calls[1][1]).toBe("+2514KA");
     expect(mockPlayer.startSearch).toBeCalledTimes(2);
     expect(mockPlayer.startPonder).toBeCalledTimes(2);
-    onCSAMove(sessionID, "+2726FU", {
+    onCSAMove(sessionID, "+2514KA", {
       black: { time: 570 },
       white: { time: 585 },
     });
@@ -745,7 +757,7 @@ P-
     expect(mockAPI.csaResign).toBeCalledTimes(0);
     expect(mockPlayer.startSearch).toBeCalledTimes(2);
     expect(mockPlayer.startPonder).toBeCalledTimes(3);
-    onCSAMove(sessionID, "-8485FU", {
+    onCSAMove(sessionID, "-3241KA", {
       black: { time: 570 },
       white: { time: 560 },
     });
@@ -787,8 +799,8 @@ P-
     mockAPI.csaMove.mockResolvedValue();
     const recordManager = new RecordManager();
     const move = new Move(
-      new Square(7, 7),
-      new Square(7, 6),
+      new Square(5, 4),
+      new Square(5, 3),
       false,
       Color.BLACK,
       PieceType.PAWN,
@@ -798,15 +810,15 @@ P-
       usi: "",
       score: 159,
       pv: [
-        new Move(new Square(3, 3), new Square(3, 4), false, Color.WHITE, PieceType.PAWN, null),
-        new Move(new Square(2, 7), new Square(2, 6), false, Color.BLACK, PieceType.PAWN, null),
+        new Move(new Square(1, 2), new Square(1, 3), false, Color.WHITE, PieceType.PAWN, null),
+        new Move(new Square(5, 3), new Square(5, 2), false, Color.BLACK, PieceType.PAWN, null),
         new Move(
-          new Square(2, 2),
-          new Square(8, 8),
-          true,
+          new Square(5, 1),
+          new Square(5, 2),
+          false,
           Color.WHITE,
-          PieceType.BISHOP,
-          PieceType.BISHOP,
+          PieceType.ROOK,
+          PieceType.PAWN,
         ),
       ],
     };
@@ -816,7 +828,7 @@ P-
       manager["_settings"].server.protocolVersion = CSAProtocolVersion.V121;
       manager["onPlayerMove"](move, info);
       expect(mockAPI.csaMove).toBeCalledTimes(1);
-      expect(mockAPI.csaMove).toBeCalledWith(0, "+7776FU", undefined, undefined);
+      expect(mockAPI.csaMove).toBeCalledWith(0, "+5453FU", undefined, undefined);
     });
 
     it("floodgate", () => {
@@ -824,25 +836,25 @@ P-
       manager["_settings"].server.protocolVersion = CSAProtocolVersion.V121_FLOODGATE;
       manager["onPlayerMove"](move, info);
       expect(mockAPI.csaMove).toBeCalledTimes(1);
-      expect(mockAPI.csaMove).toBeCalledWith(0, "+7776FU", 159, "-3334FU +2726FU -2288UM");
+      expect(mockAPI.csaMove).toBeCalledWith(0, "+5453FU", 159, "-1213FU +5352FU -5152HI");
     });
   });
 
   describe("parseElapsedMs", () => {
     // 消費時間は CSA 棋譜形式に準拠するため常に秒であり、Time_Unit の影響を受けない。
     it.each([
-      { summary: csaGameSummary, data: "+7776FU,T12", expected: 12e3 },
-      { summary: csaGameSummary, data: "+7776FU,T0", expected: 0 },
+      { summary: csaGameSummary, data: "+5453FU,T12", expected: 12e3 },
+      { summary: csaGameSummary, data: "+5453FU,T0", expected: 0 },
       // CSA V3 の小数表記
-      { summary: csaGameSummary, data: "+7776FU,T1.5", expected: 1500 },
-      { summary: csaGameSummary, data: "-3334FU,T0.125", expected: 125 },
+      { summary: csaGameSummary, data: "+5453FU,T1.5", expected: 1500 },
+      { summary: csaGameSummary, data: "-1213FU,T0.125", expected: 125 },
       // 小数点以下の桁は無くても良い。
-      { summary: csaGameSummary, data: "+7776FU,T3.", expected: 3e3 },
+      { summary: csaGameSummary, data: "+5453FU,T3.", expected: 3e3 },
       // 単位時間がミリ秒でも解釈は変わらない。
-      { summary: csaGameSummaryWithMsecTimeUnit, data: "+7776FU,T12", expected: 12e3 },
-      { summary: csaGameSummaryWithMsecTimeUnit, data: "+7776FU,T1.5", expected: 1500 },
+      { summary: csaGameSummaryWithMsecTimeUnit, data: "+5453FU,T12", expected: 12e3 },
+      { summary: csaGameSummaryWithMsecTimeUnit, data: "+5453FU,T1.5", expected: 1500 },
       // 消費時間を伴わない場合
-      { summary: csaGameSummary, data: "+7776FU", expected: 0 },
+      { summary: csaGameSummary, data: "+5453FU", expected: 0 },
     ])(
       "$data (timeUnitMs=$summary.players.black.time.timeUnitMs)",
       ({ summary, data, expected }) => {

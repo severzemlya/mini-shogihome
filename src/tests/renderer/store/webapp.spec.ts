@@ -10,13 +10,13 @@ describe("store/webapp", () => {
     vi.stubGlobal("window", {
       location: {
         toString: () =>
-          "http://localhost/?usen=~0.7ku2jm6y20e45t2.&branch=0&ply=2&bname=bbb&wname=www",
+          "http://localhost/?usen=~0.4x60524sm15i4o0.&branch=0&ply=2&bname=bbb&wname=www",
       },
     });
     const store = createStore();
     expect(store.isRecordFileUnsaved).toBeFalsy();
     expect(store.record.getUSI({ allMoves: true })).toBe(
-      "position startpos moves 7g7f 3c3d 2g2f 4a3b 2f2e",
+      "position startpos moves 4e4d 2a2b 3e3d 1b1c 2e1d",
     );
     expect(store.record.moves).toHaveLength(6);
     expect(store.record.current.ply).toBe(2);
@@ -32,7 +32,7 @@ describe("store/webapp", () => {
       },
     });
     const store = createStore();
-    store.doMove(store.record.position.createMoveByUSI("5g5f") as Move);
+    store.doMove(store.record.position.createMoveByUSI("5d5c") as Move);
     const store2 = createStore();
     expect(store2.record.getUSI({ allMoves: true })).toBe("position startpos");
   });
@@ -47,8 +47,8 @@ describe("store/webapp", () => {
       },
     });
     const store = createStore();
-    store.doMove(store.record.position.createMoveByUSI("5g5f") as Move);
+    store.doMove(store.record.position.createMoveByUSI("5d5c") as Move);
     const store2 = createStore();
-    expect(store2.record.getUSI({ allMoves: true })).toBe("position startpos moves 5g5f");
+    expect(store2.record.getUSI({ allMoves: true })).toBe("position startpos moves 5d5c");
   });
 });

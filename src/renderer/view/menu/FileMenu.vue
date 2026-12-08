@@ -88,7 +88,8 @@
           <Icon :icon="IconType.EDIT" />
           <div class="label">{{ t.setupPosition }}</div>
         </button>
-        <button :disabled="!states.share" @click="onShare">
+        <!-- mini-shogihome: 共有リンクは Web 版自身の URL に対してのみ生成できる。 -->
+        <button v-if="!isNative()" :disabled="!states.share" @click="onShare">
           <Icon :icon="IconType.SHARE" />
           <div class="label">{{ t.share }}</div>
         </button>

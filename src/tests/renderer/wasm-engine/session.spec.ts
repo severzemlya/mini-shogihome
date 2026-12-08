@@ -136,25 +136,25 @@ describe("wasm-engine/session", () => {
     expect(env.transport.sent).toEqual(["isready", "usinewgame"]);
 
     env.transport.sent.length = 0;
-    env.manager.go(sessionID, "position startpos moves 7g7f", timeStates);
+    env.manager.go(sessionID, "position startpos moves 4e4d", timeStates);
     expect(env.transport.sent).toEqual([
-      "position startpos moves 7g7f",
+      "position startpos moves 4e4d",
       "go btime 300000 wtime 300000 byoyomi 30000",
     ]);
 
-    env.transport.receive("info depth 2 nodes 100 score cp 12 pv 3c3d");
+    env.transport.receive("info depth 2 nodes 100 score cp 12 pv 2a2b");
     expect(env.handlers.onUSIInfo).toHaveBeenCalledWith(
       sessionID,
-      "position startpos moves 7g7f",
-      expect.objectContaining({ depth: 2, nodes: 100, scoreCP: 12, pv: ["3c3d"] }),
+      "position startpos moves 4e4d",
+      expect.objectContaining({ depth: 2, nodes: 100, scoreCP: 12, pv: ["2a2b"] }),
     );
 
-    env.transport.receive("bestmove 3c3d ponder 2g2f");
+    env.transport.receive("bestmove 2a2b ponder 3e3d");
     expect(env.handlers.onUSIBestMove).toHaveBeenCalledWith(
       sessionID,
-      "position startpos moves 7g7f",
-      "3c3d",
-      "2g2f",
+      "position startpos moves 4e4d",
+      "2a2b",
+      "3e3d",
     );
 
     env.manager.gameover(sessionID, GameResult.WIN);
@@ -214,11 +214,11 @@ describe("wasm-engine/session", () => {
     expect(env.transport.sent).toEqual(["position startpos", "go infinite"]);
     env.manager.stop(sessionID);
     expect(env.transport.sent).toContain("stop");
-    env.transport.receive("bestmove 7g7f");
+    env.transport.receive("bestmove 4e4d");
     expect(env.handlers.onUSIBestMove).toHaveBeenCalledWith(
       sessionID,
       "position startpos",
-      "7g7f",
+      "4e4d",
       undefined,
     );
   });
@@ -227,17 +227,17 @@ describe("wasm-engine/session", () => {
   it("goPonder/ponderHit", async () => {
     const env = setup();
     const sessionID = await launchReady(env);
-    env.manager.goPonder(sessionID, "position startpos moves 7g7f 3c3d", timeStates);
+    env.manager.goPonder(sessionID, "position startpos moves 4e4d 2a2b", timeStates);
     expect(env.transport.sent).toEqual([
-      "position startpos moves 7g7f 3c3d",
+      "position startpos moves 4e4d 2a2b",
       "go ponder btime 300000 wtime 300000 byoyomi 30000",
     ]);
 
     // ponder 中の info は読み筋として扱う。
-    env.transport.receive("info depth 3 nodes 100 score cp 20 pv 2g2f");
+    env.transport.receive("info depth 3 nodes 100 score cp 20 pv 3e3d");
     expect(env.handlers.onUSIInfo).toHaveBeenCalledWith(
       sessionID,
-      "position startpos moves 7g7f 3c3d",
+      "position startpos moves 4e4d 2a2b",
       expect.objectContaining({ depth: 3 }),
     );
 
@@ -245,11 +245,11 @@ describe("wasm-engine/session", () => {
     // 残り時間は go ponder で渡してあるので引数を付けない。
     env.manager.ponderHit(sessionID);
     expect(env.transport.sent).toEqual(["ponderhit"]);
-    env.transport.receive("bestmove 2g2f");
+    env.transport.receive("bestmove 3e3d");
     expect(env.handlers.onUSIBestMove).toHaveBeenCalledWith(
       sessionID,
-      "position startpos moves 7g7f 3c3d",
-      "2g2f",
+      "position startpos moves 4e4d 2a2b",
+      "3e3d",
       undefined,
     );
   });
@@ -258,29 +258,29 @@ describe("wasm-engine/session", () => {
   it("goPonder/ponderMiss", async () => {
     const env = setup();
     const sessionID = await launchReady(env);
-    env.manager.goPonder(sessionID, "position startpos moves 7g7f 3c3d", timeStates);
+    env.manager.goPonder(sessionID, "position startpos moves 4e4d 2a2b", timeStates);
     env.transport.sent.length = 0;
 
     // 予想が外れたので別の局面を探索させる。
-    env.manager.go(sessionID, "position startpos moves 7g7f 8c8d", timeStates);
+    env.manager.go(sessionID, "position startpos moves 4e4d 1b1c", timeStates);
     // まだ go は送らず、先に stop で ponder を打ち切る。
     expect(env.transport.sent).toEqual(["stop"]);
 
     // 打ち切った ponder の bestmove は本譜の指し手ではないので報告しない。
-    env.transport.receive("bestmove 2g2f");
+    env.transport.receive("bestmove 3e3d");
     expect(env.handlers.onUSIBestMove).not.toHaveBeenCalled();
     // bestmove を受け取ってから予約しておいた go を送る。
     expect(env.transport.sent).toEqual([
       "stop",
-      "position startpos moves 7g7f 8c8d",
+      "position startpos moves 4e4d 1b1c",
       "go btime 300000 wtime 300000 byoyomi 30000",
     ]);
 
-    env.transport.receive("bestmove 2g2f");
+    env.transport.receive("bestmove 3e3d");
     expect(env.handlers.onUSIBestMove).toHaveBeenCalledWith(
       sessionID,
-      "position startpos moves 7g7f 8c8d",
-      "2g2f",
+      "position startpos moves 4e4d 1b1c",
+      "3e3d",
       undefined,
     );
   });
@@ -291,10 +291,10 @@ describe("wasm-engine/session", () => {
     const sessionID = await launchReady(env);
     env.manager.goInfinite(sessionID, "position startpos");
     env.transport.sent.length = 0;
-    env.manager.goInfinite(sessionID, "position startpos moves 7g7f");
+    env.manager.goInfinite(sessionID, "position startpos moves 4e4d");
     expect(env.transport.sent).toEqual(["stop"]);
-    env.transport.receive("bestmove 2g2f");
-    expect(env.transport.sent).toEqual(["stop", "position startpos moves 7g7f", "go infinite"]);
+    env.transport.receive("bestmove 3e3d");
+    expect(env.transport.sent).toEqual(["stop", "position startpos moves 4e4d", "go infinite"]);
   });
 
   // 検討中の MultiPV 変更。 setoption -> stop -> go の順で呼ばれるが、
@@ -310,7 +310,7 @@ describe("wasm-engine/session", () => {
     env.manager.goInfinite(sessionID, "position startpos");
     // setoption はまだ送らない。 stop も連投しない。
     expect(env.transport.sent).toEqual(["stop"]);
-    env.transport.receive("bestmove 2g2f");
+    env.transport.receive("bestmove 3e3d");
     // bestmove の後に setoption を送り、続けて go を送る。
     expect(env.transport.sent).toEqual([
       "stop",
@@ -328,7 +328,7 @@ describe("wasm-engine/session", () => {
     env.transport.sent.length = 0;
     env.manager.setOption(sessionID, "MultiPV", "3");
     expect(env.transport.sent).toEqual([]);
-    env.transport.receive("checkmate 1g1f");
+    env.transport.receive("checkmate 1e1d");
     expect(env.transport.sent).toEqual(["setoption name MultiPV value 3"]);
   });
 
@@ -377,7 +377,7 @@ describe("wasm-engine/session", () => {
     expect(env.transport.sent).toEqual(["stop", "gameover lose"]);
 
     // 打ち切った探索から遅れて届く bestmove は捨てる。
-    env.transport.receive("bestmove 7g7f");
+    env.transport.receive("bestmove 4e4d");
     expect(env.handlers.onUSIBestMove).not.toHaveBeenCalled();
 
     // 次の対局を開始できる。

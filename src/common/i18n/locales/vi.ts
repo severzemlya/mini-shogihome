@@ -443,8 +443,6 @@ export const vi: Texts = {
   parallelism: "Số ván song song",
   parallelGame: "Ván song song",
   jishogi: "Bế tắc",
-  rule24: "Luật 24 điểm",
-  rule27: "Luật 27 điểm",
   tryRule: "Luật Try",
   autoRelogin: "Tự động đăng nhập lại",
   restartItEveryGame: "Khởi động lại mỗi ván",

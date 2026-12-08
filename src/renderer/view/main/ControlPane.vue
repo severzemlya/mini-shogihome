@@ -39,13 +39,9 @@
           <span :class="{ tooltip: compact }">{{ t.stopGame }}</span>
         </button>
         <!-- 勝ち宣言 -->
+        <!-- mini-shogihome: 5五将棋の対局では入玉宣言が成立しないため、通信対局でのみ表示する。 -->
         <button
-          v-show="
-            store.isMovableByUser &&
-            (store.appState === AppState.CSA_GAME ||
-              (store.appState === AppState.GAME &&
-                DeclarableJishogiRules.includes(store.gameSettings.jishogiRule)))
-          "
+          v-show="store.isMovableByUser && store.appState === AppState.CSA_GAME"
           class="control-item close"
           @click="onWin"
         >
@@ -63,15 +59,6 @@
         >
           <Icon :icon="IconType.RESIGN" />
           <span :class="{ tooltip: compact }">{{ t.resign }}</span>
-        </button>
-        <!-- 持将棋の点数 -->
-        <button
-          v-show="store.appState === AppState.GAME || store.appState === AppState.CSA_GAME"
-          class="control-item"
-          @click="onJishogiPoints"
-        >
-          <Icon :icon="IconType.QUESTION" />
-          <span :class="{ tooltip: compact }">{{ t.jishogiPoints }}</span>
         </button>
         <!-- 戦績確認 -->
         <button
@@ -202,7 +189,6 @@ import { AppState, ResearchState } from "@/common/control/state.js";
 import { IconType } from "@/renderer/assets/icons";
 import GameMenu from "@/renderer/view/menu/GameMenu.vue";
 import FileMenu from "@/renderer/view/menu/FileMenu.vue";
-import { DeclarableJishogiRules } from "@/common/settings/game";
 import { humanPlayer } from "@/renderer/players/human";
 import { useAppSettings } from "@/renderer/store/settings";
 import {
@@ -264,10 +250,6 @@ const onResign = () => {
       humanPlayer.resign();
     },
   });
-};
-
-const onJishogiPoints = () => {
-  store.showJishogiPoints();
 };
 
 const onToggleResearch = () => {

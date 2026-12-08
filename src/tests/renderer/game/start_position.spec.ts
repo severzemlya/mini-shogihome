@@ -9,10 +9,10 @@ const mockAPI = api as Mocked<API>;
 describe("game/start_position", () => {
   it("StartPositionList", async () => {
     mockAPI.loadSFENFile.mockImplementation(async () => [
-      "position startpos moves 2g2f 3c3d 7g7f",
-      "position startpos moves 2g2f 8c8d 2f2e",
-      "position startpos moves 7g7f 8b3b 2g2f",
-      "position startpos moves 7g7f 8c8d 2g2f",
+      "position startpos moves 4e4d 2a2b 3e3d",
+      "position startpos moves 5d5c 1b1c 4e4d",
+      "position startpos moves 3e3d 2a2b 4e4d",
+      "position startpos moves 1e1d 2a2b 1d1c",
     ]);
     const list = new StartPositionList();
     expect(list.next()).toBe("position startpos");
@@ -27,8 +27,8 @@ describe("game/start_position", () => {
       }),
     ).resolves.toBeUndefined();
     expect(mockAPI.loadSFENFile).toBeCalledWith("path/to/file.sfen");
-    expect(list.next()).toBe("position startpos moves 2g2f 3c3d 7g7f");
-    expect(list.next()).toBe("position startpos moves 2g2f 8c8d 2f2e");
+    expect(list.next()).toBe("position startpos moves 4e4d 2a2b 3e3d");
+    expect(list.next()).toBe("position startpos moves 5d5c 1b1c 4e4d");
 
     // no swapping / shuffle / 2 games
     const variations = new Set<string>();
@@ -86,10 +86,10 @@ describe("game/start_position", () => {
         maxGames: 4,
       }),
     ).resolves.toBeUndefined();
-    expect(list.next()).toBe("position startpos moves 2g2f 3c3d 7g7f"); // 1st position, 1st game
-    expect(list.next()).toBe("position startpos moves 2g2f 3c3d 7g7f"); // 1st position, 2nd game
-    expect(list.next()).toBe("position startpos moves 2g2f 8c8d 2f2e"); // 2nd position, 1st game
-    expect(list.next()).toBe("position startpos moves 2g2f 8c8d 2f2e"); // 2nd position, 2nd game
+    expect(list.next()).toBe("position startpos moves 4e4d 2a2b 3e3d"); // 1st position, 1st game
+    expect(list.next()).toBe("position startpos moves 4e4d 2a2b 3e3d"); // 1st position, 2nd game
+    expect(list.next()).toBe("position startpos moves 5d5c 1b1c 4e4d"); // 2nd position, 1st game
+    expect(list.next()).toBe("position startpos moves 5d5c 1b1c 4e4d"); // 2nd position, 2nd game
 
     // no swapping / sequential / 6 games
     await expect(
@@ -100,20 +100,20 @@ describe("game/start_position", () => {
         maxGames: 6,
       }),
     ).resolves.toBeUndefined();
-    expect(list.next()).toBe("position startpos moves 2g2f 3c3d 7g7f");
-    expect(list.next()).toBe("position startpos moves 2g2f 8c8d 2f2e");
-    expect(list.next()).toBe("position startpos moves 7g7f 8b3b 2g2f");
-    expect(list.next()).toBe("position startpos moves 7g7f 8c8d 2g2f");
-    expect(list.next()).toBe("position startpos moves 2g2f 3c3d 7g7f");
-    expect(list.next()).toBe("position startpos moves 2g2f 8c8d 2f2e");
+    expect(list.next()).toBe("position startpos moves 4e4d 2a2b 3e3d");
+    expect(list.next()).toBe("position startpos moves 5d5c 1b1c 4e4d");
+    expect(list.next()).toBe("position startpos moves 3e3d 2a2b 4e4d");
+    expect(list.next()).toBe("position startpos moves 1e1d 2a2b 1d1c");
+    expect(list.next()).toBe("position startpos moves 4e4d 2a2b 3e3d");
+    expect(list.next()).toBe("position startpos moves 5d5c 1b1c 4e4d");
   });
 
   it("StartPositionList/simple-sfen", async () => {
     mockAPI.loadSFENFile.mockImplementation(async () => [
-      "ln1g3+Rl/2sk1s+P2/2ppppb1p/p1b3p2/8P/P4P3/2PPP1P2/1+r2GS3/LN+p2KGNL w GN2Ps 36",
-      "ln1g2B+Rl/2s6/pPppppk2/6p1p/9/4P1P1P/P1PPSP3/3+psK3/L+r3G1NL b SNb2gn2p 39",
-      "ln+P3s+Pl/2+R1Gsk2/p3pp1g1/4r1ppp/1NS6/6P2/PP1+bPPS1P/3+p1K3/LG3G1NL w Nb3p 72",
-      "lnsgk2+Pl/6+N2/p1pp2p1p/4p2R1/9/2P3P2/P2PPPN1P/4s1g1K/L4+r2L w 2B2SN4P2g 56",
+      "rbs1k/3g1/4p/PGS1B/K3R w - 5",
+      "rbs1k/3g1/P3p/1GS2/K2BR w - 5",
+      "rbs1k/5/3gp/PGS1B/K3R b - 6",
+      "1b1gk/2s1p/P4/5/1KSBR b Rg 8",
     ]);
     const list = new StartPositionList();
     expect(list.next()).toBe("position startpos");
@@ -127,18 +127,10 @@ describe("game/start_position", () => {
       }),
     ).resolves.toBeUndefined();
     expect(mockAPI.loadSFENFile).toBeCalledWith("path/to/file.sfen");
-    expect(list.next()).toBe(
-      "sfen ln1g3+Rl/2sk1s+P2/2ppppb1p/p1b3p2/8P/P4P3/2PPP1P2/1+r2GS3/LN+p2KGNL w GN2Ps 36",
-    );
-    expect(list.next()).toBe(
-      "sfen ln1g2B+Rl/2s6/pPppppk2/6p1p/9/4P1P1P/P1PPSP3/3+psK3/L+r3G1NL b SNb2gn2p 39",
-    );
-    expect(list.next()).toBe(
-      "sfen ln+P3s+Pl/2+R1Gsk2/p3pp1g1/4r1ppp/1NS6/6P2/PP1+bPPS1P/3+p1K3/LG3G1NL w Nb3p 72",
-    );
-    expect(list.next()).toBe(
-      "sfen lnsgk2+Pl/6+N2/p1pp2p1p/4p2R1/9/2P3P2/P2PPPN1P/4s1g1K/L4+r2L w 2B2SN4P2g 56",
-    );
+    expect(list.next()).toBe("sfen rbs1k/3g1/4p/PGS1B/K3R w - 5");
+    expect(list.next()).toBe("sfen rbs1k/3g1/P3p/1GS2/K2BR w - 5");
+    expect(list.next()).toBe("sfen rbs1k/5/3gp/PGS1B/K3R b - 6");
+    expect(list.next()).toBe("sfen 1b1gk/2s1p/P4/5/1KSBR b Rg 8");
   });
 
   it("StartPositionList/empty", async () => {
@@ -156,8 +148,8 @@ describe("game/start_position", () => {
 
   it("StartPositionList/ply", async () => {
     mockAPI.loadSFENFile.mockImplementation(async () => [
-      "position startpos moves 2g2f 3c3d 7g7f",
-      "position startpos moves 7g7f 8c8d 2g2f",
+      "position startpos moves 4e4d 2a2b 3e3d",
+      "position startpos moves 1e1d 2a2b 1d1c",
     ]);
     const list = new StartPositionList();
 
@@ -184,8 +176,8 @@ describe("game/start_position", () => {
         ply: 2,
       }),
     ).resolves.toBeUndefined();
-    expect(list.next()).toBe("position startpos moves 2g2f");
-    expect(list.next()).toBe("position startpos moves 7g7f");
+    expect(list.next()).toBe("position startpos moves 4e4d");
+    expect(list.next()).toBe("position startpos moves 1e1d");
 
     // ply=3 → goto(2) → two moves
     await expect(
@@ -197,8 +189,8 @@ describe("game/start_position", () => {
         ply: 3,
       }),
     ).resolves.toBeUndefined();
-    expect(list.next()).toBe("position startpos moves 2g2f 3c3d");
-    expect(list.next()).toBe("position startpos moves 7g7f 8c8d");
+    expect(list.next()).toBe("position startpos moves 4e4d 2a2b");
+    expect(list.next()).toBe("position startpos moves 1e1d 2a2b");
 
     // ply beyond record length → clamped to full record
     await expect(
@@ -210,16 +202,16 @@ describe("game/start_position", () => {
         ply: 100,
       }),
     ).resolves.toBeUndefined();
-    expect(list.next()).toBe("position startpos moves 2g2f 3c3d 7g7f");
-    expect(list.next()).toBe("position startpos moves 7g7f 8c8d 2g2f");
+    expect(list.next()).toBe("position startpos moves 4e4d 2a2b 3e3d");
+    expect(list.next()).toBe("position startpos moves 1e1d 2a2b 1d1c");
   });
 
   it("StartPositionList/invalid", async () => {
     mockAPI.loadSFENFile.mockImplementation(async () => [
-      "position startpos moves 2g2f 3c3d 7g7f",
-      "position startpos moves 2g2f 8c8d 2f2e",
+      "position startpos moves 4e4d 2a2b 3e3d",
+      "position startpos moves 5d5c 1b1c 4e4d",
       "invalid position",
-      "position startpos moves 7g7f 8c8d 2g2f",
+      "position startpos moves 1e1d 2a2b 1d1c",
     ]);
     const list = new StartPositionList();
     await expect(
@@ -238,5 +230,54 @@ describe("game/start_position", () => {
         maxGames: 3,
       }),
     ).rejects.toThrow("Invalid USI: invalid position");
+  });
+
+  it("StartPositionList/unparseable-moves", async () => {
+    // 9x9 の指し手を含むリストは、手数を指定しなくても読み込みに失敗する。
+    // (解釈できない手で打ち切られて平手の局面から対局が始まってしまうのを防ぐ)
+    // tsshogi が InvalidMoveError を返す場合と、手数の比較で検出する場合のどちらでもよい。
+    const list = new StartPositionList();
+    for (const usi of [
+      "position startpos moves 7g7f 3c3d",
+      "position startpos moves 4e4d 2a2b 7g7f",
+      "position sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 4e4d 6a6b",
+      "startpos moves 4e4d 2a2b 3e3d 8c8d",
+    ]) {
+      mockAPI.loadSFENFile.mockImplementation(async () => [
+        "position startpos moves 4e4d 2a2b 3e3d",
+        usi,
+      ]);
+      await expect(
+        list.reset({
+          filePath: "path/to/file.sfen",
+          swapPlayers: false,
+          order: "sequential",
+          maxGames: 2,
+        }),
+      ).rejects.toThrow(/^Invalid (USI|move)/);
+    }
+  });
+
+  it("StartPositionList/special-moves", async () => {
+    // 特殊な指し手 (それ以降は読み込まない) や末尾の空白を含んでいても不正なリストとはみなさない。
+    mockAPI.loadSFENFile.mockImplementation(async () => [
+      "position startpos moves 4e4d 2a2b resign",
+      "position startpos moves 4e4d 2a2b 3e3d ",
+      "position sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 5d5c 1b1c",
+      "position startpos",
+    ]);
+    const list = new StartPositionList();
+    await expect(
+      list.reset({
+        filePath: "path/to/file.sfen",
+        swapPlayers: false,
+        order: "sequential",
+        maxGames: 4,
+      }),
+    ).resolves.toBeUndefined();
+    expect(list.next()).toBe("position startpos moves 4e4d 2a2b resign");
+    expect(list.next()).toBe("position startpos moves 4e4d 2a2b 3e3d ");
+    expect(list.next()).toBe("position sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 5d5c 1b1c");
+    expect(list.next()).toBe("position startpos");
   });
 });

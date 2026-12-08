@@ -1,6 +1,26 @@
 import { detectRecordFormat, Record, RecordFormatType } from "tsshogi";
 import api from "@/renderer/ipc/api.js";
 
+const usiSpecialMoves = ["resign", "rep_draw", "draw", "timeout", "break", "win"];
+
+// USI の "moves" 以降に含まれる指し手の数を数える。
+// 特殊な指し手 (resign など) は 1 手として数え、それより後ろは読み込まれないので数えない。
+function countUSIMoves(usi: string): number {
+  const sections = usi.split(" ").filter((section) => section !== "");
+  const movesIndex = sections.indexOf("moves");
+  if (movesIndex < 0) {
+    return 0;
+  }
+  let count = 0;
+  for (const section of sections.slice(movesIndex + 1)) {
+    count++;
+    if (usiSpecialMoves.includes(section)) {
+      break;
+    }
+  }
+  return count;
+}
+
 export class StartPositionList {
   private usiList: string[] = [];
   private maxRepeat: number = 1;
@@ -52,6 +72,14 @@ export class StartPositionList {
       const record = Record.newByUSI(usiList[i]);
       if (!(record instanceof Record)) {
         throw record;
+      }
+      // mini-shogihome: 解釈できない指し手 (9x9 の座標など) があると、その手の前で読み込みが
+      // 打ち切られることがあるので、読み込めた手数と USI の指し手の数を比較する。
+      const expectedMoves = countUSIMoves(usiList[i]);
+      if (record.moves.length - 1 !== expectedMoves) {
+        throw new Error(
+          `Invalid USI: unparseable move at ply ${record.moves.length}: ${usiList[i]}`,
+        );
       }
       if (params.ply !== undefined) {
         record.goto(params.ply - 1);

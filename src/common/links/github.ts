@@ -1,9 +1,3 @@
-import {
-  getBlackPlayerNamePreferShort,
-  getWhitePlayerNamePreferShort,
-  ImmutableRecord,
-} from "tsshogi";
-
 export const ghAccount = "sunfish-shogi";
 export const ghRepository = "shogihome";
 export const ghDomain = "github.com";
@@ -33,24 +27,4 @@ export const floodgateResourcesURL = `https://${ghioDomain}/${ghRepository}/floo
 /** GitHub のリリースページの URL */
 export function releasePageURL(tag: string): string {
   return `https://${ghDomain}/${ghAccount}/${ghRepository}/releases/tag/${encodeURIComponent(tag)}`;
-}
-
-const webAppBaseURL = `https://analysis.shogihome.com/`;
-
-export function webAppURL(record?: ImmutableRecord) {
-  if (!record) {
-    return webAppBaseURL;
-  }
-  const [usen, branch] = record.usen;
-  const ply = record.current.ply;
-  const bname = encodeURIComponent(getBlackPlayerNamePreferShort(record.metadata) || "");
-  const wname = encodeURIComponent(getWhitePlayerNamePreferShort(record.metadata) || "");
-  return `${webAppBaseURL}?usen=${usen}&branch=${branch || 0}&ply=${ply || 0}&bname=${bname}&wname=${wname}`;
-}
-
-export function mobileWebAppURL(record?: ImmutableRecord) {
-  if (!record) {
-    return webAppBaseURL + "?mobile";
-  }
-  return `${webAppURL(record)}&mobile`;
 }

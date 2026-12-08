@@ -6,18 +6,7 @@ import {
   JishogiRule,
   LinearGameSettings,
 } from "@/common/settings/game.js";
-import {
-  Color,
-  formatMove,
-  JishogiDeclarationResult,
-  JishogiDeclarationRule,
-  judgeJishogiDeclaration,
-  Move,
-  PieceType,
-  reverseColor,
-  SpecialMoveType,
-  Square,
-} from "tsshogi";
+import { Color, formatMove, Move, PieceType, reverseColor, SpecialMoveType, Square } from "tsshogi";
 import { CommentBehavior } from "@/common/settings/comment.js";
 import { SearchInfoSenderType } from "@/common/record/types.js";
 import { RecordManager } from "@/renderer/record/manager.js";
@@ -447,29 +436,9 @@ export class GameManager {
       api.log(LogLevel.ERROR, "GameManager#onWin: invalid state: " + this.state);
       return;
     }
-    const position = this.recordManager.record.position;
-    if (
-      this.coordinator.jishogiRule == JishogiRule.NONE ||
-      this.coordinator.jishogiRule == JishogiRule.TRY
-    ) {
-      this.end(SpecialMoveType.FOUL_LOSE);
-      return;
-    }
-    const rule =
-      this.coordinator.jishogiRule == JishogiRule.GENERAL24
-        ? JishogiDeclarationRule.GENERAL24
-        : JishogiDeclarationRule.GENERAL27;
-    switch (judgeJishogiDeclaration(rule, position, position.color)) {
-      case JishogiDeclarationResult.WIN:
-        this.end(SpecialMoveType.ENTERING_OF_KING);
-        break;
-      case JishogiDeclarationResult.DRAW:
-        this.end(SpecialMoveType.DRAW);
-        break;
-      case JishogiDeclarationResult.LOSE:
-        this.end(SpecialMoveType.FOUL_LOSE);
-        break;
-    }
+    // mini-shogihome: 5五将棋では敵陣が1段 (5マス) しかなく、24点法・27点法の入玉宣言の条件
+    // (敵陣に玉以外の駒が10枚以上) を満たすことができない。そのため宣言は常に反則負けとする。
+    this.end(SpecialMoveType.FOUL_LOSE);
   }
 
   private timeout(color: Color): void {

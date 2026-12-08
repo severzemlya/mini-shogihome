@@ -86,9 +86,9 @@ describe("helpers/path", () => {
     record.metadata.setStandardMetadata(RecordMetadataKey.TITLE, "My New Game");
     record.metadata.setStandardMetadata(RecordMetadataKey.BLACK_NAME, "先手の人");
     record.metadata.setStandardMetadata(RecordMetadataKey.WHITE_NAME, "後手の人");
-    record.append(record.position.createMoveByUSI("7g7f") as Move);
-    record.append(record.position.createMoveByUSI("3c3d") as Move);
-    record.append(record.position.createMoveByUSI("2g2f") as Move);
+    record.append(record.position.createMoveByUSI("4e4d") as Move);
+    record.append(record.position.createMoveByUSI("2a2b") as Move);
+    record.append(record.position.createMoveByUSI("3e3d") as Move);
     record.append(SpecialMoveType.RESIGN);
     expect(
       generateRecordFileName(record, {
