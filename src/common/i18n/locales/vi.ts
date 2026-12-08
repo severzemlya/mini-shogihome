@@ -33,7 +33,6 @@ export const vi: Texts = {
   recordFileBatchConversion: "Chuyển đổi kỳ phổ số lượng lớn",
   close: "Đóng",
   quit: "Thoát",
-  reload: "Tải lại",
   editing: "Sửa",
   copyAsKIF: "Sao chép (KIF)",
   copyAsKI2: "Sao chép (KI2)",
@@ -201,8 +200,6 @@ export const vi: Texts = {
   blankLinePingInitialDelay: "Trì hoãn ping dòng trống ban đầu",
   blankLinePingInterval: "Khoảng thời gian ping dòng trống",
   logout: "Đăng xuất",
-  calculateJishogiPoints: "Tính điểm bế tắc",
-  jishogiPoints: "Điểm bế tắc",
   displayGameResults: "Hiển thị kết quả",
   interrupt: "Dừng",
   stopGame: "Dừng ván đấu",
@@ -216,8 +213,6 @@ export const vi: Texts = {
   blackWin: "Tiên thắng",
   whiteWin: "Hậu thắng",
   all: "Tất cả",
-  others: "Khác",
-  minRate: "Elo thấp nhất",
   mateSearch: "Tìm chiếu hết",
   downloaded: "Đã tải xuống",
   startMateSearch: "Bắt đầu tìm chiếu hết",
@@ -802,10 +797,6 @@ export const vi: Texts = {
   passwordWillSavedPlaintextBecauseOSSideEncryptionNotAvailable:
     "Mật khẩu sẽ được lưu thô vì hệ điều hành không hỗ trợ mã hóa.",
   pleaseUncheckSaveHistoryIfNotWantSave: "Vui lòng bỏ chọn lưu lịch sử nếu không muốn lưu.",
-  floodgatePasswordShouldStartWithGameName: "Mật khẩu Floodgate phải bắt đầu bằng tên ván đấu. ",
-  thisIsNotFloodgateOfficialGameName: "Đây không phải tên một ván đấu Floodgate chính thức.",
-  yourPasswordDoesNotMeetFloodgateRequirementsDoYouStillWantToContinue:
-    "Mật khẩu của bạn không đạt điều kiện của Floodgate. Bạn vẫn muốn tiếp tục chứ?",
   translationHelpNeeded: "Chúng tôi cần bạn giúp đỡ phiên dịch.",
   restartRequiredAfterLocaleChange: "Khởi động lại ứng dụng để áp dụng ngôn ngữ.",
   confirmSwitchLanguage: (languageName: string) =>

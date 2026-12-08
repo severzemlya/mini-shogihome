@@ -4,7 +4,7 @@ export const ja: Texts = {
   shogiHome: "ShogiHome",
   clear: "初期化",
   open: "開く",
-  openNewInstance: "新しい ShogiHome ウィンドウを開く",
+  openNewInstance: "新しい Mini ShogiHome ウィンドウを開く",
   saveOverwrite: "上書き保存",
   newRecord: "新規棋譜",
   newRecordKeepInitialPosition: "新規棋譜 (同じ初形)",
@@ -19,7 +19,6 @@ export const ja: Texts = {
   recordFileBatchConversion: "棋譜ファイル一括変換",
   close: "閉じる",
   quit: "終了",
-  reload: "再読み込み",
   editing: "編集",
   copyAsKIF: "コピー・KIF",
   copyAsKI2: "コピー・KI2",
@@ -187,8 +186,6 @@ export const ja: Texts = {
   blankLinePingInitialDelay: "空行Ping初期遅延",
   blankLinePingInterval: "空行Ping間隔",
   logout: "ログアウト",
-  calculateJishogiPoints: "持将棋の点数を計算",
-  jishogiPoints: "持将棋の点数",
   displayGameResults: "戦績確認",
   interrupt: "中断",
   stopGame: "対局中断",
@@ -202,8 +199,6 @@ export const ja: Texts = {
   blackWin: "先手勝ち",
   whiteWin: "後手勝ち",
   all: "全て",
-  others: "その他",
-  minRate: "最小レート",
   mateSearch: "詰み探索",
   downloaded: "ダウンロード",
   startMateSearch: "詰み探索開始",
@@ -789,11 +784,6 @@ export const ja: Texts = {
     "OSの暗号化機能が利用できないため、入力したパスワードは平文で保存されます。",
   pleaseUncheckSaveHistoryIfNotWantSave:
     "保存したくない場合は「履歴に保存する」のチェックを外してください。",
-  floodgatePasswordShouldStartWithGameName:
-    "Floodgateのパスワードはゲーム名で始まる必要があります。",
-  thisIsNotFloodgateOfficialGameName: "これはFloodgate公式のゲーム名ではありません。",
-  yourPasswordDoesNotMeetFloodgateRequirementsDoYouStillWantToContinue:
-    "パスワードがFloodgateの要件を満たしていない可能性があります。続行しますか？",
   translationHelpNeeded: "翻訳の改善にご協力ください。",
   restartRequiredAfterLocaleChange: "言語の変更には再起動が必要です。",
   confirmSwitchLanguage: (languageName: string) =>
@@ -949,7 +939,7 @@ export const ja: Texts = {
   noRecordDatabaseFolders:
     "フォルダが登録されていません。棋譜のあるフォルダを登録すると、現在の局面の前例を検索できます。",
   recordDatabaseIsReadOnly:
-    "別の ShogiHome が棋譜データベースを更新しています。この画面では閲覧のみできます。",
+    "別の Mini ShogiHome が棋譜データベースを更新しています。この画面では閲覧のみできます。",
   folderAlreadyRegistered: "このフォルダは既に登録されています。",
   folderNotFound: "フォルダが見つかりません。",
   precedentPositionNotFound: "該当する局面が見つかりません。棋譜が変更された可能性があります。",

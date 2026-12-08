@@ -4,6 +4,7 @@
 // utility プロセスは Electron 自身の実行ファイルを --type=utility で起動したもので、
 // ELECTRON_RUN_AS_NODE を使わない。そのため Fuses の runAsNode を無効にしたまま使え、
 // OS に依存する実行ファイルを同梱する必要も無い。
+import { appName } from "@/common/app.js";
 import path from "node:path";
 import { utilityProcess, UtilityProcess } from "electron";
 import { isEngineManifestPath } from "@/common/wasm-engine/package.js";
@@ -35,7 +36,7 @@ export class WasmEngineProcess implements EngineProcessHandle {
   constructor(manifestPath: string) {
     this.handle = utilityProcess.fork(getWasmEngineHostPath(), [], {
       cwd: path.dirname(manifestPath),
-      serviceName: `ShogiHome WebAssembly Engine (${path.basename(path.dirname(manifestPath))})`,
+      serviceName: `${appName} WebAssembly Engine (${path.basename(path.dirname(manifestPath))})`,
       stdio: "pipe",
     });
     // グルーコードが console へ書いたものはログに残す。USI の出力は parentPort で届く。

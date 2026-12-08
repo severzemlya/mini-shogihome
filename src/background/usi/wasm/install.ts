@@ -7,6 +7,7 @@
 //
 // **ダウンロードしたものは全て同梱したインデックスの sha256 と照合する。** グルーコードは
 // utility プロセスで Node の権限を持って動き、wasm や評価パラメータもその入力になるため。
+import { userAgentProduct } from "@/common/app.js";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -80,7 +81,7 @@ function request(url: string, signal?: AbortSignal): Promise<Response> {
     // 大きな評価パラメータでキャッシュの領域を埋めないためでもある。
     cache: "no-store",
     // 配信側 (Cloudflare など) の設定でアプリからの取得を許可できるよう、名乗っておく。
-    headers: { "User-Agent": `ShogiHome/${getAppVersion()}` },
+    headers: { "User-Agent": `${userAgentProduct}/${getAppVersion()}` },
   });
 }
 

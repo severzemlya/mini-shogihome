@@ -1,3 +1,4 @@
+import { appName } from "@/common/app.js";
 import "@/renderer/css/font.css";
 import "@/renderer/css/color.css";
 import "@/renderer/css/basic.css";
@@ -17,7 +18,7 @@ setupIPC();
 
 const store = useStore();
 
-document.title = `ShogiHome Prompt - ${store.target} [${store.sessionID}] ${store.name}`;
+document.title = `${appName} Prompt - ${store.target} [${store.sessionID}] ${store.name}`;
 
 Promise.allSettled([
   store.setup(),

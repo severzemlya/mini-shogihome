@@ -5,7 +5,7 @@ export const en: Texts = {
   shogiHome: "ShogiHome",
   clear: "Clear",
   open: "Open",
-  openNewInstance: "Open New ShogiHome Instance",
+  openNewInstance: "Open New Mini ShogiHome Instance",
   saveOverwrite: "Overwrite",
   newRecord: "New Record",
   newRecordKeepInitialPosition: "New Record (Keep Initial Position)",
@@ -20,7 +20,6 @@ export const en: Texts = {
   recordFileBatchConversion: "Record File Batch Conversion",
   close: "Close",
   quit: "Quit",
-  reload: "Reload",
   editing: "Edit",
   copyAsKIF: "Copy (KIF)",
   copyAsKI2: "Copy (KI2)",
@@ -187,8 +186,6 @@ export const en: Texts = {
   blankLinePingInitialDelay: "Blank Line Ping Initial Delay",
   blankLinePingInterval: "Blank Line Ping Interval",
   logout: "Logout",
-  calculateJishogiPoints: "Calculate Jishogi Points",
-  jishogiPoints: "Jishogi Points",
   displayGameResults: "Display Game Results",
   interrupt: "Interrupt",
   stopGame: "Stop Game",
@@ -202,8 +199,6 @@ export const en: Texts = {
   blackWin: "Black Win",
   whiteWin: "White Win",
   all: "All",
-  others: "Others",
-  minRate: "Min Rate",
   mateSearch: "Mate Search",
   downloaded: "Downloaded",
   startMateSearch: "Start Mate Search",
@@ -787,10 +782,6 @@ export const en: Texts = {
   passwordWillSavedPlaintextBecauseOSSideEncryptionNotAvailable:
     "Password will saved as plaintext because OS side encryption is not available.",
   pleaseUncheckSaveHistoryIfNotWantSave: "Please uncheck Save History, if you don't want to save.",
-  floodgatePasswordShouldStartWithGameName: "Floodgate's password should start with game name.",
-  thisIsNotFloodgateOfficialGameName: "This is not Floodgate official game name.",
-  yourPasswordDoesNotMeetFloodgateRequirementsDoYouStillWantToContinue:
-    "Your password does not meet Floodgate's requirements. Do you still want to continue?",
   translationHelpNeeded: "We'd like your help to translate.",
   restartRequiredAfterLocaleChange: "You should restart this app to change the language.",
   confirmSwitchLanguage: (languageName: string) =>
@@ -949,7 +940,7 @@ export const en: Texts = {
   noRecordDatabaseFolders:
     "No folders are registered. Register folders containing records to search for precedents of the current position.",
   recordDatabaseIsReadOnly:
-    "Another ShogiHome is updating the record database. You can only view it here.",
+    "Another Mini ShogiHome is updating the record database. You can only view it here.",
   folderAlreadyRegistered: "This folder is already registered.",
   folderNotFound: "The folder was not found.",
   precedentPositionNotFound: "The position was not found. The record may have been changed.",

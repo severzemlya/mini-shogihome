@@ -1,6 +1,5 @@
 import api, { isNative } from "@/renderer/ipc/api.js";
 import {
-  Color,
   exportCSA,
   ImmutableRecord,
   Move,
@@ -13,10 +12,6 @@ import {
   exportKI2,
   RecordFormatType,
   exportJKFString,
-  countJishogiDeclarationPoint,
-  judgeJishogiDeclaration,
-  JishogiDeclarationRule,
-  countJishogiPoint,
   Position,
   exportBOD,
   InitialPositionType,
@@ -1760,63 +1755,6 @@ class Store {
       .importRecordFromRemoteURL(url)
       .catch((e) => useErrorStore().add(e))
       .finally(() => useBusyState().release());
-  }
-
-  showJishogiPoints(): void {
-    const position = this.recordManager.record.position;
-    const blackTotalPoint = countJishogiPoint(position, Color.BLACK);
-    const blackPoint = countJishogiDeclarationPoint(position, Color.BLACK);
-    const black24 = judgeJishogiDeclaration(
-      JishogiDeclarationRule.GENERAL24,
-      position,
-      Color.BLACK,
-    );
-    const black27 = judgeJishogiDeclaration(
-      JishogiDeclarationRule.GENERAL27,
-      position,
-      Color.BLACK,
-    );
-    const whiteTotalPoint = countJishogiPoint(position, Color.WHITE);
-    const whitePoint = countJishogiDeclarationPoint(position, Color.WHITE);
-    const white24 = judgeJishogiDeclaration(
-      JishogiDeclarationRule.GENERAL24,
-      position,
-      Color.WHITE,
-    );
-    const white27 = judgeJishogiDeclaration(
-      JishogiDeclarationRule.GENERAL27,
-      position,
-      Color.WHITE,
-    );
-    useMessageStore().enqueue({
-      text: t.jishogiPoints,
-      attachments: [
-        {
-          type: "list",
-          items: [
-            {
-              text: t.sente,
-              children: [
-                `Points (Total): ${blackTotalPoint}`,
-                `Points (Declaration): ${blackPoint}`,
-                `Rule-24: ${black24.toUpperCase()}`,
-                `Rule-27: ${black27.toUpperCase()}`,
-              ],
-            },
-            {
-              text: t.gote,
-              children: [
-                `Points (Total): ${whiteTotalPoint}`,
-                `Points (Declaration): ${whitePoint}`,
-                `Rule-24: ${white24.toUpperCase()}`,
-                `Rule-27: ${white27.toUpperCase()}`,
-              ],
-            },
-          ],
-        },
-      ],
-      withCopyButton: true,
-    });
   }
 
   get isMovableByUser() {

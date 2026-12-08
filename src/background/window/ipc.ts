@@ -1,3 +1,4 @@
+import { appName } from "@/common/app.js";
 import {
   BrowserWindow,
   dialog,
@@ -1032,7 +1033,7 @@ ipcMain.handle(
   Background.CREATE_DESKTOP_SHORTCUT_FOR_LAYOUT_PROFILE,
   async (event, uri: string, name: string) => {
     validateIPCSender(event.senderFrame);
-    const fileName = escapeFileName(`ShogiHome ${name}`);
+    const fileName = escapeFileName(`${appName} ${name}`);
     getAppLogger().debug(
       "create desktop shortcut for layout profile: uri=[%s] file=[%s]",
       uri,

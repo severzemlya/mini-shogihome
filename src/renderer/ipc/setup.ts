@@ -116,9 +116,6 @@ export function setup(): void {
       case MenuEvent.STOP_BATCH_ANALYSIS:
         store.stopBatchAnalysis();
         break;
-      case MenuEvent.SHARE:
-        store.showShareDialog();
-        break;
       case MenuEvent.EXPORT_POSITION_IMAGE:
         store.showExportBoardImageDialog();
         break;
@@ -272,9 +269,6 @@ export function setup(): void {
         break;
       case MenuEvent.LOGOUT:
         store.cancelCSAGame();
-        break;
-      case MenuEvent.CALCULATE_POINTS:
-        store.showJishogiPoints();
         break;
       case MenuEvent.DISPLAY_GAME_RESULTS:
         store.showGameResults();

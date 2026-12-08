@@ -17,7 +17,6 @@ export type Texts = {
   recordFileBatchConversion: string;
   close: string;
   quit: string;
-  reload: string;
   editing: string;
   copyAsKIF: string;
   copyAsKI2: string;
@@ -180,8 +179,6 @@ export type Texts = {
   blankLinePingInitialDelay: string;
   blankLinePingInterval: string;
   logout: string;
-  calculateJishogiPoints: string;
-  jishogiPoints: string;
   displayGameResults: string;
   interrupt: string;
   stopGame: string;
@@ -195,8 +192,6 @@ export type Texts = {
   blackWin: string;
   whiteWin: string;
   all: string;
-  others: string;
-  minRate: string;
   mateSearch: string;
   downloaded: string;
   startMateSearch: string;
@@ -767,9 +762,6 @@ export type Texts = {
   notSendPVOnStandardCSAProtocol: string;
   passwordWillSavedPlaintextBecauseOSSideEncryptionNotAvailable: string;
   pleaseUncheckSaveHistoryIfNotWantSave: string;
-  floodgatePasswordShouldStartWithGameName: string;
-  thisIsNotFloodgateOfficialGameName: string;
-  yourPasswordDoesNotMeetFloodgateRequirementsDoYouStillWantToContinue: string;
   translationHelpNeeded: string;
   restartRequiredAfterLocaleChange: string;
   confirmSwitchLanguage: (languageName: string) => string;

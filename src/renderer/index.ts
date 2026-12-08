@@ -20,6 +20,7 @@ import {
   ScatterController,
 } from "chart.js";
 import { LogLevel } from "@/common/log.js";
+import { appName } from "@/common/app.js";
 import { useAppSettings } from "./store/settings.js";
 import { setLanguage, t } from "@/common/i18n/index.js";
 import { default as dayjs } from "dayjs";
@@ -66,7 +67,6 @@ function updateTitle(path: string | undefined, unsaved: boolean) {
   if (!document) {
     return;
   }
-  const appName = t.shogiHome;
   const appVersion = appInfo.appVersion;
   if (isMobileWebApp()) {
     document.title = `${appName} Version ${appVersion} for Mobile Web Browser`;

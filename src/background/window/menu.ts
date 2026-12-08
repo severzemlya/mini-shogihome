@@ -118,7 +118,6 @@ function createMenuTemplate(window: BrowserWindow) {
         ),
         { type: "separator" },
         menuItem(t.batchConversion, MenuEvent.BATCH_CONVERSION, [AppState.NORMAL]),
-        menuItem(t.share, MenuEvent.SHARE, [AppState.NORMAL]),
         menuItem(
           t.exportPositionDiagram,
           MenuEvent.EXPORT_POSITION_IMAGE,
@@ -252,7 +251,6 @@ function createMenuTemplate(window: BrowserWindow) {
         { type: "separator" },
         menuItem(t.logout, MenuEvent.LOGOUT, [AppState.CSA_GAME]),
         { type: "separator" },
-        menuItem(t.calculateJishogiPoints, MenuEvent.CALCULATE_POINTS, null),
         menuItem(t.displayGameResults, MenuEvent.DISPLAY_GAME_RESULTS, [AppState.GAME]),
       ],
     },

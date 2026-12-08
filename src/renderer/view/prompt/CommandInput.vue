@@ -13,7 +13,7 @@
                   ? `\u25B6 ${t.csaServer}`
                   : `\u25B6 ${t.usiEngine}`,
             },
-            { value: CommandType.RECEIVE, label: `\u25C0 ${t.shogiHome}` },
+            { value: CommandType.RECEIVE, label: `\u25C0 ${appName}` },
           ]"
         />
         <input
@@ -53,6 +53,7 @@ import HorizontalSelector from "@/renderer/view/primitive/HorizontalSelector.vue
 import { computed, ref } from "vue";
 import ToggleButton from "@/renderer/view/primitive/ToggleButton.vue";
 import { t } from "@/common/i18n";
+import { appName } from "@/common/app";
 
 const store = useStore();
 const mode = ref<CommandType>(CommandType.SEND);

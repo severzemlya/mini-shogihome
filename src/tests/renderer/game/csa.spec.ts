@@ -632,6 +632,65 @@ describe("game/csa", () => {
     expect(recordManager.record.moves[5].move).toStrictEqual(specialMove(SpecialMoveType.RESIGN));
   });
 
+  describe("CSAGameManager/gameResult", () => {
+    // 自分は先手 (csaGameSummary.myColor = BLACK)。
+    // movesBeforeResult: 終局までに指された手数 (0: 先手番で終局, 1: 後手番で終局)
+    const cases = [
+      // 5五将棋では千日手は先手の負けとなる。
+      // 先手番で千日手が成立し、先手 (自分) の負け。
+      [CSASpecialMove.SENNICHITE, CSAGameResult.LOSE, 0, SpecialMoveType.FOUL_LOSE],
+      // 後手番で千日手が成立し、先手 (自分) の負け。
+      [CSASpecialMove.SENNICHITE, CSAGameResult.LOSE, 1, SpecialMoveType.FOUL_WIN],
+      // 勝敗が逆の場合もサーバーの判定に従う。
+      [CSASpecialMove.SENNICHITE, CSAGameResult.WIN, 0, SpecialMoveType.FOUL_WIN],
+      [CSASpecialMove.SENNICHITE, CSAGameResult.WIN, 1, SpecialMoveType.FOUL_LOSE],
+      // サーバーが引き分けを通知した場合は千日手として記録する。
+      [CSASpecialMove.SENNICHITE, CSAGameResult.DRAW, 0, SpecialMoveType.REPETITION_DRAW],
+      [CSASpecialMove.SENNICHITE, CSAGameResult.DRAW, 1, SpecialMoveType.REPETITION_DRAW],
+      [CSASpecialMove.SENNICHITE, CSAGameResult.CHUDAN, 1, SpecialMoveType.REPETITION_DRAW],
+      [CSASpecialMove.OUTE_SENNICHITE, CSAGameResult.WIN, 1, SpecialMoveType.FOUL_LOSE],
+      [CSASpecialMove.OUTE_SENNICHITE, CSAGameResult.LOSE, 0, SpecialMoveType.FOUL_LOSE],
+      [CSASpecialMove.ILLEGAL_MOVE, CSAGameResult.LOSE, 1, SpecialMoveType.FOUL_WIN],
+      [CSASpecialMove.RESIGN, CSAGameResult.WIN, 1, SpecialMoveType.RESIGN],
+      [CSASpecialMove.TIME_UP, CSAGameResult.LOSE, 0, SpecialMoveType.TIMEOUT],
+    ] as const;
+
+    it.each(cases)("%s/%s/moves=%d", async (move, gameResult, movesBeforeResult, expected) => {
+      const sessionID = Math.floor(Math.random() * 1000);
+      mockAPI.csaLogin.mockResolvedValueOnce(sessionID);
+      mockAPI.csaAgree.mockResolvedValueOnce();
+      mockAPI.csaMove.mockResolvedValue();
+      mockAPI.csaLogout.mockResolvedValueOnce();
+      const mockPlayer = createMockPlayer({
+        "position startpos": { usi: "5d5c" },
+      });
+      const mockPlayerBuilder = createMockPlayerBuilder({
+        [playerURI]: mockPlayer,
+      });
+      const recordManager = new RecordManager();
+      const manager = new CSAGameManager(recordManager, new Clock(), new Clock());
+      const mockHandlers = applyMockHandlers(manager);
+      await manager.login(csaGameSettings, mockPlayerBuilder);
+      await vi.runAllTimersAsync();
+      onCSAGameSummary(sessionID, csaGameSummary);
+      onCSAStart(sessionID, { black: { time: 600 }, white: { time: 600 } });
+      if (movesBeforeResult === 1) {
+        onCSAMove(sessionID, "+5453FU", { black: { time: 590 }, white: { time: 600 } });
+      }
+      expect(recordManager.record.position.color).toBe(
+        movesBeforeResult === 0 ? Color.BLACK : Color.WHITE,
+      );
+      onCSAGameResult(sessionID, move, gameResult);
+      vi.runOnlyPendingTimers();
+      expect(mockHandlers.onError).toBeCalledTimes(0);
+      expect(recordManager.record.moves).toHaveLength(movesBeforeResult + 2);
+      expect(recordManager.record.current.move).toStrictEqual(specialMove(expected));
+      expect(mockPlayer.gameover).toBeCalledTimes(1);
+      expect(mockAPI.csaLogout).toBeCalledTimes(1);
+      expect(mockHandlers.onClosed).toBeCalledTimes(1);
+    });
+  });
+
   it("CSAGameManager/invalidPosition", async () => {
     const sessionID = Math.floor(Math.random() * 1000);
     mockAPI.csaLogin.mockResolvedValueOnce(sessionID);

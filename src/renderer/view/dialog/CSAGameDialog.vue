@@ -91,11 +91,9 @@
             class="long-text"
             list="csa-server-host"
             type="text"
-            :placeholder="`${t.eg} ${floodgateDomain}`"
+            :placeholder="`${t.eg} localhost`"
           />
           <datalist id="csa-server-host">
-            <option :value="officialCSAServerDomain"></option>
-            <option :value="floodgateDomain"></option>
             <option value="localhost"></option>
             <option value="127.0.0.1"></option>
           </datalist>
@@ -128,12 +126,6 @@
         <div class="form-item">
           <div class="form-item-label-wide"></div>
           <ToggleButton v-model:value="revealPassword" :label="t.revealPassword" />
-        </div>
-        <div v-if="isFloodgate && !validFloodgatePassword" class="form-group warning">
-          <div class="note">{{ t.floodgatePasswordShouldStartWithGameName }}</div>
-        </div>
-        <div v-else-if="isFloodgate && !officialFloodgateGameName" class="form-group warning">
-          <div class="note">{{ t.thisIsNotFloodgateOfficialGameName }}</div>
         </div>
         <div v-if="!isEncryptionAvailable" class="form-group warning">
           <div class="note">
@@ -279,13 +271,6 @@ import { IconType } from "@/renderer/assets/icons";
 import { useErrorStore } from "@/renderer/store/error";
 import { useBusyState } from "@/renderer/store/busy";
 import { useMessageStore } from "@/renderer/store/message";
-import { useConfirmationStore } from "@/renderer/store/confirm";
-import {
-  floodgateDomain,
-  isOfficialFloodgateGameName,
-  isValidFloodgatePassword,
-  officialCSAServerDomain,
-} from "@/common/game/csa";
 import DialogFrame from "./DialogFrame.vue";
 import { qualityOfCsaProtocolSettingWikiPageURL } from "@/common/links/github";
 
@@ -332,16 +317,6 @@ const earlyPonderEnabled = computed(() => {
   return !!engines.value.getEngine(playerURI.value)?.enableEarlyPonder;
 });
 
-const isFloodgate = computed(() => csaGameSettings.value.server.host === floodgateDomain);
-
-const validFloodgatePassword = computed(() =>
-  isValidFloodgatePassword(csaGameSettings.value.server.password),
-);
-
-const officialFloodgateGameName = computed(() =>
-  isOfficialFloodgateGameName(csaGameSettings.value.server.password),
-);
-
 const buildPlayerSettings = (playerURI: string): PlayerSettings => {
   if (uri.isUSIEngine(playerURI) && engines.value.hasEngine(playerURI)) {
     const engine = engines.value.getEngine(playerURI) as USIEngine;
@@ -369,73 +344,54 @@ const buildConfig = (): CSAGameSettings => {
   };
 };
 
-const confirm = (action: () => void) => {
-  if (isFloodgate.value && !validFloodgatePassword.value) {
-    useConfirmationStore().show({
-      message: t.yourPasswordDoesNotMeetFloodgateRequirementsDoYouStillWantToContinue,
-      onOk: action,
-    });
-  } else {
-    action();
-  }
-};
-
 const onExportYAML = () => {
-  confirm(() => {
-    const settings = exportCSAGameSettingsForCLI(buildConfig(), appSettings);
-    if (settings instanceof Error) {
-      useErrorStore().add(settings);
-      return;
-    }
-    navigator.clipboard.writeText(YAML.stringify(settings));
-    messageStore.enqueue({
-      text: t.yamlFormatSettingsCopiedToClipboard,
-    });
+  const settings = exportCSAGameSettingsForCLI(buildConfig(), appSettings);
+  if (settings instanceof Error) {
+    useErrorStore().add(settings);
+    return;
+  }
+  navigator.clipboard.writeText(YAML.stringify(settings));
+  messageStore.enqueue({
+    text: t.yamlFormatSettingsCopiedToClipboard,
   });
 };
 
 const onExportJSON = () => {
-  confirm(() => {
-    const settings = exportCSAGameSettingsForCLI(buildConfig(), appSettings);
-    if (settings instanceof Error) {
-      useErrorStore().add(settings);
-      return;
-    }
-    navigator.clipboard.writeText(JSON.stringify(settings, null, 2));
-    messageStore.enqueue({
-      text: t.jsonFormatSettingsCopiedToClipboard,
-    });
+  const settings = exportCSAGameSettingsForCLI(buildConfig(), appSettings);
+  if (settings instanceof Error) {
+    useErrorStore().add(settings);
+    return;
+  }
+  navigator.clipboard.writeText(JSON.stringify(settings, null, 2));
+  messageStore.enqueue({
+    text: t.jsonFormatSettingsCopiedToClipboard,
   });
 };
 
 const onExportCommand = () => {
-  confirm(() => {
-    const settings = exportCSAGameSettingsForCLI(buildConfig(), appSettings);
-    if (settings instanceof Error) {
-      useErrorStore().add(settings);
-      return;
-    }
-    compressCSAGameSettingsForCLI(settings).then((compressed) => {
-      navigator.clipboard.writeText(`npx usi-csa-bridge --base64 ${compressed}`);
-      messageStore.enqueue({
-        text: t.usiCsaBridgeCommandCopiedToClipboard,
-      });
+  const settings = exportCSAGameSettingsForCLI(buildConfig(), appSettings);
+  if (settings instanceof Error) {
+    useErrorStore().add(settings);
+    return;
+  }
+  compressCSAGameSettingsForCLI(settings).then((compressed) => {
+    navigator.clipboard.writeText(`npx usi-csa-bridge --base64 ${compressed}`);
+    messageStore.enqueue({
+      text: t.usiCsaBridgeCommandCopiedToClipboard,
     });
   });
 };
 
 const onStart = () => {
-  confirm(() => {
-    const csaGameSettings = buildConfig();
-    const error = validateCSAGameSettings(csaGameSettings);
-    if (error) {
-      useErrorStore().add(error);
-    } else {
-      store.loginCSAGame(csaGameSettings, {
-        saveHistory: saveHistory.value,
-      });
-    }
-  });
+  const csaGameSettings = buildConfig();
+  const error = validateCSAGameSettings(csaGameSettings);
+  if (error) {
+    useErrorStore().add(error);
+  } else {
+    store.loginCSAGame(csaGameSettings, {
+      saveHistory: saveHistory.value,
+    });
+  }
 };
 
 const onCancel = () => {

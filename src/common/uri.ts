@@ -1,3 +1,4 @@
+import { appName } from "./app.js";
 import { t } from "./i18n/index.js";
 
 export const ES_HUMAN = "es://human";
@@ -26,7 +27,7 @@ export function basicEngineName(uri: string): string {
     case ES_BASIC_ENGINE_RANGING_ROOK_V1:
       return "Mini ShogiHome AI Lv.1";
     case ES_BASIC_ENGINE_RANDOM:
-      return `ShogiHome ${t.randomPlayer}`;
+      return `${appName} ${t.randomPlayer}`;
   }
   return uri.slice(ES_BASIC_ENGINE_PREFIX.length);
 }

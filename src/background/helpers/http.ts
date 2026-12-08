@@ -1,3 +1,4 @@
+import { userAgentProduct } from "@/common/app.js";
 import https from "node:https";
 import http from "node:http";
 import { getAppLogger } from "@/background/log.js";
@@ -43,7 +44,7 @@ export async function fetch(url: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const get = url.startsWith("http://") ? http.get : https.get;
     getAppLogger().debug(`fetch remote file: ${url}`);
-    const req = get(url, { headers: { "User-Agent": `ShogiHome/${getAppVersion()}` } });
+    const req = get(url, { headers: { "User-Agent": `${userAgentProduct}/${getAppVersion()}` } });
     req.setTimeout(5000, () => {
       reject(new Error(`request timeout: ${url}`));
       req.destroy();

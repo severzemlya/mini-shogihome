@@ -471,19 +471,21 @@ export class CSAGameManager {
       case CSASpecialMove.RESIGN:
         return SpecialMoveType.RESIGN;
       case CSASpecialMove.SENNICHITE:
+        // 5五将棋では千日手は先手の負けとなるため、サーバーが勝敗を通知した場合は反則として記録する。
+        // サーバーが引き分け (#DRAW) を通知した場合は従来通り千日手として記録する。
+        switch (gameResult) {
+          case CSAGameResult.WIN:
+          case CSAGameResult.LOSE:
+            return this.foulResultToSpecialMove(color, gameResult);
+        }
         return SpecialMoveType.REPETITION_DRAW;
       case CSASpecialMove.OUTE_SENNICHITE:
       case CSASpecialMove.ILLEGAL_MOVE:
       case CSASpecialMove.ILLEGAL_ACTION:
         switch (gameResult) {
           case CSAGameResult.WIN:
-            return color === this.gameSummary.myColor
-              ? SpecialMoveType.FOUL_WIN
-              : SpecialMoveType.FOUL_LOSE;
           case CSAGameResult.LOSE:
-            return color === this.gameSummary.myColor
-              ? SpecialMoveType.FOUL_LOSE
-              : SpecialMoveType.FOUL_WIN;
+            return this.foulResultToSpecialMove(color, gameResult);
         }
         break;
       case CSASpecialMove.TIME_UP:
@@ -498,6 +500,19 @@ export class CSAGameManager {
       return SpecialMoveType.DRAW;
     }
     return SpecialMoveType.INTERRUPT;
+  }
+
+  /**
+   * 自分の勝敗から、手番側の反則勝ち・反則負けを表す特殊な指し手を返す。
+   * FOUL_WIN/FOUL_LOSE は手番側 (color) から見た結果を表す。
+   */
+  private foulResultToSpecialMove(
+    color: Color,
+    gameResult: CSAGameResult.WIN | CSAGameResult.LOSE,
+  ): SpecialMoveType {
+    const myTurn = color === this.gameSummary.myColor;
+    const win = gameResult === CSAGameResult.WIN;
+    return myTurn === win ? SpecialMoveType.FOUL_WIN : SpecialMoveType.FOUL_LOSE;
   }
 
   onClose(): void {

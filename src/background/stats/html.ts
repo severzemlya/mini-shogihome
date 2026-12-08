@@ -1,3 +1,4 @@
+import { appName } from "@/common/app.js";
 import * as path from "node:path";
 import * as fs from "node:fs/promises";
 import { loadUSIEngines } from "@/background/settings.js";
@@ -30,7 +31,7 @@ function formatRow(label: string, value: string | number): string {
 
 async function generateUSIEngineStatsHTML(): Promise<string> {
   let html = "<html>\n";
-  html += "<head><title>ShogiHome Statistics</title></head>\n";
+  html += `<head><title>${appName} Statistics</title></head>\n`;
   html += "<body>\n";
 
   html += `<h1>${t.usiEngine}</h1>\n`;

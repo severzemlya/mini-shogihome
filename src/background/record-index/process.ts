@@ -3,6 +3,7 @@
 // ルートが 1 つも登録されていなければホストは起動しない (specs/record-index.md の「方針」)。
 // ホストが異常終了した場合は、次の呼び出しで起動し直す。
 
+import { appName } from "@/common/app.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -109,7 +110,7 @@ class RecordIndexHost {
   private async doLaunch(): Promise<UtilityProcess> {
     const appSettings = await loadAppSettings();
     const handle = utilityProcess.fork(getRecordIndexHostPath(), [], {
-      serviceName: "ShogiHome Record Index",
+      serviceName: `${appName} Record Index`,
       stdio: "pipe",
     });
     this.handle = handle;

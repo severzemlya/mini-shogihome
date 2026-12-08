@@ -21,9 +21,9 @@ function webAppManifest(pwa: BuildProfilePWA) {
     // id は既定では start_url から導かれる。本家と同じオリジンに特別版を置く場合、
     // これを分けないとインストール済みの PWA が同じものとして扱われる。
     ...(pwa.id ? { id: pwa.id } : {}),
-    name: pwa.name || "ShogiHome",
-    short_name: pwa.shortName || "ShogiHome",
-    description: pwa.description || "将棋の対局や棋譜の編集ができるアプリ",
+    name: pwa.name || "Mini ShogiHome",
+    short_name: pwa.shortName || "Mini ShogiHome",
+    description: pwa.description || "5五将棋の対局や棋譜の編集ができるアプリ",
     background_color: pwa.backgroundColor || "#2f4f4f",
     theme_color: pwa.themeColor || "#5f8f5f",
     display: "standalone" as const,

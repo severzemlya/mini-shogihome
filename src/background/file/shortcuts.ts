@@ -1,3 +1,4 @@
+import { appName } from "@/common/app.js";
 import fs from "node:fs";
 import path from "node:path";
 import child_process from "node:child_process";
@@ -31,7 +32,7 @@ async function createWindowsShortcut(dirname: string, name: string, args: string
     target: process.execPath,
     args: safeArgs,
     cwd: process.cwd(),
-    description: "Start ShogiHome with custom options",
+    description: `Start ${appName} with custom options`,
   });
   if (!ok) {
     throw new Error(`Failed to create shortcut: ${shortcutPath}`);

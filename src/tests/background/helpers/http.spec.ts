@@ -21,7 +21,7 @@ describe("helpsers/http", () => {
       server.listen(6173);
       const result = await fetch("http://localhost:6173/foo/bar.baz");
       expect(result).toBe("ハロー、ワールド!");
-      expect(userAgent).toBe("ShogiHome/1.2.3");
+      expect(userAgent).toBe("MiniShogiHome/1.2.3");
     } finally {
       server.close();
     }
