@@ -94,7 +94,9 @@ function setupServer() {
       res.end(JSON.stringify(releases));
       return;
     }
-    const match = req.url?.match(/^\/api\/repos\/severzemlya\/mini-shogihome\/releases\/tags\/v(.+)$/);
+    const match = req.url?.match(
+      /^\/api\/repos\/severzemlya\/mini-shogihome\/releases\/tags\/v(.+)$/,
+    );
     if (match) {
       server.apiAccessCount++;
       const version = decodeURIComponent(match[1]);
