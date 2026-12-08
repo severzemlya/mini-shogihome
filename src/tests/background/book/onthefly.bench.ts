@@ -45,8 +45,8 @@ function generateEntries(n: number): Map<string, BookEntry> {
     seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
     return seed % m;
   };
-  const files = "123456789";
-  const ranks = "abcdefghi";
+  const files = "12345";
+  const ranks = "abcde";
   const entries = new Map<string, BookEntry>();
   while (entries.size < n) {
     const pos = new Position();
@@ -54,7 +54,7 @@ function generateEntries(n: number): Map<string, BookEntry> {
       const candidates: Move[] = [];
       for (let i = 0; i < 400 && candidates.length < 3 + (ply >> 2); i++) {
         const usi =
-          files[rnd(9)] + ranks[rnd(9)] + files[rnd(9)] + ranks[rnd(9)] + (rnd(4) ? "" : "+");
+          files[rnd(5)] + ranks[rnd(5)] + files[rnd(5)] + ranks[rnd(5)] + (rnd(4) ? "" : "+");
         const move = pos.createMoveByUSI(usi);
         if (move && pos.isValidMove(move) && !candidates.some((c) => c.usi === move.usi)) {
           candidates.push(move);
@@ -161,7 +161,7 @@ describe("background/book on-the-fly", async () => {
         name: "save (merge)",
         setup: async () => {
           await open();
-          await updateBookMove(defaultBookSession, sfens[0], { usi: "1g1f", count: 1 });
+          await updateBookMove(defaultBookSession, sfens[0], { usi: "3e2d", count: 1 });
         },
         fn: () => saveBook(defaultBookSession, path.join(tmpdir, "out" + extensions[format])),
       },

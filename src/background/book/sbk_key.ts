@@ -59,7 +59,10 @@ export function positionToSbkKey(position: ImmutablePosition): Uint32Array {
   };
   for (let index = 0; index < SQUARE_COUNT; index++) {
     const piece = position.board.at(Square.all[index]);
-    write(piece ? ((piece.color === Color.BLACK ? 0 : 1) << 4) | PIECE_TYPE_CODE[piece.type] : 0, 5);
+    write(
+      piece ? ((piece.color === Color.BLACK ? 0 : 1) << 4) | PIECE_TYPE_CODE[piece.type] : 0,
+      5,
+    );
   }
   write(position.color === Color.BLACK ? 0 : 1, 1);
   for (const hand of [position.blackHand, position.whiteHand]) {

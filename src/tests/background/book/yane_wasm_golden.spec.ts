@@ -39,7 +39,7 @@ const yaneGoldenCases = [
 // 変換 (出力の拡張子で変換先の形式を決める)
 const exportCases = [
   { name: "yaneuraou-exported.sbk", input: "src/tests/testdata/book/yaneuraou.db" },
-  { name: "shogigui02-exported.db", input: "src/tests/testdata/book/shogigui02.sbk" },
+  { name: "minishogi02-exported.db", input: "src/tests/testdata/book/minishogi02.sbk" },
 ];
 
 function compareWithGolden(name: string, actual: Buffer) {

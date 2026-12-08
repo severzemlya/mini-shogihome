@@ -59,7 +59,7 @@ describe("background/book Apery (backend=wasm)", () => {
     const invalidPath = path.join(tmpdir, "invalid.bin");
     fs.writeFileSync(invalidPath, Buffer.concat([fs.readFileSync(bookPath), Buffer.alloc(3)]));
     await openBook(defaultBookSession, invalidPath, { backend: "wasm" });
-    await updateBookMove(defaultBookSession, initialSfen, { usi: "1g1f" });
+    await updateBookMove(defaultBookSession, initialSfen, { usi: "4e4d" });
     await expect(saveBook(defaultBookSession, path.join(tmpdir, "out.bin"))).rejects.toThrow(
       "Invalid Apery book format",
     );
@@ -67,15 +67,15 @@ describe("background/book Apery (backend=wasm)", () => {
 
   // 元のファイルの回数との合計が範囲外になる場合も、書き出し始める前にエラーにする
   it("merged count is out of range", async () => {
-    const sfen = "lnsgkgsnl/1r5b1/pppppp1pp/6p2/9/2P4P1/PP1PPPP1P/1B5R1/LNSGKGSNL w - 4";
+    const sfen = "r1sgk/2b1p/P4/4B/KGS1R w - 4";
     const book = AperyWasmBook.open(bookPath);
     try {
-      expect(book.search(sfen)?.moves.find((m) => m.usi === "4c4d")?.count).toBe(69);
+      expect(book.search(sfen)?.moves.find((m) => m.usi === "5a5c")?.count).toBe(69);
       const output = new PassThrough();
       let written = 0;
       output.on("data", (chunk: Buffer) => (written += chunk.length));
       const patches = new Map([
-        [hash(sfen), { type: "patch" as const, moves: [{ usi: "4c4d", count: 65535 - 68 }] }],
+        [hash(sfen), { type: "patch" as const, moves: [{ usi: "5a5c", count: 65535 - 68 }] }],
       ]);
       await expect(book.store(patches, output)).rejects.toThrow("out of range");
       expect(written).toBe(0);
@@ -89,7 +89,7 @@ describe("background/book Apery (backend=wasm)", () => {
 
   it("crash while searching", async () => {
     await openBook(defaultBookSession, bookPath, { backend: "wasm" });
-    await updateBookMove(defaultBookSession, initialSfen, { usi: "1g1f" });
+    await updateBookMove(defaultBookSession, initialSfen, { usi: "4e4d" });
     const closeSync = vi.spyOn(fs, "closeSync");
     vi.spyOn(AperyWasmBook.prototype, "search").mockImplementation(() => {
       throw new BookWasmCrashError("test");
@@ -105,7 +105,7 @@ describe("background/book Apery (backend=wasm)", () => {
 
   it("crash while saving", async () => {
     await openBook(defaultBookSession, bookPath, { backend: "wasm" });
-    await updateBookMove(defaultBookSession, initialSfen, { usi: "1g1f" });
+    await updateBookMove(defaultBookSession, initialSfen, { usi: "4e4d" });
     vi.spyOn(AperyWasmBook.prototype, "store").mockRejectedValue(new BookWasmCrashError("test"));
     const outPath = path.join(tmpdir, "out.bin");
     await expect(saveBook(defaultBookSession, outPath)).rejects.toThrow(

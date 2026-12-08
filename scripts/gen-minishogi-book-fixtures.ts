@@ -333,7 +333,9 @@ async function generateApery(): Promise<void> {
   );
   // 4 手目 (分岐のある局面) の値は使わない
   const counts = [100, 100, 1, 0, 1, 1, 23, 1, 1, 1, 1, 1, 1, 1, 1, 1, 100, 1, 1];
-  const scores = [30, -30, 100, 0, -100, 100, 0, 100, -100, -100, 100, -100, 100, 100, -100, 100, 30, -100, 100];
+  const scores = [
+    30, -30, 100, 0, -100, 100, 0, 100, -100, -100, 100, -100, 100, 100, -100, 100, 30, -100, 100,
+  ];
   const entries = new Map<bigint, BookEntry>();
   const position = Position.newBySFEN(InitialPositionSFEN.STANDARD)!;
   for (let i = 0; i < line.length; i++) {

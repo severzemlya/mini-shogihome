@@ -59,7 +59,7 @@ describe("background/book YBB (backend=wasm) golden", () => {
     { name: "yaneuraou-ybb-exported.db", input: "src/tests/testdata/book/yaneuraou.ybb" },
     { name: "yaneuraou-ybb-exported.sbk", input: "src/tests/testdata/book/yaneuraou.ybb" },
     { name: "yaneuraou-db-exported.ybb", input: "src/tests/testdata/book/yaneuraou.db" },
-    { name: "shogigui02-exported.ybb", input: "src/tests/testdata/book/shogigui02.sbk" },
+    { name: "minishogi02-exported.ybb", input: "src/tests/testdata/book/minishogi02.sbk" },
   ]) {
     it(name, async () => {
       await openBook(defaultBookSession, input, { backend: "wasm" });

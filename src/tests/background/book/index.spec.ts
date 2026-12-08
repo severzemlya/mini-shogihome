@@ -995,6 +995,79 @@ sfen rbsgk/4p/P4/5/KGSBR w - 1
     });
   });
 
+  // 5x5 の局面を全ての形式の間で変換できる (Apery 形式からの変換は除く)
+  describe("exportBook between all formats", () => {
+    const initialSfen = "rbsgk/4p/5/P4/KGSBR b - 1";
+    const sources = [
+      { format: "yane2016", path: "src/tests/testdata/book/yaneuraou.db" },
+      { format: "ybb", path: "src/tests/testdata/book/yaneuraou.ybb" },
+      { format: "sbk", path: "src/tests/testdata/book/minishogi01.sbk" },
+    ] as const;
+    const targets = [
+      { format: "yane2016", ext: "db" },
+      { format: "sbk", ext: "sbk" },
+      { format: "ybb", ext: "ybb" },
+      { format: "apery", ext: "bin" },
+    ] as const;
+    for (const backend of ["js", "wasm"] as const) {
+      for (const source of sources) {
+        for (const target of targets) {
+          if (source.format === target.format) {
+            continue;
+          }
+          it(`${source.format} → ${target.format} (backend=${backend})`, async () => {
+            await openBook(defaultBookSession, source.path, { backend });
+            const expected = (await searchBookMoves(defaultBookSession, initialSfen)).map(
+              (move) => move.usi,
+            );
+            expect(expected.length).toBeGreaterThan(0);
+            const outPath = path.join(tmpdir, `all-${backend}-${source.format}.${target.ext}`);
+            await exportBook(defaultBookSession, outPath, target.format);
+            expect(fs.statSync(outPath).size).toBeGreaterThan(0);
+            await openBook(defaultBookSession, outPath, { backend });
+            const actual = (await searchBookMoves(defaultBookSession, initialSfen)).map(
+              (move) => move.usi,
+            );
+            expect(actual).toEqual(expected);
+          });
+        }
+      }
+    }
+
+    // 5x5 の盤で解析できない局面や指し手は、黙って捨てずにエラーにする
+    // (やねうら王形式は盤の大きさによらず読み書きできるため、9x9 の局面を含みうる)
+    const invalidBooks = [
+      {
+        name: "9x9 position",
+        lines: [
+          "sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1",
+          "7g7f none 0 0 1",
+        ],
+        error: /Invalid SFEN/,
+      },
+      {
+        name: "9x9 move",
+        lines: [`sfen ${initialSfen}`, "7g7f none 0 0 1", "2e1d none 0 0 1"],
+        error: /Invalid (USI|book) move: 7g7f/,
+      },
+    ];
+    for (const backend of ["js", "wasm"] as const) {
+      for (const { name, lines, error } of invalidBooks) {
+        for (const target of targets.slice(1)) {
+          it(`${name} → ${target.format} (backend=${backend}): throws`, async () => {
+            const inputPath = path.join(tmpdir, `invalid-${backend}.db`);
+            fs.writeFileSync(inputPath, ["#YANEURAOU-DB2016 1.00", ...lines, ""].join("\n"));
+            await openBook(defaultBookSession, inputPath, { backend });
+            const outPath = path.join(tmpdir, `invalid-${backend}.${target.ext}`);
+            await expect(exportBook(defaultBookSession, outPath, target.format)).rejects.toThrow(
+              error,
+            );
+          });
+        }
+      }
+    }
+  });
+
   describe("searchBookEntry", () => {
     it("yaneuraou.db (in-memory)", async () => {
       await openBook(defaultBookSession, "src/tests/testdata/book/yaneuraou.db");

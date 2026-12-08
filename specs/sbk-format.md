@@ -28,6 +28,9 @@
 - 参照される中間ノード/子ノードでは `Position` を省略可能（空文字/未設定）。
 - `Position` を保持する場合の文字列形式は SFEN（`board side hand moveCount`）。
 - `moveCount` は実運用上 `1` が使われることが多い。
+- Mini ShogiHome では局面は 5五将棋 (5x5) の SFEN で、`Position` を持たない先頭の State は
+  5五将棋の初期局面 (`rbsgk/4p/5/P4/KGSBR b - 1`) とみなす。5x5 として解析できない `Position` はエラーにする。
+  マスの番号・保存時のエラーなどは [book-minishogi.md](book-minishogi.md) を参照。
 
 ## 3. 数値フィールドの扱い
 

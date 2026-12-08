@@ -621,7 +621,8 @@ export async function loadSbkBook(data: Buffer | Uint8Array | string): Promise<S
     if (!pos) {
       throw invalidPositionError(rootState.Position);
     }
-    const stack: { state: SBookState; moves: (Move | null)[]; index: number; lastMove?: Move }[] = [];
+    const stack: { state: SBookState; moves: (Move | null)[]; index: number; lastMove?: Move }[] =
+      [];
     const moves = rootState.Moves.map((m) => fromSbkMove(pos, m.Move));
     stack.push({ state: rootState, moves, index: 0 });
     addEntry(rootState.Position, rootState, moves);

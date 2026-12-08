@@ -33,8 +33,8 @@ function random(seed: number) {
 // 乱数で指して局面と指し手を作る
 function generatePositions(seed: number, n: number): { sfen: string; usis: string[] }[] {
   const { rnd } = random(seed);
-  const files = "123456789";
-  const ranks = "abcdefghi";
+  const files = "12345";
+  const ranks = "abcde";
   const result = new Map<string, string[]>();
   while (result.size < n) {
     const pos = new Position();
@@ -42,7 +42,7 @@ function generatePositions(seed: number, n: number): { sfen: string; usis: strin
       const candidates: Move[] = [];
       for (let i = 0; i < 300 && candidates.length < 1 + rnd(5); i++) {
         const usi =
-          files[rnd(9)] + ranks[rnd(9)] + files[rnd(9)] + ranks[rnd(9)] + (rnd(4) ? "" : "+");
+          files[rnd(5)] + ranks[rnd(5)] + files[rnd(5)] + ranks[rnd(5)] + (rnd(4) ? "" : "+");
         const move = pos.createMoveByUSI(usi);
         if (move && pos.isValidMove(move) && !candidates.some((c) => c.usi === move.usi)) {
           candidates.push(move);
@@ -98,7 +98,7 @@ function generatePatches(seed: number, sfens: string[]): Map<bigint, BookEntry> 
     entries.set(hash(sfen), {
       type: pick(["normal", "patch"]),
       moves: Array.from({ length: rnd(4) }, () => ({
-        usi: pick(["7g7f", "2g2f", "1g1f", "P*5e"]),
+        usi: pick(["2e1d", "5d5c", "4e4d", "P*3c"]),
         count: pick([undefined, 0, 3, 2.5, NaN, 65535]),
         score: pick([undefined, 0, 5, -7, 2.5, -2.5, -0.4, NaN]),
       })),
@@ -200,7 +200,7 @@ describe("[transition] background/book Apery: WebAssembly equals JavaScript", ()
   for (const [input, mode] of [
     ["src/tests/testdata/book/yaneuraou.db", "in-memory"],
     ["src/tests/testdata/book/yaneuraou.db", "on-the-fly"],
-    ["src/tests/testdata/book/shogigui02.sbk", "on-the-fly"],
+    ["src/tests/testdata/book/minishogi02.sbk", "on-the-fly"],
     ["src/tests/testdata/book/yaneuraou.ybb", "on-the-fly"],
   ]) {
     it(`export to apery: ${input} (${mode})`, async () => {
@@ -216,6 +216,36 @@ describe("[transition] background/book Apery: WebAssembly equals JavaScript", ()
       );
       expect(outputs.wasm.length).toBeGreaterThan(0);
       expect(outputs.wasm).toBe(outputs.js);
+    });
+  }
+
+  // 5x5 の盤の外のマスを含む指し手は書き出せない (黙って捨てずにエラーにする)
+  for (const usi of ["7g7f", "1e1f", "P*6a"]) {
+    it(`invalid move: ${usi}`, async () => {
+      const bookPath = "src/tests/testdata/book/apery.bin";
+      const size = fs.statSync(bookPath).size;
+      const file = await fs.promises.open(bookPath, "r");
+      const wasm = AperyWasmBook.open(bookPath);
+      const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+      try {
+        const patches = new Map<bigint, BookEntry>([
+          [hash("rbsgk/4p/5/P4/KGSBR b - 1"), { type: "patch", moves: [{ usi, count: 1 }] }],
+        ]);
+        const jsError = await mergeAperyBook(
+          file.createReadStream({ autoClose: false, start: 0 }),
+          { format: "apery", entries: structuredClone(patches) },
+          new PassThrough().resume(),
+        ).then(() => "resolved", message);
+        const wasmError = await wasm
+          .store(structuredClone(patches), new PassThrough().resume())
+          .then(() => "resolved", message);
+        expect(jsError).toContain(`Invalid USI move: ${usi}`);
+        expect(wasmError).toContain(`Invalid USI move: ${usi}`);
+        expect(size).toBeGreaterThan(0);
+      } finally {
+        wasm.close();
+        await file.close();
+      }
     });
   }
 });

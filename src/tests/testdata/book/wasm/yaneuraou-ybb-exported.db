@@ -1,49 +1,47 @@
 #YANEURAOU-DB2016 1.00
-sfen lnsgkgsnl/1r5b1/p1pppp1pp/1p4p2/7P1/2P6/PP1PPPP1P/1B5R1/LNSGKGSNL w - 1
-8d8e none 0 none 1
-sfen lnsgkgsnl/1r5b1/p1pppp1pp/1p4p2/9/2P4P1/PP1PPPP1P/1B5R1/LNSGKGSNL b - 1
-2f2e none 0 none 2
-sfen lnsgkgsnl/1r5b1/p1pppp1pp/1p4p2/9/2PP5/PP2PPPPP/1B5R1/LNSGKGSNL b - 1
-2h6h none 0 none 1
-sfen lnsgkgsnl/1r5b1/p1ppppppp/1p7/9/2P4P1/PP1PPPP1P/1B5R1/LNSGKGSNL w - 1
-3c3d none 0 none 1
-8d8e none 0 none 1
-sfen lnsgkgsnl/1r5b1/p1ppppppp/1p7/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL b - 1
-2g2f none 0 none 1
-sfen lnsgkgsnl/1r5b1/p1ppppppp/1p7/9/7P1/PPPPPPP1P/1B5R1/LNSGKGSNL b - 1
-7g7f none 0 none 1
-sfen lnsgkgsnl/1r5b1/p1ppppppp/9/1p7/2P4P1/PP1PPPP1P/1B5R1/LNSGKGSNL b - 1
-8h7g none 0 none 1
-sfen lnsgkgsnl/1r5b1/p1ppppppp/9/1p7/2P4P1/PPBPPPP1P/7R1/LNSGKGSNL w - 1
-3c3d none 0 none 1
-sfen lnsgkgsnl/1r5b1/pppppp1pp/6p2/9/2P4P1/PP1PPPP1P/1B5R1/LNSGKGSNL w - 1
-2b8h+ none 0 none 
-4c4d none 0 none 
-4a3b none 0 none 
-8c8d none 0 none 1
-sfen lnsgkgsnl/1r5b1/pppppp1pp/6p2/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL b - 1
-6g6f none 0 none 1
-sfen lnsgkgsnl/1r5b1/pppppp1pp/6p2/9/2PP5/PP2PPPPP/1B5R1/LNSGKGSNL w - 1
-8c8d none 0 none 1
-sfen lnsgkgsnl/1r5b1/pppppp1pp/6p2/9/3P5/PPP1PPPPP/1BS4R1/LN1GKGSNL w - 1
-7a6b none 0 none 
-8c8d none 0 none 
-8b3b none 0 none 
+sfen r1sgk/2b1p/3B1/P4/KGS1R w - 1
+3b4c none 0 none 1
+sfen r1sgk/2b1p/5/P1S1B/KG2R w - 1
 3a4b none 0 none 
-sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1
-8c8d none 30 12 10
-3c3d none 0 none 2
-4a3b none 0 none 
-sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/7P1/PPPPPPP1P/1B5R1/LNSGKGSNL w - 1
-8c8d none 0 none 1
-sfen lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1
-5g5f none 0 none 1
-#中飛車
-2g2f none 0 27 1
-7g7f none 0 25 3
-2h7h none -55 22 
-3g3f none -74 18 
-sfen lnsgkgsnl/1r7/p1ppp1bpp/1p3pp2/7P1/2P6/PP1PPPP1P/1B3S1R1/LNSGKG1NL b - 1
-7i6h none 0 none 
-3g3f none 0 none 
-6i7h none 0 none 
+1b1c none 0 none 1
+5a4a none 0 none 
+3b4c none 0 none 
+sfen r1sgk/2b1p/5/P3B/KGS1R b - 1
+3e3d none 0 none 1
+sfen r1sgk/2b2/4p/P1S1B/KG2R b - 1
+1e2e none 0 none 1
+4e4d none 0 none 1
+sfen r1sgk/2b2/4p/PGS1B/K3R w - 1
+2a2b none 0 none 1
+sfen r1sgk/2b2/P3p/4B/KGS1R b - 1
+1d2c none 0 none 1
+sfen r1sgk/4p/1b1B1/P4/KGS1R b - 1
+2c4a+ none 0 none 
+2c3b none 0 none 
+5d5c none 0 none 
+2c3d none 0 none 1
+sfen r1sgk/4p/1b3/P1B2/KGS1R w - 1
+4c3b none 0 none 1
+sfen rbsgk/4p/5/P3B/KGS1R w - 1
+4a3b none 0 none 2
+1b1c none 30 12 10
+3a3b none 0 none 
+sfen rbsgk/4p/5/P4/KGSBR b - 1
+3e3d none 0 none 1
+#銀上がり
+2e1d none 0 27 3
+5d5c none 0 25 1
+1e1c none -55 22 
+4e4d none -74 18 
+sfen rbsgk/4p/P4/5/KGSBR w - 1
+1b1c none 0 none 1
+sfen rbsgk/5/4p/P1S1B/KG2R w - 1
+4a3b none 0 none 1
+sfen rbsgk/5/4p/P3B/KGS1R b - 1
+3e3d none 0 none 1
+sfen rbsgk/5/P3p/4B/KGS1R w - 1
+4a1d none 0 none 
+5a5c none 0 none 
+4a3b none 0 none 1
+sfen rbsgk/5/P3p/5/KGSBR b - 1
+2e1d none 0 none 1

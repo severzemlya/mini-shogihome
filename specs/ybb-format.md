@@ -7,6 +7,9 @@
 
 https://github.com/yaneurao/YaneuraOu-ScriptCollection/blob/main/BookMinerCpp/docs/04-ybb.md
 
+Mini ShogiHome では局面のキーに 5五将棋用の Packed SFEN の方言 (5x5 の盤を 9x9 の盤の 1-5 筋・一-五段に置く) を使う。
+詳細は [book-minishogi.md](book-minishogi.md) を参照。
+
 ## ファイル全体の構成
 
 ファイル全体は次の順序で要素が並んでいます。

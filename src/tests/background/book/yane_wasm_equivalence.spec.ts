@@ -41,7 +41,7 @@ function generateBook(seed: number, shuffle = false): { content: Buffer; keys: s
   while (boards.size < n) {
     let board = "";
     for (let i = 0; i < 3 + rnd(20); i++) {
-      board += pick(["l", "n", "s", "g", "k", "P", "+P", "1", "9", "/", "r", "B"]);
+      board += pick(["b", "s", "g", "k", "P", "+P", "1", "5", "/", "r", "B"]);
     }
     boards.add(board);
   }
@@ -83,8 +83,8 @@ function generateBook(seed: number, shuffle = false): { content: Buffer; keys: s
       }
       const moves = rnd(8) === 0 ? 300 + rnd(300) : rnd(5);
       for (let i = 0; i < moves; i++) {
-        const usi = pick(["7g7f", "2b8h+", "P*5e", "1a1b", "9i9h+"]);
-        const usi2 = pick(["none", "3c3d", "", "P*2d"]);
+        const usi = pick(["2e1d", "1d4a+", "P*3c", "1a1b", "5e5d+"]);
+        const usi2 = pick(["none", "4a3b", "", "P*2d"]);
         const score = pick(["none", "", "12", "-30", "abc", "+5", "1e3"]);
         const depth = pick(["none", "", "20", "0"]);
         const count = pick(["", "1", "999", "x"]);
@@ -100,7 +100,7 @@ function generateBook(seed: number, shuffle = false): { content: Buffer; keys: s
           block.push(pick(["#move comment", "", "free text", "#"]));
         }
         if (rnd(30) === 0) {
-          block.push("7g7fx not a move");
+          block.push("2e1dx not a move");
         }
       }
     }
@@ -125,14 +125,14 @@ function generatePatches(seed: number, keys: string[]): Map<string, BookEntry> {
   const { rnd, pick } = random(seed * 7 + 1);
   const entries = new Map<string, BookEntry>();
   for (let i = 0; i < 1 + rnd(20); i++) {
-    const key = rnd(2) === 0 && keys.length > 0 ? pick(keys) : `new${rnd(1000)}/9 b - 1`;
+    const key = rnd(2) === 0 && keys.length > 0 ? pick(keys) : `new${rnd(1000)}/5 b - 1`;
     const number = () => pick([undefined, 0, 5, -7, 2.5, -2.5, -0.4, NaN, 1e21, 123456789]);
     entries.set(key, {
       type: pick(["normal", "patch"]),
       comment: pick([undefined, "", "patched", "a\nb"]),
       moves: Array.from({ length: rnd(4) }, () => ({
-        usi: pick(["7g7f", "2g2f", "1g1f"]),
-        usi2: pick([undefined, "", "8c8d"]),
+        usi: pick(["2e1d", "5d5c", "3e2d"]),
+        usi2: pick([undefined, "", "1b1c"]),
         score: number(),
         depth: number(),
         count: number(),
@@ -173,7 +173,7 @@ describe("[transition] background/book YaneuraOu: WebAssembly equals JavaScript"
         const wasm = YaneWasmBook.open(filePath);
         try {
           // 検索
-          for (const key of [...keys, "0/9 b - 1", "zzz w - 1", ""]) {
+          for (const key of [...keys, "0/5 b - 1", "zzz w - 1", ""]) {
             const expected = await searchYaneuraOuBookMovesOnTheFly(key, file, content.length);
             expect(wasm.search(key), key).toEqual(expected);
           }
@@ -252,7 +252,7 @@ describe("[transition] background/book YaneuraOu: WebAssembly equals JavaScript"
       const wasm = await YaneWasmBook.load(filePath);
       // 検索
       expect(wasm.entryCount).toBe(js.size);
-      for (const key of [...keys, "0/9 b - 1", "zzz w - 1", ""]) {
+      for (const key of [...keys, "0/5 b - 1", "zzz w - 1", ""]) {
         expect(wasm.search(key), key).toEqual(js.get(key));
       }
       // 書き出し
@@ -313,8 +313,8 @@ describe("[transition] background/book YaneuraOu: WebAssembly equals JavaScript"
 
   // SBK 形式からやねうら王形式への変換結果が一致する
   for (const input of [
-    "src/tests/testdata/book/shogigui01.sbk",
-    "src/tests/testdata/book/shogigui02.sbk",
+    "src/tests/testdata/book/minishogi01.sbk",
+    "src/tests/testdata/book/minishogi02.sbk",
     "src/tests/testdata/book/sbk-merge.sbk",
     "src/tests/testdata/book/two-roots.sbk",
   ]) {
@@ -334,13 +334,12 @@ describe("[transition] background/book YaneuraOu: WebAssembly equals JavaScript"
   // 途中の局面から始まり、元の局面に戻る循環だけからなる定跡 (循環の外に局面が無い)。
   // 互いにつながらない 2 つの循環を含む (先頭の State 以外の循環にもルート局面が必要になる)
   function writeLoopBook(): { filePath: string; moves: [string, string][] } {
-    const starts = [
-      "lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1",
-      "lnsgkgsnl/1r5b1/ppppppppp/9/9/7P1/PPPPPPP1P/1B5R1/LNSGKGSNL w - 1",
+    const loops = [
+      { start: "rbsgk/4p/P4/5/KGSBR w - 1", usis: ["4a3b", "2e1d", "3b4a", "1d2e"] },
+      { start: "rbsgk/4p/5/P3R/KGSB1 w - 1", usis: ["4a3b", "1d1c", "3b4a", "1c1d"] },
     ];
-    const usis = ["8b7b", "2h3h", "7b8b", "3h2h"];
     const lines: [string, string][] = [];
-    for (const start of starts) {
+    for (const { start, usis } of loops) {
       const pos = Position.newBySFEN(start) as Position;
       for (const usi of usis) {
         lines.push([pos.sfen, usi]);

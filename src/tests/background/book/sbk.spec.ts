@@ -13,6 +13,9 @@ import { mergeBookEntries, SbkBook } from "@/background/book/types.js";
 import { SBook } from "@/background/book/proto/sbk.js";
 import { getTempPathForTesting } from "@/background/proc/env.js";
 
+// 期待値ファイル (*-copy.sbk, *-copy-otf.sbk) は次のコマンドで更新する。
+//   UPDATE_GOLDEN=1 npx vitest run src/tests/background/book/sbk.spec.ts
+
 async function storeToBuffer(book: SbkBook): Promise<Buffer> {
   const pass = new PassThrough();
   const chunks: Buffer[] = [];
@@ -43,9 +46,12 @@ describe("background/book/sbk", () => {
         await storeSbkBook(book, pass);
         await finished;
 
-        const outputHex = Buffer.concat(chunks).toString("hex");
+        const output = Buffer.concat(chunks);
+        if (process.env.UPDATE_GOLDEN && input !== expected) {
+          fs.writeFileSync(`src/tests/testdata/book/${expected}`, output);
+        }
         const expectedHex = fs.readFileSync(`src/tests/testdata/book/${expected}`).toString("hex");
-        expect(outputHex).toBe(expectedHex);
+        expect(output.toString("hex")).toBe(expectedHex);
       });
     }
   });
@@ -69,9 +75,12 @@ describe("background/book/sbk", () => {
         await storeSbkBook(book, pass);
         await finished;
 
-        const outputHex = Buffer.concat(chunks).toString("hex");
+        const output = Buffer.concat(chunks);
+        if (process.env.UPDATE_GOLDEN && input !== expected) {
+          fs.writeFileSync(`src/tests/testdata/book/${expected}`, output);
+        }
         const expectedHex = fs.readFileSync(`src/tests/testdata/book/${expected}`).toString("hex");
-        expect(outputHex).toBe(expectedHex);
+        expect(output.toString("hex")).toBe(expectedHex);
       });
     }
   });
@@ -170,7 +179,9 @@ describe("background/book/sbk", () => {
       const output = await storeToBuffer(book);
 
       // 元の指し手は削除されていないため、編集していない遷移先に Position を書き出さない
-      expect(SBook.decode(output).BookStates.map((state) => state.Position)).not.toContain(after2e1d);
+      expect(SBook.decode(output).BookStates.map((state) => state.Position)).not.toContain(
+        after2e1d,
+      );
       const reloaded = await loadSbkBook(output);
       // 元の指し手は残り、パッチの指し手が追加される
       const moves = reloaded.entries.get(initial)?.moves.map((m) => m.usi);

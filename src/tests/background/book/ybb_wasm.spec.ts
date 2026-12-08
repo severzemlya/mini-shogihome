@@ -55,7 +55,7 @@ describe("background/book YBB (backend=wasm)", () => {
 
   it("crash while searching", async () => {
     await openBook(defaultBookSession, bookPath, { backend: "wasm" });
-    await updateBookMove(defaultBookSession, initialSfen, { usi: "1g1f" });
+    await updateBookMove(defaultBookSession, initialSfen, { usi: "3e2d" });
     const closeSync = vi.spyOn(fs, "closeSync");
     vi.spyOn(YbbWasmBook.prototype, "search").mockImplementation(() => {
       throw new BookWasmCrashError("test");
@@ -71,7 +71,7 @@ describe("background/book YBB (backend=wasm)", () => {
 
   it("crash while saving", async () => {
     await openBook(defaultBookSession, bookPath, { backend: "wasm" });
-    await updateBookMove(defaultBookSession, initialSfen, { usi: "1g1f" });
+    await updateBookMove(defaultBookSession, initialSfen, { usi: "3e2d" });
     vi.spyOn(YbbWasmBook.prototype, "store").mockRejectedValue(new BookWasmCrashError("test"));
     const outPath = path.join(tmpdir, "out.ybb");
     await expect(saveBook(defaultBookSession, outPath)).rejects.toThrow(

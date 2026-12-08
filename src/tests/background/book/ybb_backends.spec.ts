@@ -38,7 +38,7 @@ describe.each(backends)("background/book YBB on-the-fly (backend=%s)", (backend)
   it("open and search", async () => {
     expect(await open(defaultBookSession, bookPath)).toBe("on-the-fly");
     const entry = await searchBookEntry(defaultBookSession, initialSfen);
-    expect(entry?.moves.map((m) => m.usi)).toEqual(["2g2f", "7g7f", "5g5f", "2h7h", "3g3f"]);
+    expect(entry?.moves.map((m) => m.usi)).toEqual(["2e1d", "5d5c", "3e3d", "1e1c", "4e4d"]);
     expect(entry?.moves[0]).toMatchObject({ score: 63, depth: 27 });
     expect(entry?.minPly).toBe(1);
     // 存在しない局面
@@ -92,7 +92,7 @@ describe.each(backends)("background/book YBB on-the-fly (backend=%s)", (backend)
     const target = out("overwrite.ybb");
     fs.copyFileSync(original, target);
     await open(defaultBookSession, target);
-    await updateBookMove(defaultBookSession, initialSfen, { usi: "1g1f", count: 3 });
+    await updateBookMove(defaultBookSession, initialSfen, { usi: "3e2d", count: 3 });
     if (backend === "js") {
       // [js] JavaScript 版の On-the-fly モードでは開いているファイルに上書きできない
       await expect(saveBook(defaultBookSession, target)).rejects.toThrow();
@@ -111,14 +111,14 @@ describe.each(backends)("background/book YBB on-the-fly (backend=%s)", (backend)
     // 保存したファイルを開き直して、続けて編集・上書き保存できる
     expect(
       (await searchBookEntry(defaultBookSession, initialSfen))?.moves.map((m) => m.usi),
-    ).toContain("1g1f");
-    await updateBookMove(defaultBookSession, initialSfen, { usi: "9g9f", count: 1 });
+    ).toContain("3e2d");
+    await updateBookMove(defaultBookSession, initialSfen, { usi: "4e3d", count: 1 });
     await saveBook(defaultBookSession, target);
     const { session } = await openBookAsNewSession(target, { forceOnTheFly: true, backend });
     try {
       const usis = (await searchBookEntry(session, initialSfen))?.moves.map((m) => m.usi);
-      expect(usis).toContain("1g1f");
-      expect(usis).toContain("9g9f");
+      expect(usis).toContain("3e2d");
+      expect(usis).toContain("4e3d");
     } finally {
       closeBookSession(session);
     }
@@ -126,7 +126,7 @@ describe.each(backends)("background/book YBB on-the-fly (backend=%s)", (backend)
 
   it("values out of range", async () => {
     await open(defaultBookSession, bookPath);
-    await updateBookMove(defaultBookSession, initialSfen, { usi: "1g1f", score: 40000 });
+    await updateBookMove(defaultBookSession, initialSfen, { usi: "3e2d", score: 40000 });
     await expect(saveBook(defaultBookSession, out("out-of-range.ybb"))).rejects.toThrow(
       "out of range",
     );

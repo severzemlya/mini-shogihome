@@ -34,8 +34,8 @@ function random(seed: number) {
 // 乱数で指して局面と指し手を作る
 function generatePositions(seed: number, n: number): { sfen: string; usis: string[] }[] {
   const { rnd } = random(seed);
-  const files = "123456789";
-  const ranks = "abcdefghi";
+  const files = "12345";
+  const ranks = "abcde";
   const result = new Map<string, string[]>();
   while (result.size < n) {
     const pos = new Position();
@@ -43,7 +43,7 @@ function generatePositions(seed: number, n: number): { sfen: string; usis: strin
       const candidates: Move[] = [];
       for (let i = 0; i < 300 && candidates.length < 1 + rnd(5); i++) {
         const usi =
-          files[rnd(9)] + ranks[rnd(9)] + files[rnd(9)] + ranks[rnd(9)] + (rnd(4) ? "" : "+");
+          files[rnd(5)] + ranks[rnd(5)] + files[rnd(5)] + ranks[rnd(5)] + (rnd(4) ? "" : "+");
         const move = pos.createMoveByUSI(usi);
         if (move && pos.isValidMove(move) && !candidates.some((c) => c.usi === move.usi)) {
           candidates.push(move);
@@ -92,7 +92,7 @@ function generatePatches(seed: number, keys: string[]): Map<string, BookEntry> {
     entries.set(key, {
       type: pick(["normal", "patch"]),
       moves: Array.from({ length: rnd(4) }, () => ({
-        usi: pick(["7g7f", "2g2f", "1g1f", "P*5e"]),
+        usi: pick(["2e1d", "5d5c", "4e4d", "P*3c"]),
         score: pick([undefined, 0, 5, -7, 2.5, -2.5, -0.4, NaN, 32767]),
         depth: pick([undefined, 0, 3, 1.5, NaN]),
       })),
@@ -229,7 +229,7 @@ describe("[transition] background/book YBB: WebAssembly equals JavaScript", () =
   for (const [input, mode] of [
     ["src/tests/testdata/book/yaneuraou.db", "in-memory"],
     ["src/tests/testdata/book/yaneuraou.db", "on-the-fly"],
-    ["src/tests/testdata/book/shogigui02.sbk", "on-the-fly"],
+    ["src/tests/testdata/book/minishogi02.sbk", "on-the-fly"],
   ]) {
     it(`export to ybb: ${input} (${mode})`, async () => {
       const outputs = await runBoth(

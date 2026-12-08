@@ -19,7 +19,7 @@ import { t } from "@/common/i18n/index.js";
 import { initialSfen } from "@/tests/mock/book_ops.js";
 
 const tmpdir = path.join(getTempPathForTesting(), "book/sbk-wasm-crash");
-const bookPath = "src/tests/testdata/book/shogigui02.sbk";
+const bookPath = "src/tests/testdata/book/minishogi02.sbk";
 
 describe("background/book SBK (backend=wasm) crash", () => {
   beforeAll(() => {
@@ -53,7 +53,7 @@ describe("background/book SBK (backend=wasm) crash", () => {
     await openBook(defaultBookSession, bookPath, { backend: "wasm" });
     vi.spyOn(SbkWasmBook, "open").mockRejectedValueOnce(new BookWasmCrashError("test"));
     await expect(
-      openBook(defaultBookSession, "src/tests/testdata/book/shogigui01.sbk", { backend: "wasm" }),
+      openBook(defaultBookSession, "src/tests/testdata/book/minishogi01.sbk", { backend: "wasm" }),
     ).rejects.toThrow(t.wasmBookCrashedOnOpen);
     // 開いていた定跡はそのまま残る
     expect(getBookInfo(defaultBookSession).path).toBe(bookPath);
@@ -62,12 +62,12 @@ describe("background/book SBK (backend=wasm) crash", () => {
 
   it("crash while searching (with unsaved changes)", async () => {
     await openBook(defaultBookSession, bookPath, { backend: "wasm" });
-    await updateBookMove(defaultBookSession, initialSfen, { usi: "1g1f", count: 1 });
+    await updateBookMove(defaultBookSession, initialSfen, { usi: "3e2d", count: 1 });
     expect(isBookUnsaved(defaultBookSession)).toBe(true);
     vi.spyOn(SbkWasmBook.prototype, "search").mockImplementation(() => {
       throw new BookWasmCrashError("test");
     });
-    const after = "lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1";
+    const after = "rbsgk/4p/5/P3B/KGS1R w - 1";
     await expect(searchBookEntry(defaultBookSession, after)).rejects.toThrow(
       t.wasmBookCrashedAndClosed + t.unsavedBookChangesWereLost + t.openedBookFileWasNotModified,
     );
@@ -90,7 +90,7 @@ describe("background/book SBK (backend=wasm) crash", () => {
 
   it("crash while saving", async () => {
     await openBook(defaultBookSession, bookPath, { backend: "wasm" });
-    await updateBookMove(defaultBookSession, initialSfen, { usi: "1g1f", count: 1 });
+    await updateBookMove(defaultBookSession, initialSfen, { usi: "3e2d", count: 1 });
     vi.spyOn(SbkWasmBook.prototype, "store").mockRejectedValue(new BookWasmCrashError("test"));
     const outPath = path.join(tmpdir, "out.sbk");
     await expect(saveBook(defaultBookSession, outPath)).rejects.toThrow(

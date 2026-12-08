@@ -17,7 +17,13 @@ import {
 } from "@/background/book/index.js";
 import { getTempPathForTesting } from "@/background/proc/env.js";
 import { BookBackend, defaultBookSession } from "@/common/book.js";
-import { after76, editBook, initialSfen, snapshotBook, yaneFields } from "@/tests/mock/book_ops.js";
+import {
+  after2e1d,
+  editBook,
+  initialSfen,
+  snapshotBook,
+  yaneFields,
+} from "@/tests/mock/book_ops.js";
 
 const tmpdir = path.join(getTempPathForTesting(), "book/yane-backends");
 
@@ -54,11 +60,11 @@ describe.each(cases)(
       it(`open and search: ${source}`, async () => {
         expect(await open(defaultBookSession, source)).toBe(mode);
         const entry = await searchBookEntry(defaultBookSession, initialSfen);
-        expect(entry?.moves.map((m) => m.usi)).toEqual(["2g2f", "7g7f", "5g5f", "2h7h", "3g3f"]);
-        expect(entry?.moves[0]).toMatchObject({ usi2: "3c3d", score: 63, depth: 27 });
+        expect(entry?.moves.map((m) => m.usi)).toEqual(["2e1d", "5d5c", "3e3d", "1e1c", "4e4d"]);
+        expect(entry?.moves[0]).toMatchObject({ usi2: "4a3b", score: 63, depth: 27 });
         expect(entry?.moves[0].comment).toBe("multi line comment 1\nmulti line comment 2");
         expect(entry?.moves[1].comment).toBe("single line comment");
-        expect((await searchBookEntry(defaultBookSession, after76))?.moves).toHaveLength(3);
+        expect((await searchBookEntry(defaultBookSession, after2e1d))?.moves).toHaveLength(3);
         // 存在しない局面
         expect(
           await searchBookEntry(defaultBookSession, initialSfen.replace(" b - 1", " w - 1")),
@@ -89,18 +95,18 @@ describe.each(cases)(
 
     it("remove moves and comments, and save", async () => {
       await open(defaultBookSession, "src/tests/testdata/book/yaneuraou.db");
-      await removeBookMove(defaultBookSession, initialSfen, "7g7f");
-      await updateBookPositionComment(defaultBookSession, after76, "comment\nof after76");
-      await updateBookMove(defaultBookSession, after76, { usi: "1c1d", count: 5, comment: "x" });
+      await removeBookMove(defaultBookSession, initialSfen, "5d5c");
+      await updateBookPositionComment(defaultBookSession, after2e1d, "comment\nof after2e1d");
+      await updateBookMove(defaultBookSession, after2e1d, { usi: "3a2b", count: 5, comment: "x" });
       await saveBook(defaultBookSession, out("removed.db"));
 
       const { session } = await openBookAsNewSession(out("removed.db"), options);
       try {
         const initial = await searchBookEntry(session, initialSfen);
-        expect(initial?.moves.map((m) => m.usi)).toEqual(["2g2f", "5g5f", "2h7h", "3g3f"]);
-        const entry = await searchBookEntry(session, after76);
-        expect(entry?.comment).toBe("comment\nof after76");
-        expect(entry?.moves.at(-1)).toMatchObject({ usi: "1c1d", count: 5, comment: "x" });
+        expect(initial?.moves.map((m) => m.usi)).toEqual(["2e1d", "3e3d", "1e1c", "4e4d"]);
+        const entry = await searchBookEntry(session, after2e1d);
+        expect(entry?.comment).toBe("comment\nof after2e1d");
+        expect(entry?.moves.at(-1)).toMatchObject({ usi: "3a2b", count: 5, comment: "x" });
       } finally {
         closeBookSession(session);
       }
@@ -109,7 +115,7 @@ describe.each(cases)(
     it("overwrite the opened file", async () => {
       fs.copyFileSync("src/tests/testdata/book/yaneuraou.db", out("overwrite.db"));
       await open(defaultBookSession, out("overwrite.db"));
-      await updateBookMove(defaultBookSession, initialSfen, { usi: "1g1f", count: 3 });
+      await updateBookMove(defaultBookSession, initialSfen, { usi: "3e2d", count: 3 });
       if (backend === "js" && mode === "on-the-fly") {
         // [js] JavaScript 版の On-the-fly モードでは開いているファイルに上書きできない
         await expect(saveBook(defaultBookSession, out("overwrite.db"))).rejects.toThrow();
@@ -123,7 +129,7 @@ describe.each(cases)(
       if (mode === "in-memory") {
         // in-memory モードでは保存先が開いているファイルになるため、開き直す
         await open(defaultBookSession, out("overwrite.db"));
-        await updateBookMove(defaultBookSession, initialSfen, { usi: "1g1f", count: 3 });
+        await updateBookMove(defaultBookSession, initialSfen, { usi: "3e2d", count: 3 });
       }
       await saveBook(defaultBookSession, out("overwrite.db"));
       expect(getBookInfo(defaultBookSession).unsaved).toBe(false);
@@ -133,13 +139,13 @@ describe.each(cases)(
       // 一時ファイルは残らない
       expect(fs.readdirSync(dir).filter((name) => name.endsWith(".tmp"))).toEqual([]);
       // 続けて編集・上書き保存できる
-      await updateBookMove(defaultBookSession, initialSfen, { usi: "9g9f", count: 1 });
+      await updateBookMove(defaultBookSession, initialSfen, { usi: "4e3d", count: 1 });
       await saveBook(defaultBookSession, out("overwrite.db"));
       const { session } = await openBookAsNewSession(out("overwrite.db"), options);
       try {
         const entry = await searchBookEntry(session, initialSfen);
-        expect(entry?.moves.map((m) => m.usi)).toContain("1g1f");
-        expect(entry?.moves.map((m) => m.usi)).toContain("9g9f");
+        expect(entry?.moves.map((m) => m.usi)).toContain("3e2d");
+        expect(entry?.moves.map((m) => m.usi)).toContain("4e3d");
         expect(entry?.moves).toHaveLength(7);
       } finally {
         closeBookSession(session);
@@ -148,7 +154,7 @@ describe.each(cases)(
 
     it("save as another file", async () => {
       await open(defaultBookSession, "src/tests/testdata/book/yaneuraou.db");
-      await updateBookMove(defaultBookSession, initialSfen, { usi: "1g1f", count: 3 });
+      await updateBookMove(defaultBookSession, initialSfen, { usi: "3e2d", count: 3 });
       await saveBook(defaultBookSession, out("save-as.db"));
       // in-memory モードでは保存先が開いているファイルになる
       expect(getBookInfo(defaultBookSession).path).toBe(
@@ -165,9 +171,9 @@ describe.each(cases)(
       const count = getBookInfo(defaultBookSession).entryCount as number;
       expect(count).toBeGreaterThan(0);
       // 既存の局面の編集は数を変えず、新たな局面の追加は数を増やす
-      await updateBookMove(defaultBookSession, initialSfen, { usi: "1g1f", count: 3 });
+      await updateBookMove(defaultBookSession, initialSfen, { usi: "3e2d", count: 3 });
       expect(getBookInfo(defaultBookSession).entryCount).toBe(count);
-      await updateBookMove(defaultBookSession, "9/9/9/9/9/9/9/9/9 b - 1", { usi: "1g1f" });
+      await updateBookMove(defaultBookSession, "5/5/5/5/5 b - 1", { usi: "3e2d" });
       expect(getBookInfo(defaultBookSession).entryCount).toBe(count + 1);
     });
 
@@ -177,9 +183,9 @@ describe.each(cases)(
         [
           "#YANEURAOU-DB2016 1.00",
           `sfen ${initialSfen}`,
-          "7g7f none 0 0 1",
-          `sfen ${after76}`,
-          "8c8d none 0 0 1",
+          "2e1d none 0 0 1",
+          `sfen ${after2e1d}`,
+          "4a3b none 0 0 1",
           "",
         ].join("\n"),
       );
@@ -191,14 +197,14 @@ describe.each(cases)(
       }
       // in-memory モードでは整列されていないファイルも開ける
       await open(defaultBookSession, out("not-ordered.db"));
-      expect((await searchBookEntry(defaultBookSession, initialSfen))?.moves[0].usi).toBe("7g7f");
-      expect((await searchBookEntry(defaultBookSession, after76))?.moves[0].usi).toBe("8c8d");
+      expect((await searchBookEntry(defaultBookSession, initialSfen))?.moves[0].usi).toBe("2e1d");
+      expect((await searchBookEntry(defaultBookSession, after2e1d))?.moves[0].usi).toBe("4a3b");
     });
 
     it("invalid header", async () => {
       fs.writeFileSync(
         out("invalid-header.db"),
-        ["#YANEURAOU-DB2016 2.00", `sfen ${initialSfen}`, "7g7f none 0 0 1", ""].join("\n"),
+        ["#YANEURAOU-DB2016 2.00", `sfen ${initialSfen}`, "2e1d none 0 0 1", ""].join("\n"),
       );
       if (mode === "in-memory") {
         // in-memory モードでは開く時にエラーになる
@@ -209,7 +215,7 @@ describe.each(cases)(
       }
       // On-the-fly モードでは保存する時にエラーになる
       await open(defaultBookSession, out("invalid-header.db"));
-      await updateBookMove(defaultBookSession, initialSfen, { usi: "2g2f", count: 1 });
+      await updateBookMove(defaultBookSession, initialSfen, { usi: "5d5c", count: 1 });
       await expect(saveBook(defaultBookSession, out("invalid-header-out.db"))).rejects.toThrow(
         "Unsupported book header",
       );

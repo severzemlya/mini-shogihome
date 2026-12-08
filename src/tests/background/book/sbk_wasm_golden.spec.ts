@@ -26,8 +26,8 @@ describe("background/book SBK (backend=wasm) golden", () => {
   });
 
   const cases = [
-    { name: "shogigui01-edited.sbk", input: "src/tests/testdata/book/shogigui01.sbk" },
-    { name: "shogigui02-edited.sbk", input: "src/tests/testdata/book/shogigui02.sbk" },
+    { name: "minishogi01-edited.sbk", input: "src/tests/testdata/book/minishogi01.sbk" },
+    { name: "minishogi02-edited.sbk", input: "src/tests/testdata/book/minishogi02.sbk" },
     { name: "sbk-merge-edited.sbk", input: "src/tests/testdata/book/sbk-merge.sbk" },
     { name: "new-edited.sbk", input: undefined },
   ];

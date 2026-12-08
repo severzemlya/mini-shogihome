@@ -19,7 +19,7 @@ import { aperyFields, editBook, initialSfen, snapshotBook } from "@/tests/mock/b
 
 const tmpdir = path.join(getTempPathForTesting(), "book/apery-backends");
 const bookPath = "src/tests/testdata/book/apery.bin";
-const searchSfen = "lnsgkgsnl/1r5b1/pppppp1pp/6p2/9/2P4P1/PP1PPPP1P/1B5R1/LNSGKGSNL w - 4";
+const searchSfen = "r1sgk/2b1p/P4/4B/KGS1R w - 4";
 
 const backends: BookBackend[] = ["wasm", "js"];
 
@@ -43,9 +43,9 @@ describe.each(backends)("background/book Apery on-the-fly (backend=%s)", (backen
     expect(await open(defaultBookSession, bookPath)).toBe("on-the-fly");
     const entry = await searchBookEntry(defaultBookSession, searchSfen);
     expect(entry?.moves).toEqual([
-      { usi: "4c4d", score: -30, count: 69 },
-      { usi: "3d3e", score: -50, count: 23 },
-      { usi: "2c2d", score: -100, count: 8 },
+      { usi: "5a5c", score: -30, count: 69 },
+      { usi: "3b2c", score: -50, count: 23 },
+      { usi: "1b1c", score: -100, count: 8 },
     ]);
     // 存在しない局面
     expect(
@@ -92,7 +92,7 @@ describe.each(backends)("background/book Apery on-the-fly (backend=%s)", (backen
     const target = out("overwrite.bin");
     fs.copyFileSync(original, target);
     await open(defaultBookSession, target);
-    await updateBookMove(defaultBookSession, initialSfen, { usi: "1g1f", count: 3 });
+    await updateBookMove(defaultBookSession, initialSfen, { usi: "4e4d", count: 3 });
     if (backend === "js") {
       // [js] JavaScript 版の On-the-fly モードでは開いているファイルに上書きできない
       await expect(saveBook(defaultBookSession, target)).rejects.toThrow();
@@ -109,14 +109,14 @@ describe.each(backends)("background/book Apery on-the-fly (backend=%s)", (backen
     // 保存したファイルを開き直して、続けて編集・上書き保存できる
     expect(
       (await searchBookEntry(defaultBookSession, initialSfen))?.moves.map((m) => m.usi),
-    ).toContain("1g1f");
-    await updateBookMove(defaultBookSession, initialSfen, { usi: "9g9f", count: 1 });
+    ).toContain("4e4d");
+    await updateBookMove(defaultBookSession, initialSfen, { usi: "1e1c", count: 1 });
     await saveBook(defaultBookSession, target);
     const { session } = await openBookAsNewSession(target, { forceOnTheFly: true, backend });
     try {
       const usis = (await searchBookEntry(session, initialSfen))?.moves.map((m) => m.usi);
-      expect(usis).toContain("1g1f");
-      expect(usis).toContain("9g9f");
+      expect(usis).toContain("4e4d");
+      expect(usis).toContain("1e1c");
     } finally {
       closeBookSession(session);
     }
@@ -124,7 +124,7 @@ describe.each(backends)("background/book Apery on-the-fly (backend=%s)", (backen
 
   it("values out of range", async () => {
     await open(defaultBookSession, bookPath);
-    await updateBookMove(defaultBookSession, initialSfen, { usi: "1g1f", count: 70000 });
+    await updateBookMove(defaultBookSession, initialSfen, { usi: "4e4d", count: 70000 });
     await expect(saveBook(defaultBookSession, out("out-of-range.bin"))).rejects.toThrow(
       "out of range",
     );

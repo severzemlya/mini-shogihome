@@ -55,7 +55,7 @@ describe("background/book Apery (backend=wasm) golden", () => {
   // 他の形式からの変換
   for (const { name, input } of [
     { name: "yaneuraou-db-exported.bin", input: "src/tests/testdata/book/yaneuraou.db" },
-    { name: "shogigui02-exported.bin", input: "src/tests/testdata/book/shogigui02.sbk" },
+    { name: "minishogi02-exported.bin", input: "src/tests/testdata/book/minishogi02.sbk" },
     { name: "yaneuraou-ybb-exported.bin", input: "src/tests/testdata/book/yaneuraou.ybb" },
   ]) {
     it(name, async () => {

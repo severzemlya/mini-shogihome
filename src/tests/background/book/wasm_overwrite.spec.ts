@@ -24,7 +24,7 @@ import { initialSfen } from "@/tests/mock/book_ops.js";
 const tmpdir = path.join(getTempPathForTesting(), "book/wasm-overwrite");
 
 const cases = [
-  { format: "sbk", source: "src/tests/testdata/book/shogigui01.sbk", wasm: SbkWasmBook },
+  { format: "sbk", source: "src/tests/testdata/book/minishogi01.sbk", wasm: SbkWasmBook },
   { format: "yane2016", source: "src/tests/testdata/book/yaneuraou.db", wasm: YaneWasmBook },
   { format: "ybb", source: "src/tests/testdata/book/yaneuraou.ybb", wasm: YbbWasmBook },
   { format: "apery", source: "src/tests/testdata/book/apery.bin", wasm: AperyWasmBook },
@@ -42,7 +42,7 @@ describe.each(cases)("background/book overwrite (backend=wasm, format=$format)",
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(target, original);
     await openBook(defaultBookSession, target, { forceOnTheFly: true, backend: "wasm" });
-    await updateBookMove(defaultBookSession, initialSfen, { usi: "9g9f", count: 3 });
+    await updateBookMove(defaultBookSession, initialSfen, { usi: "4e3d", count: 3 });
   });
 
   afterEach(() => {
@@ -58,10 +58,10 @@ describe.each(cases)("background/book overwrite (backend=wasm, format=$format)",
     expect(tempFiles()).toEqual([]);
     expect(getBookInfo(defaultBookSession)).toMatchObject({ path: target, unsaved: true });
     vi.restoreAllMocks();
-    expect(await usis()).toContain("9g9f");
+    expect(await usis()).toContain("4e3d");
     // 改めて保存できる
     await saveBook(defaultBookSession, target);
-    expect(await usis()).toContain("9g9f");
+    expect(await usis()).toContain("4e3d");
   });
 
   it("error while closing the temporary file", async () => {
@@ -78,7 +78,7 @@ describe.each(cases)("background/book overwrite (backend=wasm, format=$format)",
     expect(tempFiles()).toEqual([]);
     expect(getBookInfo(defaultBookSession)).toMatchObject({ path: target, unsaved: true });
     vi.restoreAllMocks();
-    expect(await usis()).toContain("9g9f");
+    expect(await usis()).toContain("4e3d");
   });
 
   it("crash while writing", async () => {
@@ -100,7 +100,7 @@ describe.each(cases)("background/book overwrite (backend=wasm, format=$format)",
     expect(fs.readFileSync(target)).toEqual(original);
     expect(tempFiles()).toEqual([]);
     expect(getBookInfo(defaultBookSession)).toMatchObject({ path: target, unsaved: true });
-    expect(await usis()).toContain("9g9f");
+    expect(await usis()).toContain("4e3d");
     vi.restoreAllMocks();
     await saveBook(defaultBookSession, target);
     expect(getBookInfo(defaultBookSession).unsaved).toBe(false);
@@ -134,7 +134,7 @@ describe.each(cases)("background/book overwrite (backend=wasm, format=$format)",
     expect(getBookInfo(defaultBookSession).path).toBeUndefined();
     vi.restoreAllMocks();
     await openBook(defaultBookSession, target, { forceOnTheFly: true, backend: "wasm" });
-    expect(await usis()).toContain("9g9f");
+    expect(await usis()).toContain("4e3d");
   });
 
   // 書き出し中の一時ファイルは所有者だけが読み書きできる
@@ -167,12 +167,12 @@ describe.each(cases)("background/book overwrite (backend=wasm, format=$format)",
     const linkPath = path.join(linkDir, path.basename(target));
     fs.chmodSync(target, 0o640);
     await openBook(defaultBookSession, linkPath, { forceOnTheFly: true, backend: "wasm" });
-    await updateBookMove(defaultBookSession, initialSfen, { usi: "9g9f", count: 3 });
+    await updateBookMove(defaultBookSession, initialSfen, { usi: "4e3d", count: 3 });
     await saveBook(defaultBookSession, linkPath);
     expect(fs.lstatSync(linkDir).isSymbolicLink()).toBe(true);
     expect(fs.readFileSync(target)).not.toEqual(original);
     expect(fs.statSync(target).mode & 0o777).toBe(0o640);
     expect(tempFiles()).toEqual([]);
-    expect(await usis()).toContain("9g9f");
+    expect(await usis()).toContain("4e3d");
   });
 });
