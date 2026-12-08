@@ -281,8 +281,8 @@ export type Texts = {
   pieceStandOpacity: string;
   recordOpacity: string;
   handPieceOrder: string;
-  rookGoldKnightToLeft: string;
-  rookGoldKnightToRight: string;
+  rookGoldToLeft: string;
+  rookGoldToRight: string;
   promotionSelector: string;
   centeredHorizontal: string;
   promoteFirstVertical: string;

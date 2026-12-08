@@ -40,15 +40,19 @@ export const boardParams = {
   },
 };
 
+// mini-shogihome: 5五将棋の持ち駒は飛・角・金・銀・歩の 5 種類だけなので、駒台は 3 段で構成する。
+// (本将棋の 4 段構成から桂・香の段を除き、残りの段を駒台の高さいっぱいに広げる。)
 export const handParams = {
   width: 288,
   height: 360,
-  // 飛角・金銀・桂香のペアは HandPieceOrder.STRONGER_TO_LEFT の配置で定義し、
+  rows: 3,
+  // 飛角・金銀のペアは HandPieceOrder.STRONGER_TO_LEFT の配置で定義し、
   // STRONGER_TO_RIGHT の場合は HandLayoutBuilder 側で列を反転する。
+  // width が 0 の駒 (5五将棋に無い桂・香や、持ち駒にならない駒) は表示しない。
   black: {
-    pawn: { row: 3, column: 0, width: 2 },
-    lance: { row: 2, column: 1, width: 1 },
-    knight: { row: 2, column: 0, width: 1 },
+    pawn: { row: 2, column: 0, width: 2 },
+    lance: { row: 0, column: 0, width: 0 },
+    knight: { row: 0, column: 0, width: 0 },
     silver: { row: 1, column: 1, width: 1 },
     gold: { row: 1, column: 0, width: 1 },
     bishop: { row: 0, column: 1, width: 1 },
@@ -63,12 +67,12 @@ export const handParams = {
   },
   white: {
     pawn: { row: 0, column: 0, width: 2 },
-    lance: { row: 1, column: 0, width: 1 },
-    knight: { row: 1, column: 1, width: 1 },
-    silver: { row: 2, column: 0, width: 1 },
-    gold: { row: 2, column: 1, width: 1 },
-    bishop: { row: 3, column: 0, width: 1 },
-    rook: { row: 3, column: 1, width: 1 },
+    lance: { row: 0, column: 0, width: 0 },
+    knight: { row: 0, column: 0, width: 0 },
+    silver: { row: 1, column: 0, width: 1 },
+    gold: { row: 1, column: 1, width: 1 },
+    bishop: { row: 2, column: 0, width: 1 },
+    rook: { row: 2, column: 1, width: 1 },
     king: { row: 0, column: 0, width: 0 },
     promPawn: { row: 0, column: 0, width: 0 },
     promLance: { row: 0, column: 0, width: 0 },
@@ -159,13 +163,20 @@ export const standardViewParams = {
   },
 };
 
+// mini-shogihome: 5五将棋の持ち駒は 5 種類なので、駒台の大きさは本将棋と同じまま 5 マスに等分し、
+// 駒をマスの中央に配置する。
+const minishogiHandPieceKinds = 5;
+
+const compactHandHeight = 728;
+const compactHandSquareHeight = compactHandHeight / minishogiHandPieceKinds;
+
 export const compactHandParams = {
   width: 95,
-  height: 728,
+  height: compactHandHeight,
   squareWidth: 95,
-  squareHeight: 104,
+  squareHeight: compactHandSquareHeight,
   leftPiecePadding: 3.4,
-  topPiecePadding: 5.7,
+  topPiecePadding: (compactHandSquareHeight - commonParams.piece.height) / 2,
 };
 
 export const compactViewParams = {
@@ -228,12 +239,15 @@ export const compactViewParams = {
   },
 };
 
+const portraitHandWidth = 664;
+const portraitHandSquareWidth = portraitHandWidth / minishogiHandPieceKinds;
+
 export const portraitHandParams = {
-  width: 664,
+  width: portraitHandWidth,
   height: 104,
-  squareWidth: 94.85,
+  squareWidth: portraitHandSquareWidth,
   squareHeight: 104,
-  leftPiecePadding: 3.4,
+  leftPiecePadding: (portraitHandSquareWidth - commonParams.piece.width) / 2,
   topPiecePadding: 5.7,
 };
 

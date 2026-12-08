@@ -73,10 +73,12 @@ export enum PieceStandImageType {
   CUSTOM_IMAGE = "custom-image",
 }
 
-// 持ち駒の飛角・金銀・桂香のペアについて、対局者から向かってどちらを左に置くか。
+// 持ち駒の飛角・金銀のペアについて、対局者から向かってどちらを左に置くか。
+// (mini-shogihome: 5五将棋には桂・香が無い。駒を 1 列に並べるポートレイトの駒台では、
+//  STRONGER_TO_LEFT なら対局者から見て左から飛・角・金・銀・歩、STRONGER_TO_RIGHT ならその逆順に並べる。)
 export enum HandPieceOrder {
-  STRONGER_TO_LEFT = "strongerToLeft", // 飛・金・桂が左（実物の慣習に近い）
-  STRONGER_TO_RIGHT = "strongerToRight", // 飛・金・桂が右
+  STRONGER_TO_LEFT = "strongerToLeft", // 飛・金が左（実物の慣習に近い）
+  STRONGER_TO_RIGHT = "strongerToRight", // 飛・金が右
 }
 
 export enum PromotionSelectorStyle {

@@ -298,8 +298,8 @@ export const zh_tw: Texts = {
   pieceStandOpacity: "駒台不透明度",
   recordOpacity: "棋譜不透明度",
   handPieceOrder: "持駒排列順序",
-  rookGoldKnightToLeft: "飛・金・桂靠左",
-  rookGoldKnightToRight: "飛・金・桂靠右",
+  rookGoldToLeft: "飛・金を左に", // TODO: Translate
+  rookGoldToRight: "飛・金を右に", // TODO: Translate
   promotionSelector: "成變、不成對話框顯示",
   centeredHorizontal: "水平置中",
   promoteFirstVertical: "垂直（成變優先）",

@@ -303,8 +303,8 @@ export const vi: Texts = {
   pieceStandOpacity: "Độ đục komadai",
   recordOpacity: "Độ đục kỳ phổ",
   handPieceOrder: "Thứ tự quân trên tay",
-  rookGoldKnightToLeft: "飛・金・桂を左に", // TODO: Translate
-  rookGoldKnightToRight: "飛・金・桂を右に", // TODO: Translate
+  rookGoldToLeft: "飛・金を左に", // TODO: Translate
+  rookGoldToRight: "飛・金を右に", // TODO: Translate
   promotionSelector: "Chọn phong cấp",
   centeredHorizontal: "Ngang, căn giữa",
   promoteFirstVertical: "Dọc, ưu tiên phong cấp",

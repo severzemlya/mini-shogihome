@@ -227,8 +227,8 @@
           v-model:value="update.handPieceOrder"
           class="selector"
           :items="[
-            { label: t.rookGoldKnightToLeft, value: HandPieceOrder.STRONGER_TO_LEFT },
-            { label: t.rookGoldKnightToRight, value: HandPieceOrder.STRONGER_TO_RIGHT },
+            { label: t.rookGoldToLeft, value: HandPieceOrder.STRONGER_TO_LEFT },
+            { label: t.rookGoldToRight, value: HandPieceOrder.STRONGER_TO_RIGHT },
           ]"
         />
       </div>
