@@ -5,13 +5,13 @@ Mini ShogiHome は [ShogiHome](https://github.com/sunfish-shogi/shogihome) を 5
 
 本書はフォーク全体の仕様をまとめる。各機能の詳細は次の文書にある。
 
-| 文書                                                  | 内容                                                |
-| ----------------------------------------------------- | --------------------------------------------------- |
-| [book-minishogi.md](book-minishogi.md)                | 定跡ファイルの各形式での 5x5 の局面・指し手の表し方 |
-| [record-index.md](record-index.md) の「盤の大きさ」   | 棋譜インデクス (前例検索) の 5五将棋への対応        |
-| [position-editing-mode.md](position-editing-mode.md)  | 局面編集で扱える駒と枚数                            |
-| [wasm-engine-abi.md](wasm-engine-abi.md) の「適合性」 | エンジンを同梱しない場合の適合性テスト              |
-| `src/command/usi-csa-bridge/README.md`                | usi-csa-bridge (5五将棋の CSA サーバー専用)         |
+| 文書                                                   | 内容                                                |
+| ------------------------------------------------------ | --------------------------------------------------- |
+| [book-minishogi.md](book-minishogi.md)                 | 定跡ファイルの各形式での 5x5 の局面・指し手の表し方 |
+| [record-index.md](record-index.md) の「盤の大きさ」    | 棋譜インデクス (前例検索) の 5五将棋への対応        |
+| [position-editing-mode.md](position-editing-mode.md)   | 局面編集で扱える駒と枚数                            |
+| [wasm-engine-abi.md](wasm-engine-abi.md) の「7. 検証」 | エンジンを同梱しない場合の適合性テスト              |
+| `src/command/usi-csa-bridge/README.md`                 | usi-csa-bridge (5五将棋の CSA サーバー専用)         |
 
 ## 1. ルール
 
@@ -170,8 +170,14 @@ UI で選べるのは、対局ダイアログ (`src/renderer/view/dialog/GameDia
 - SFEN の盤面は 5 段・各段 5 マスでなければならない (`src/tsshogi/board.ts` の `Board.isValidSFEN`)。
 - `startpos` は 5五将棋の初期局面を表す。USI エンジンには初期局面からの対局で `position startpos moves ...` を送る。
 - ファイルやクリップボードへの USI の書き出しで `startpos` を使うかどうかはアプリ設定 (`enableUSIFileStartpos`) で決まる。
-  使わない場合は `position sfen rbsgk/4p/5/P4/KGSBR b - 1 moves ...` になる。
-- `Record.newByUSI` (`src/tsshogi/record.ts`) は前後の空白を無視し、空白・タブ・改行を区切りとして扱う。
+  書き出しの形は 2 通りある。
+  - クリップボードへのコピー (`src/renderer/store/index.ts` の `copyRecordUSI` → `Record.getUSI`) は
+    `position sfen rbsgk/4p/5/P4/KGSBR b - 1 moves ...` (設定が有効なら `position startpos moves ...`) と書く。
+  - 一括変換での USI ファイルへの書き出し (`src/background/file/conversion.ts` の `writeUSI`) は
+    `position` を付けずに `sfen rbsgk/4p/5/P4/KGSBR b - 1 moves ...` (設定が有効なら `startpos moves ...`) と書く。
+- `Record.newByUSI` (`src/tsshogi/record.ts`) は前後の空白を無視する。`moves` 以降の指し手の並びは、
+  空白・タブ・改行の任意の並びで区切ってよい。ただし先頭の `position startpos` / `startpos` / `sfen` の後には
+  半角空白 1 つが必要である (例えば `startpos` の直後の改行やタブ、`position` の直後のタブは受け付けない)。
   指し手は 4 文字か、5 文字目が `+` の 5 文字 (打つ手を除く) でなければならない。
   解釈できない手 (9x9 の座標など)、盤の外のマス、5五将棋で打てない駒、成れない成り
   (成れない駒や敵陣に関わらない成り) は `InvalidMoveError` になる (以前は途中で黙って打ち切っていた)。
@@ -225,11 +231,14 @@ UI で選べるのは、対局ダイアログ (`src/renderer/view/dialog/GameDia
   駒の前進・玉の周囲の安全度から成る。外部の USI エンジンが無い環境 (Web 版など) でも対局できるようにするためのもの。
 - `src/renderer/players/basic.ts` の `BasicPlayer` が、手番が来てから 0.5 秒後に探索を始める。
 
-  | 名前 (`src/common/uri.ts`) | URI                                 | 思考時間 | 最大深さ | 評価値の乱数幅 |
-  | -------------------------- | ----------------------------------- | -------- | -------- | -------------- |
-  | Mini ShogiHome AI Lv.1     | `es://basic-engine/ranging_rook/v1` | 0.5 秒   | 2        | 80             |
-  | Mini ShogiHome AI Lv.2     | `es://basic-engine/static_rook/v1`  | 1.5 秒   | 8        | 5              |
-  | ランダムプレイヤー         | `es://basic-engine/random`          | —        | —        | —              |
+  | 名前 (`src/common/uri.ts`)        | URI                                 | 思考時間 | 最大深さ | 評価値の乱数幅 |
+  | --------------------------------- | ----------------------------------- | -------- | -------- | -------------- |
+  | Mini ShogiHome AI Lv.1            | `es://basic-engine/ranging_rook/v1` | 0.5 秒   | 2        | 80             |
+  | Mini ShogiHome AI Lv.2            | `es://basic-engine/static_rook/v1`  | 1.5 秒   | 8        | 5              |
+  | Mini ShogiHome ランダムプレイヤー | `es://basic-engine/random`          | —        | —        | —              |
+
+  ランダムプレイヤーの名前は、UI の変更 (アプリ名の差し替え) が取り込まれるまでは本家と同じ
+  「ShogiHome ランダムプレイヤー」(`` `ShogiHome ${t.randomPlayer}` ``) である。
 
   URI は本家の設定ファイルとの互換性のため、本家の組み込みプレイヤー (居飛車・振り飛車) のものを流用している。
 
@@ -276,10 +285,15 @@ UI で選べるのは、対局ダイアログ (`src/renderer/view/dialog/GameDia
 
 - SBK の On-the-fly モードの索引のキーは 9x9 の Packed SFEN ではなく Mini ShogiHome の内部表現の 256 bit の値
   (`src/background/book/sbk_key.ts`・`wasm/book/src/sbk.rs` の `position_key`) で、ファイルには書き出さない。
-- 9x9 の局面や指し手を含むファイルを開いたり、5x5 として不正な局面や指し手を保存・変換したりするとエラーにする
-  (黙ってデータを捨てない)。やねうら王定跡 2016 はテキストのまま扱うため 9x9 の局面を含んでいても開いて保存できるが、
+- 9x9 の局面や指し手を含むファイルを開いたり、5x5 の盤で表せない局面や指し手 (盤外のマス・移動元に駒が無いなど) を
+  保存・変換したりするとエラーにする (黙ってデータを捨てない)。ただし SBK は指し手の合法性までは検査しない
+  (`src/background/book/sbk.ts` は `doMove` を `ignoreValidation: true` で呼ぶ) ので、
+  盤上で組み立てられる非合法手 (行き所の無い成らずなど) はそのまま保存される。
+  やねうら王定跡 2016 はテキストのまま扱うため 9x9 の局面を含んでいても開いて保存できるが、
   他の形式に変換する時にエラーになる。
-- 反転した局面での定跡の検索 (`src/common/helpers/sfen.ts` の `flippedUSIMove` など) は盤の大きさに依らない。
+- 反転した局面での定跡の検索 (`src/common/helpers/sfen.ts` の `flippedUSIMove` など) は、tsshogi の `BOARD_SIZE`
+  を使って筋と段を盤の中心について反転させる (5x5 では 1↔5 筋・a↔e 段)。`BOARD_SIZE` の範囲外の筋・段の文字は
+  そのまま残すため、正しく反転できるのは 5x5 の盤に収まる局面・指し手だけである。
 
 ## 8. 棋譜インデクス (前例検索)
 
@@ -319,7 +333,9 @@ UI で選べるのは、対局ダイアログ (`src/renderer/view/dialog/GameDia
 | 局面編集の香・桂                                                                  | 5五将棋に無い駒 ([position-editing-mode.md](position-editing-mode.md)) |
 
 - 共有の機能は、Web 版で動作している場合にその Web 版自身の URL (USEN の棋譜付き) を作るものだけを残す
-  (`src/renderer/view/dialog/ShareDialog.vue`・`src/common/links/webapp.ts`)。デスクトップ版には共有の機能は無い。
+  (`src/renderer/view/dialog/ShareDialog.vue`・`src/common/links/webapp.ts`)。デスクトップ版では
+  メニューの「共有」(`src/background/window/menu.ts` の `MenuEvent.SHARE`) は残っているが、開いたダイアログには
+  共有先が無く「なし」とだけ表示される。メニュー項目そのものの削除は UI の変更 (別の作業) で予定している。
 - 本家のドキュメント (使い方など) へのリンクは残している (`src/common/links/github.ts`)。
 
 ## 11. 既知の制約
