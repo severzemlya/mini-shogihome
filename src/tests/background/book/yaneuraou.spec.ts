@@ -38,39 +38,39 @@ describe("background/book/yaneuraou", () => {
     it("ok", async () => {
       const input = Readable.from([
         "#YANEURAOU-DB2016 1.00\n",
-        "sfen +P1kg3nl/1ps2b3/+P3p3p/2pgsr1p1/s2p1pP2/2P1P1pR1/1SNG1P2P/1KG6/7NL w N2LPb2p 78\n",
-        "4e4f 9c9d 120 40 2\n",
-        "6e6f 6g6h -32 32 0\n",
-        "sfen lnB4nl/4k1g2/p3pps2/1G5rp/1pPPsb3/3p2P1P/PPS1PP3/2G1KSGP1/LN5NL w R2Pp 64\n",
-        "4e7h+ none 540 38 1\n",
-        "2d8d none 140 36 1\n",
-        "sfen +B3g3l/5rgk1/pB+P1ppn1p/n4spp1/1G1SP3P/K2P5/1+pS3P2/P2+l+r4/LNP6 b SNL2Pg2p\n",
-        "9f9e 8g7g 0 32 1\n",
+        "sfen +P1gk1/2s1b/1p3/2G2/K1S1R w Br 78\n",
+        "1b3d 3e3d 120 40 2\n",
+        "R*2b 5a4a -32 32 0\n",
+        "sfen r1sgk/4p/1P3/2b2/KGS1R w B 64\n",
+        "3d4e+ none 540 38 1\n",
+        "5a5c none 140 36 1\n",
+        "sfen +B2gk/2s1p/5/1r3/K1SGR b Pb\n",
+        "5a4a 4d4a 0 32 1\n",
       ]);
       const book = await loadYaneuraOuBook(input);
       expect(Object.fromEntries(book.entries.entries())).toEqual({
-        "+P1kg3nl/1ps2b3/+P3p3p/2pgsr1p1/s2p1pP2/2P1P1pR1/1SNG1P2P/1KG6/7NL w N2LPb2p 1": {
+        "+P1gk1/2s1b/1p3/2G2/K1S1R w Br 1": {
           type: "normal",
           comment: "",
           moves: [
-            { usi: "4e4f", usi2: "9c9d", score: 120, depth: 40, count: 2, comment: "" },
-            { usi: "6e6f", usi2: "6g6h", score: -32, depth: 32, count: 0, comment: "" },
+            { usi: "1b3d", usi2: "3e3d", score: 120, depth: 40, count: 2, comment: "" },
+            { usi: "R*2b", usi2: "5a4a", score: -32, depth: 32, count: 0, comment: "" },
           ],
           minPly: 78,
         },
-        "lnB4nl/4k1g2/p3pps2/1G5rp/1pPPsb3/3p2P1P/PPS1PP3/2G1KSGP1/LN5NL w R2Pp 1": {
+        "r1sgk/4p/1P3/2b2/KGS1R w B 1": {
           type: "normal",
           comment: "",
           moves: [
-            { usi: "4e7h+", usi2: undefined, score: 540, depth: 38, count: 1, comment: "" },
-            { usi: "2d8d", usi2: undefined, score: 140, depth: 36, count: 1, comment: "" },
+            { usi: "3d4e+", usi2: undefined, score: 540, depth: 38, count: 1, comment: "" },
+            { usi: "5a5c", usi2: undefined, score: 140, depth: 36, count: 1, comment: "" },
           ],
           minPly: 64,
         },
-        "+B3g3l/5rgk1/pB+P1ppn1p/n4spp1/1G1SP3P/K2P5/1+pS3P2/P2+l+r4/LNP6 b SNL2Pg2p 1": {
+        "+B2gk/2s1p/5/1r3/K1SGR b Pb 1": {
           type: "normal",
           comment: "",
-          moves: [{ usi: "9f9e", usi2: "8g7g", score: 0, depth: 32, count: 1, comment: "" }],
+          moves: [{ usi: "5a4a", usi2: "4d4a", score: 0, depth: 32, count: 1, comment: "" }],
           minPly: 0,
         },
       });
@@ -79,14 +79,14 @@ describe("background/book/yaneuraou", () => {
     it("invalid header", async () => {
       const input = Readable.from([
         "#YANEURAOU-DB2016 2.00\n",
-        "sfen +P1kg3nl/1ps2b3/+P3p3p/2pgsr1p1/s2p1pP2/2P1P1pR1/1SNG1P2P/1KG6/7NL w N2LPb2p 78\n",
-        "4e4f 9c9d 120 40 2\n",
-        "6e6f 6g6h -32 32 0\n",
-        "sfen lnB4nl/4k1g2/p3pps2/1G5rp/1pPPsb3/3p2P1P/PPS1PP3/2G1KSGP1/LN5NL w R2Pp 64\n",
-        "4e7h+ none 540 38 1\n",
-        "2d8d none 140 36 1\n",
-        "sfen +B3g3l/5rgk1/pB+P1ppn1p/n4spp1/1G1SP3P/K2P5/1+pS3P2/P2+l+r4/LNP6 b SNL2Pg2p\n",
-        "9f9e 8g7g 0 32 1\n",
+        "sfen +P1gk1/2s1b/1p3/2G2/K1S1R w Br 78\n",
+        "1b3d 3e3d 120 40 2\n",
+        "R*2b 5a4a -32 32 0\n",
+        "sfen r1sgk/4p/1P3/2b2/KGS1R w B 64\n",
+        "3d4e+ none 540 38 1\n",
+        "5a5c none 140 36 1\n",
+        "sfen +B2gk/2s1p/5/1r3/K1SGR b Pb\n",
+        "5a4a 4d4a 0 32 1\n",
       ]);
       await expect(loadYaneuraOuBook(input)).rejects.toThrow(
         "Unsupported book header: #YANEURAOU-DB2016 2.00",
@@ -98,14 +98,14 @@ describe("background/book/yaneuraou", () => {
     it("ordered", async () => {
       const input = Readable.from([
         "#YANEURAOU-DB2016 1.00\n",
-        "sfen +B3g3l/5rgk1/pB+P1ppn1p/n4spp1/1G1SP3P/K2P5/1+pS3P2/P2+l+r4/LNP6 b SNL2Pg2p\n",
-        "9f9e 8g7g 0 32 1\n",
-        "sfen +P1kg3nl/1ps2b3/+P3p3p/2pgsr1p1/s2p1pP2/2P1P1pR1/1SNG1P2P/1KG6/7NL w N2LPb2p 78\n",
-        "4e4f 9c9d 120 40 2\n",
-        "6e6f 6g6h -32 32 0\n",
-        "sfen lnB4nl/4k1g2/p3pps2/1G5rp/1pPPsb3/3p2P1P/PPS1PP3/2G1KSGP1/LN5NL w R2Pp 64\n",
-        "4e7h+ none 540 38 1\n",
-        "2d8d none 140 36 1\n",
+        "sfen +B2gk/2s1p/5/1r3/K1SGR b Pb\n",
+        "5a4a 4d4a 0 32 1\n",
+        "sfen +P1gk1/2s1b/1p3/2G2/K1S1R w Br 78\n",
+        "1b3d 3e3d 120 40 2\n",
+        "R*2b 5a4a -32 32 0\n",
+        "sfen r1sgk/4p/1P3/2b2/KGS1R w B 64\n",
+        "3d4e+ none 540 38 1\n",
+        "5a5c none 140 36 1\n",
       ]);
       expect(await validateBookPositionOrdering(input)).toBeTruthy();
     });
@@ -113,14 +113,14 @@ describe("background/book/yaneuraou", () => {
     it("not ordered", async () => {
       const input = Readable.from([
         "#YANEURAOU-DB2016 1.00\n",
-        "sfen +P1kg3nl/1ps2b3/+P3p3p/2pgsr1p1/s2p1pP2/2P1P1pR1/1SNG1P2P/1KG6/7NL w N2LPb2p 78\n",
-        "4e4f 9c9d 120 40 2\n",
-        "6e6f 6g6h -32 32 0\n",
-        "sfen lnB4nl/4k1g2/p3pps2/1G5rp/1pPPsb3/3p2P1P/PPS1PP3/2G1KSGP1/LN5NL w R2Pp 64\n",
-        "4e7h+ none 540 38 1\n",
-        "2d8d none 140 36 1\n",
-        "sfen +B3g3l/5rgk1/pB+P1ppn1p/n4spp1/1G1SP3P/K2P5/1+pS3P2/P2+l+r4/LNP6 b SNL2Pg2p\n",
-        "9f9e 8g7g 0 32 1\n",
+        "sfen +P1gk1/2s1b/1p3/2G2/K1S1R w Br 78\n",
+        "1b3d 3e3d 120 40 2\n",
+        "R*2b 5a4a -32 32 0\n",
+        "sfen r1sgk/4p/1P3/2b2/KGS1R w B 64\n",
+        "3d4e+ none 540 38 1\n",
+        "5a5c none 140 36 1\n",
+        "sfen +B2gk/2s1p/5/1r3/K1SGR b Pb\n",
+        "5a4a 4d4a 0 32 1\n",
       ]);
       expect(await validateBookPositionOrdering(input)).toBeFalsy();
     });
@@ -128,44 +128,45 @@ describe("background/book/yaneuraou", () => {
 
   describe("searchYaneuraOuBookMovesOnTheFly", () => {
     it("single position", async () => {
-      const sfen = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
+      const sfen = "rbsgk/4p/5/P4/KGSBR b - 1";
       const content = [
         "#YANEURAOU-DB2016 1.00",
         `sfen ${sfen}`,
-        "7g7f none 10 5 3",
-        "2g2f none 20 5 1",
+        "2e1d none 10 5 3",
+        "5d5c none 20 5 1",
         "",
       ].join("\n");
       const [entry] = await searchOnTheFly("single.db", content, [sfen]);
-      expect(entry?.moves[0].usi).toBe("7g7f");
+      expect(entry?.moves[0].usi).toBe("2e1d");
     });
 
-    // In-memory モードと同じエントリーが得られる
+    // In-memory モードと同じエントリーが得られる (局面の行は SFEN の文字列の順に並べる)
     const positions = [
       {
-        sfen: "lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1",
+        // 初期局面から 2e1d の後の局面
+        sfen: "rbsgk/4p/5/P3B/KGS1R w - 1",
         lines: [
           "#position comment",
-          "8c8d none 10 5 3",
+          "4a3b none 10 5 3",
           "#move comment",
           "",
-          "3c3d 2g2f 20 5 1 #c",
+          "1b1c 5d5c 20 5 1 #c",
         ],
       },
       {
         // 8 KB を超える局面
-        sfen: "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1",
-        lines: Array.from({ length: 600 }, (_, i) => `7g7f none ${i} 5 ${i}`),
+        sfen: "rbsgk/4p/5/P4/KGSBR b - 1",
+        lines: Array.from({ length: 600 }, (_, i) => `2e1d none ${i} 5 ${i}`),
       },
       {
         // 指し手の無い局面
-        sfen: "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1",
+        sfen: "rbsgk/4p/5/P4/KGSBR w - 1",
         lines: [],
       },
       {
-        // ファイル末尾の局面
-        sfen: "lnsgkgsnl/1r7/p1ppp1bpp/1p3pp2/7P1/2P6/PP1PPPP1P/1B3S1R1/LNSGKG1NL b - 1",
-        lines: ["2g2f none 30 5 1", "5g5f none 40 5 1"],
+        // ファイル末尾の局面 (初期局面から 2e1d 1b1c の後の局面)
+        sfen: "rbsgk/5/4p/P3B/KGS1R b - 1",
+        lines: ["1d2c none 30 5 1", "5d5c none 40 5 1"],
       },
     ];
     for (const newline of ["\n", "\r\n", "\r"]) {
@@ -194,8 +195,8 @@ describe("background/book/yaneuraou", () => {
     // 次の局面の行が、読み込みの単位 (8 KB) の境界をまたぐ場合も、
     // 次の局面の行の手前で読み込みを止める
     it("position line across the read boundary", async () => {
-      const sfen1 = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
-      const sfen2 = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1";
+      const sfen1 = "rbsgk/4p/5/P4/KGSBR b - 1";
+      const sfen2 = "rbsgk/4p/5/P4/KGSBR w - 1";
       fs.mkdirSync(tmpdir, { recursive: true });
       const filePath = path.join(tmpdir, "boundary.db");
       for (const newline of ["\n", "\r\n"]) {
@@ -204,9 +205,9 @@ describe("background/book/yaneuraou", () => {
             "#YANEURAOU-DB2016 1.00",
             `sfen ${sfen1}`,
             "#" + "x".repeat(padding),
-            "7g7f none 1 1 1",
+            "2e1d none 1 1 1",
             `sfen ${sfen2}`,
-            "3c3d none 2 2 2",
+            "1b1c none 2 2 2",
             // 読み込みが止まらなかった場合に分かるように、後ろに大きなコメントを置く
             "#" + "y".repeat(256 * 1024),
             "",
@@ -230,7 +231,7 @@ describe("background/book/yaneuraou", () => {
             expect(
               entry?.moves.map((m) => m.usi),
               label,
-            ).toEqual(["7g7f"]);
+            ).toEqual(["2e1d"]);
             expect(bytesRead, label).toBeLessThan(64 * 1024);
           } finally {
             await file.close();
@@ -252,20 +253,21 @@ describe("background/book/yaneuraou", () => {
         // ファイルの先頭は、ヘッダーの有無と BOM の有無の組み合わせを試す
         const bom = seed % 2 === 0 ? "\uFEFF" : "";
         const lines = seed % 4 < 2 ? [bom + "#YANEURAOU-DB2016 1.00"] : [];
+        // 検索では SFEN を解析しない (文字列として比べる) ため、持ち駒の枚数が多すぎる局面でもよい
         const n = 1 + rnd(40);
         for (let i = 0; i < n; i++) {
-          const sfen = `9/9/9/9/9/9/9/9/9 b ${String(1000 + i)}P 1`;
+          const sfen = `5/5/5/5/5 b ${String(1000 + i)}P 1`;
           sfens.push(sfen);
           lines.push((lines.length === 0 ? bom : "") + `sfen ${sfen}`);
           const moves = rnd(4) === 0 ? 1 + rnd(200) : 1 + rnd(3);
           for (let j = 0; j < moves; j++) {
-            lines.push(`7g7f none ${i} ${j} 1`);
+            lines.push(`P*3c none ${i} ${j} 1`);
           }
         }
         // 末尾の局面 (検索しない)
-        lines.push("sfen 9/9/9/9/9/9/9/9/9 b 9999P 1", "7g7f none 0 0 1");
+        lines.push("sfen 5/5/5/5/5 b 9999P 1", "P*3c none 0 0 1");
         const content = lines.join("\n") + "\n";
-        const notExists = "9/9/9/9/9/9/9/9/9 b 0999P 1";
+        const notExists = "5/5/5/5/5 b 0999P 1";
         const results = await searchOnTheFly(`seed${seed}.db`, content, [...sfens, notExists]);
         for (let i = 0; i < n; i++) {
           expect(results[i]?.moves[0].score, sfens[i]).toBe(i);

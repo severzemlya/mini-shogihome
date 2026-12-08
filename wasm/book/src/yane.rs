@@ -1048,18 +1048,18 @@ mod tests {
         assert_eq!(parse_line("//abc"), Line::Comment("abc".into()));
         assert_eq!(parse_line("xyz"), Line::Comment("xyz".into()));
         assert_eq!(
-            parse_line("sfen lnsgkgsnl/9/9/9/9/9/9/9/9 b - 23"),
-            Line::Position("lnsgkgsnl/9/9/9/9/9/9/9/9 b - 1".into(), 23.0)
+            parse_line("sfen rbsgk/5/5/5/5 b - 23"),
+            Line::Position("rbsgk/5/5/5/5 b - 1".into(), 23.0)
         );
         assert_eq!(
-            parse_line("sfen 9/9/9/9/9/9/9/9/9 b -"),
-            Line::Position("9/9/9/9/9/9/9/9/9 b - 1".into(), 0.0)
+            parse_line("sfen 5/5/5/5/5 b -"),
+            Line::Position("5/5/5/5/5 b - 1".into(), 0.0)
         );
-        let Line::Move(m) = parse_line("7g7f 3c3d 10 20 30 #comment") else {
+        let Line::Move(m) = parse_line("2e1d 4a3b 10 20 30 #comment") else {
             panic!();
         };
-        assert_eq!(m.usi, "7g7f");
-        assert_eq!(m.usi2.as_deref(), Some("3c3d"));
+        assert_eq!(m.usi, "2e1d");
+        assert_eq!(m.usi2.as_deref(), Some("4a3b"));
         assert_eq!((m.score, m.depth, m.count), (Some(10.0), Some(20.0), Some(30.0)));
         assert_eq!(m.comment.as_deref(), Some("comment"));
         let Line::Move(m) = parse_line("P*5e none none none ") else {
@@ -1068,7 +1068,7 @@ mod tests {
         assert_eq!((m.usi2, m.score, m.depth, m.count), (None, None, None, None));
         assert_eq!(m.comment.as_deref(), Some(""));
         // 列が足りない場合は NaN になる
-        let Line::Move(m) = parse_line("2b8h+ none") else {
+        let Line::Move(m) = parse_line("2b2a+ none") else {
             panic!();
         };
         assert!(m.score.unwrap().is_nan() && m.depth.unwrap().is_nan());
@@ -1077,7 +1077,7 @@ mod tests {
 
     #[test]
     fn test_search_and_merge() {
-        let data = b"#YANEURAOU-DB2016 1.00\r\nsfen A b - 1\r\n#pc\r\n7g7f none 1 2 3\r\n#mc\r\nsfen B b - 5\r\n2g2f none 4 5 6";
+        let data = b"#YANEURAOU-DB2016 1.00\r\nsfen A b - 1\r\n#pc\r\n2e1d none 1 2 3\r\n#mc\r\nsfen B b - 5\r\n5d5c none 4 5 6";
         let mut src: &[u8] = data;
         let size = data.len() as u64;
         assert!(validate_ordering(&mut src).unwrap());
@@ -1086,12 +1086,12 @@ mod tests {
         assert_eq!(a.moves[0].comment.as_deref(), Some("mc"));
         let b = search(&mut src, size, "B b - 1").unwrap().unwrap();
         assert_eq!(b.min_ply, Some(5.0));
-        assert_eq!(b.moves[0].usi, "2g2f");
+        assert_eq!(b.moves[0].usi, "5d5c");
         assert!(search(&mut src, size, "C b - 1").unwrap().is_none());
 
         let mut patch = new_entry(0.0);
         patch.moves.push(BookMove {
-            usi: "1g1f".into(),
+            usi: "3e3d".into(),
             ..Default::default()
         });
         let mut merger = YaneMerger::new(vec![("AA b - 1".into(), patch)]);
@@ -1099,27 +1099,27 @@ mod tests {
         while !merger.write_next(&mut src, 8, &mut out).unwrap() {}
         assert_eq!(
             String::from_utf8(out).unwrap(),
-            "#YANEURAOU-DB2016 1.00\nsfen A b - 1\n#pc\n7g7f none 1 2 3\n#mc\nsfen AA b - 1\n1g1f none none none \nsfen B b - 1\n2g2f none 4 5 6\n"
+            "#YANEURAOU-DB2016 1.00\nsfen A b - 1\n#pc\n2e1d none 1 2 3\n#mc\nsfen AA b - 1\n3e3d none none none \nsfen B b - 1\n5d5c none 4 5 6\n"
         );
     }
 
     #[test]
     fn test_in_memory() {
         // 整列されていない・重複している・BOM 付き・CRLF
-        let data = "\u{feff}#YANEURAOU-DB2016 1.00\r\nsfen B b - 5\r\n2g2f none 4 5 6\r\nsfen A b - 9\r\n#pc\r\n7g7f none 1 2 3\r\n#mc\r\nsfen A b - 3\r\n1g1f none none none 1";
+        let data = "\u{feff}#YANEURAOU-DB2016 1.00\r\nsfen B b - 5\r\n5d5c none 4 5 6\r\nsfen A b - 9\r\n#pc\r\n2e1d none 1 2 3\r\n#mc\r\nsfen A b - 3\r\n3e3d none none none 1";
         let book = YaneInMemory::load(data.as_bytes().to_vec()).unwrap();
         assert_eq!(book.len(), 2);
         let a = book.search("A b - 1").unwrap();
         // 手数の小さい方を使う
         assert_eq!(a.min_ply, Some(3.0));
-        assert_eq!(a.moves[0].usi, "1g1f");
+        assert_eq!(a.moves[0].usi, "3e3d");
         let b = book.search("B b - 1").unwrap();
-        assert_eq!(b.moves[0].usi, "2g2f");
+        assert_eq!(b.moves[0].usi, "5d5c");
         assert!(book.search("C b - 1").is_none());
 
         let mut patch = new_entry(0.0);
         patch.moves.push(BookMove {
-            usi: "3g3f".into(),
+            usi: "4e4d".into(),
             ..Default::default()
         });
         let mut store = YaneStore::new(vec![("AA b - 1".into(), patch)]);
@@ -1127,7 +1127,7 @@ mod tests {
         while !store.write_next(&book, 8, &mut out) {}
         assert_eq!(
             String::from_utf8(out).unwrap(),
-            "#YANEURAOU-DB2016 1.00\nsfen A b - 1\n1g1f none none none 1\nsfen AA b - 1\n3g3f none none none \nsfen B b - 1\n2g2f none 4 5 6\n"
+            "#YANEURAOU-DB2016 1.00\nsfen A b - 1\n3e3d none none none 1\nsfen AA b - 1\n4e4d none none none \nsfen B b - 1\n5d5c none 4 5 6\n"
         );
 
         assert!(YaneInMemory::load(b"#YANEURAOU-DB2016 2.00\n".to_vec()).is_err());
