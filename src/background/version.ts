@@ -8,7 +8,12 @@ import * as semver from "semver";
 import { t } from "@/common/i18n/index.js";
 import { getAppLogger } from "@/background/log.js";
 import { getAppVersion } from "@/background/helpers/electron.js";
-import { ghAccount, ghRepository, ghioDomain, releasePageURL } from "@/common/links/github.js";
+import {
+  releaseGhAccount,
+  releaseGhRepository,
+  releaseGhioDomain,
+  releasePageURL,
+} from "@/common/links/github.js";
 import { writeFileAtomic } from "./file/atomic.js";
 import { getAppPath } from "./proc/path-electron.js";
 
@@ -25,7 +30,9 @@ const statusFilePath = path.join(userDir, "version.json");
 const releaseCooldownMs = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 const baseURL =
-  isDevelopment() || isTest() ? "http://localhost:6173" : `https://${ghioDomain}/${ghRepository}/`;
+  isDevelopment() || isTest()
+    ? "http://localhost:6173"
+    : `https://${releaseGhioDomain}/${releaseGhRepository}/`;
 
 const apiBaseURL =
   isDevelopment() || isTest() ? "http://localhost:6173/api/" : "https://api.github.com/";
@@ -106,7 +113,7 @@ type GitHubRelease = {
 async function isReleaseMatured(version: string): Promise<boolean> {
   const tag = versionToTag(version);
   const apiURL = new URL(
-    `repos/${ghAccount}/${ghRepository}/releases/tags/${encodeURIComponent(tag)}`,
+    `repos/${releaseGhAccount}/${releaseGhRepository}/releases/tags/${encodeURIComponent(tag)}`,
     apiBaseURL,
   ).href;
   const release = JSON.parse(await fetch(apiURL)) as GitHubRelease;

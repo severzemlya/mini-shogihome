@@ -158,12 +158,17 @@ fn read_board(position: &mut Board, data: &str) -> Result<(), String> {
     for x in 0..BOARD_SIZE {
         let file = (BOARD_SIZE - x) as u8;
         let index = x * 2 + 1;
+        let piece_type = char_to_piece_type(chars[index + 1]);
+        // 香・桂とその成駒は 5五将棋に無いためエラーにする (tsshogi と同じく段の範囲の確認より先に調べる)
+        if piece_type.is_some_and(|t| !is_minishogi_piece_type(t)) {
+            return Err(format!("invalid board: {}", data));
+        }
         // tsshogi は範囲外の段にも書き込むが、局面には現れないため無視する
         if !(1..=BOARD_SIZE as u32).contains(&rank) {
             continue;
         }
         let square = square_index(file, rank as u8);
-        match char_to_piece_type(chars[index + 1]) {
+        match piece_type {
             None => position.squares[square] = 0,
             Some(t) => {
                 let color = if chars[index] != 'v' { BLACK } else { WHITE };
@@ -183,7 +188,8 @@ fn read_hand(position: &mut Board, color: u8, data: &str) -> Result<(), String> 
         let mut chars = section.chars();
         let piece = chars.next().unwrap();
         let number = chars.as_str();
-        let Some(t) = char_to_piece_type(piece) else {
+        // 香・桂とその成駒は 5五将棋に無いためエラーにする (tsshogi と同じ)
+        let Some(t) = char_to_piece_type(piece).filter(|&t| is_minishogi_piece_type(t)) else {
             return Err(format!("invalid hand piece: {}", section));
         };
         let n = string_to_number(number).unwrap_or(1).max(1);
@@ -290,6 +296,10 @@ fn read_move(record: &mut Record, data: &str) -> Result<(), String> {
     if let Some(m) = match_regular_move(data) {
         if m.number == 0 {
             return Err(format!("invalid move number: {}", data));
+        }
+        // 香・桂とその成駒の指し手は 5五将棋に無いためエラーにする (tsshogi と同じ)
+        if !is_minishogi_piece_type(m.piece) {
+            return Err(format!("invalid move: {}", data));
         }
         record.goto(m.number - 1);
         let to = match m.to {

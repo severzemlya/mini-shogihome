@@ -25,7 +25,7 @@ const time25HoursAfter = lastUpdatedMs + 25 * 60 * 60 * 1000;
 const oneDayMs = 24 * 60 * 60 * 1000;
 
 function releaseLink(version: string): string {
-  return `https://github.com/sunfish-shogi/shogihome/releases/tag/v${version}`;
+  return `https://github.com/severzemlya/mini-shogihome/releases/tag/v${version}`;
 }
 
 type MockParam = {
@@ -94,7 +94,7 @@ function setupServer() {
       res.end(JSON.stringify(releases));
       return;
     }
-    const match = req.url?.match(/^\/api\/repos\/sunfish-shogi\/shogihome\/releases\/tags\/v(.+)$/);
+    const match = req.url?.match(/^\/api\/repos\/severzemlya\/mini-shogihome\/releases\/tags\/v(.+)$/);
     if (match) {
       server.apiAccessCount++;
       const version = decodeURIComponent(match[1]);

@@ -2,9 +2,13 @@
 
 ShogiHome (Electron 版) は起動時に新しいバージョンの有無を確認し、通知を表示する。
 
+Mini ShogiHome は本家 (本将棋版) のリリースを通知しないよう、確認先を fork のリポジトリにしている。
+fork の GitHub Pages にリリース情報ファイルが無い間は取得に失敗し、自動の確認ではログに記録するだけで何も通知しない
+(メニューからの手動の確認では失敗したことを表示する)。
+
 ## リリース情報ファイル
 
-GitHub Pages 上の次のファイルから、安定版 (`stable`) と最新版 (`latest`) のバージョン番号を取得する。
+GitHub Pages 上の次のファイル (Mini ShogiHome では fork の `https://severzemlya.github.io/mini-shogihome/` の下。`src/common/links/github.ts` の `releaseGhAccount`・`releaseGhRepository`) から、安定版 (`stable`) と最新版 (`latest`) のバージョン番号を取得する。
 
 - Windows: `release-win.json`
 - macOS: `release-mac.json`
@@ -19,13 +23,13 @@ GitHub Pages 上の次のファイルから、安定版 (`stable`) と最新版 
 ```
 
 - アプリが使用するのは `version` のみ。
-- `tag` と `link` は旧バージョンのアプリとの互換性のために残している。アプリはこれらを使用せず、タグは `"v" + version`、リンクは `https://github.com/sunfish-shogi/shogihome/releases/tag/{tag}` として生成する。
+- `tag` と `link` は旧バージョンのアプリとの互換性のために残している。アプリはこれらを使用せず、タグは `"v" + version`、リンクは `https://github.com/severzemlya/mini-shogihome/releases/tag/{tag}` として生成する。
 
 ## クールダウン期間
 
 リポジトリが乗っ取られて不正なリリースが作られた場合に、利用者へ通知される前に発見・削除できるよう、GitHub リリースの公開から **7 日** 経過するまでは通知しない。
 
-- 既知のバージョン (`version.json` に保存済み) から変化したバージョンについて、GitHub API `GET /repos/sunfish-shogi/shogihome/releases/tags/{tag}` で公開日時を確認する。
+- 既知のバージョン (`version.json` に保存済み) から変化したバージョンについて、GitHub API `GET /repos/severzemlya/mini-shogihome/releases/tags/{tag}` で公開日時を確認する。
 - 以下をすべて満たす場合のみ、そのバージョンを受け入れる。
   - `tag_name` が期待するタグと一致する。
   - `draft` が `false` である。

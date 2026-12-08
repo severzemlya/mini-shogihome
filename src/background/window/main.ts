@@ -20,7 +20,7 @@ import { getPreloadPath, isDevelopment, isTest } from "@/background/proc/env.js"
 import { checkUpdates } from "@/background/version.js";
 import { setupMenu } from "@/background/window/menu.js";
 import { t } from "@/common/i18n/index.js";
-import { ghioDomain } from "@/common/links/github.js";
+import { releaseGhioDomain } from "@/common/links/github.js";
 import { startHeapMonitor } from "@/background/window/heap_monitor.js";
 
 export function createWindow(onClosed: () => void) {
@@ -104,7 +104,7 @@ export function createWindow(onClosed: () => void) {
     process.on("uncaughtException", (e, origin) => {
       // ホストの解決ができない場合に uncaughtException が発生する。
       // github.io へのアクセスは更新確認以外に無いので、ここでエラー文言を付け加える。
-      if (e instanceof Error && e.message === `getaddrinfo ENOTFOUND ${ghioDomain}`) {
+      if (e instanceof Error && e.message === `getaddrinfo ENOTFOUND ${releaseGhioDomain}`) {
         sendError(new Error(`${t.failedToCheckUpdates}: ${e}`));
         return;
       }

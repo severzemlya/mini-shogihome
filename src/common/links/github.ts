@@ -22,7 +22,13 @@ export const disableHWASettingWikiPageURL = `${wikiPageBaseURL}${disableHWASetti
 export const qualityOfCsaProtocolSettingWikiPageURL = qualityOfCsaProtocolTitle;
 export const licenseURL = `https://${ghDomain}/${ghAccount}/${ghRepository}/blob/main/LICENSE`;
 
+// mini-shogihome: 更新の確認 (src/background/version.ts) とリリースページは、本家ではなく
+// この fork のリポジトリを使う。本家 (本将棋版) のリリースを 5五将棋版の更新として通知しないため。
+export const releaseGhAccount = "severzemlya";
+export const releaseGhRepository = "mini-shogihome";
+export const releaseGhioDomain = `${releaseGhAccount}.github.io`;
+
 /** GitHub のリリースページの URL */
 export function releasePageURL(tag: string): string {
-  return `https://${ghDomain}/${ghAccount}/${ghRepository}/releases/tag/${encodeURIComponent(tag)}`;
+  return `https://${ghDomain}/${releaseGhAccount}/${releaseGhRepository}/releases/tag/${encodeURIComponent(tag)}`;
 }

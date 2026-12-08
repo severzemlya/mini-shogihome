@@ -48,7 +48,9 @@ Mini ShogiHome は [ShogiHome](https://github.com/sunfish-shogi/shogihome) を 5
   それ以外の千日手は次の手番が先手なら `FOUL_LOSE` (反則負け)、後手なら `FOUL_WIN` (反則勝ち) で終局する。
   どちらも結果は先手の負けになる。
 - 組み込みの思考ルーチンは、先手番では一度でも現れた局面になる手を避ける (「4. 組み込みの思考ルーチン」)。
-- CSA 通信対局の千日手の勝敗はサーバーの判定 (`#WIN`・`#LOSE`・`#DRAW`) に従う。
+- CSA 通信対局の千日手 (`#SENNICHITE`) の勝敗はサーバーの判定に従う。`#WIN`・`#LOSE` が続けば、王手の千日手や反則と同じく
+  手番の側から見た `FOUL_WIN`・`FOUL_LOSE` として記録し、`#DRAW` など勝敗の無い結果なら `REPETITION_DRAW` とする
+  (`src/renderer/game/csa.ts`)。
 
 ### 1.4 トライルール
 
@@ -168,8 +170,12 @@ UI で選べるのは、対局ダイアログ (`src/renderer/view/dialog/GameDia
 ### 3.1 USI / SFEN
 
 - SFEN の盤面は 5 段・各段 5 マスでなければならない (`src/tsshogi/board.ts` の `Board.isValidSFEN`)。
+- SFEN の盤面と持ち駒に香・桂とその成駒 (`l`・`n`・`+l`・`+n`・`L`・`N`) があればエラーにする
+  (`src/tsshogi/board.ts`・`src/tsshogi/hand.ts`)。USI・USEN、定跡やエンジンからの局面も同じ。
+  Rust 側の SFEN の読み込み (`wasm/shogi/src/board.rs` の `Board::parse_sfen`) も同じく拒否する。
 - `startpos` は 5五将棋の初期局面を表す。USI エンジンには初期局面からの対局で `position startpos moves ...` を送る。
 - ファイルやクリップボードへの USI の書き出しで `startpos` を使うかどうかはアプリ設定 (`enableUSIFileStartpos`) で決まる。
+  `startpos` を本将棋の初期局面と解釈するソフトウェアと取り違えないよう、既定値は無効 (`false`、`src/common/settings/app.ts`) である。
   書き出しの形は 2 通りある。
   - クリップボードへのコピー (`src/renderer/store/index.ts` の `copyRecordUSI` → `Record.getUSI`) は
     `position sfen rbsgk/4p/5/P4/KGSBR b - 1 moves ...` (設定が有効なら `position startpos moves ...`) と書く。
@@ -194,6 +200,8 @@ UI で選べるのは、対局ダイアログ (`src/renderer/view/dialog/GameDia
   含むそれ以外の値は無視する (`readHandicap`)。
 - 指し手の書式は本将棋と同じく 1〜9 筋・一〜九段を受け付けるが、盤の外のマスの指し手は不正な指し手としてエラーにする
   (`readRegularMove`)。そのため本将棋の棋譜は読み込めない。
+- 局面図・持ち駒の香・桂とその成駒 (`香`・`桂`・`杏`・`圭`)、香・桂とその成駒の指し手 (`成香`・`成桂` を含む) はエラーにする
+  (`readBoard`・`readHand`・`readRegularMove`)。棋譜インデクスの KIF の読み込み (`wasm/record-index/src/kif.rs`) も同じ。
 
 ### 3.3 CSA
 
@@ -236,9 +244,6 @@ UI で選べるのは、対局ダイアログ (`src/renderer/view/dialog/GameDia
   | Mini ShogiHome AI Lv.1            | `es://basic-engine/ranging_rook/v1` | 0.5 秒   | 2        | 80             |
   | Mini ShogiHome AI Lv.2            | `es://basic-engine/static_rook/v1`  | 1.5 秒   | 8        | 5              |
   | Mini ShogiHome ランダムプレイヤー | `es://basic-engine/random`          | —        | —        | —              |
-
-  ランダムプレイヤーの名前は、UI の変更 (アプリ名の差し替え) が取り込まれるまでは本家と同じ
-  「ShogiHome ランダムプレイヤー」(`` `ShogiHome ${t.randomPlayer}` ``) である。
 
   URI は本家の設定ファイルとの互換性のため、本家の組み込みプレイヤー (居飛車・振り飛車) のものを流用している。
 
@@ -327,15 +332,14 @@ UI で選べるのは、対局ダイアログ (`src/renderer/view/dialog/GameDia
 | 外部サービスへの共有 (Shogi Playground・ぴよ将棋・shogi-extend・局面ペディアなど) | 9×9 専用で 5五将棋の棋譜を表示できない                                 |
 | 本家の Web 版 (`analysis.shogihome.com` など) へのリンク                          | 同上                                                                   |
 | CSA 通信対局の Floodgate・公式 CSA サーバーの接続先の候補                         | 本将棋専用のサーバー                                                   |
-| 「Web から棋譜を読み込む」の Floodgate の棋譜一覧のタブ                           | 本将棋の棋譜の一覧                                                     |
+| 「Web から棋譜を読み込む」の Floodgate・WCSC の棋譜一覧のタブ                     | 本将棋の棋譜の一覧                                                     |
 | 同梱の WebAssembly エンジン (Sunfish4-Lite) とダウンロードできるエンジン          | 9×9 専用                                                               |
 | 本将棋の駒落ち (香落ち・六枚落ちなど) の選択肢                                    | 5五将棋に無い駒・手合                                                  |
 | 局面編集の香・桂                                                                  | 5五将棋に無い駒 ([position-editing-mode.md](position-editing-mode.md)) |
 
 - 共有の機能は、Web 版で動作している場合にその Web 版自身の URL (USEN の棋譜付き) を作るものだけを残す
   (`src/renderer/view/dialog/ShareDialog.vue`・`src/common/links/webapp.ts`)。デスクトップ版では
-  メニューの「共有」(`src/background/window/menu.ts` の `MenuEvent.SHARE`) は残っているが、開いたダイアログには
-  共有先が無く「なし」とだけ表示される。メニュー項目そのものの削除は UI の変更 (別の作業) で予定している。
+  共有先が無いため、メニューの「共有」を削除した (`src/background/window/menu.ts`)。
 - 本家のドキュメント (使い方など) へのリンクは残している (`src/common/links/github.ts`)。
 
 ## 11. 既知の制約
@@ -346,9 +350,9 @@ UI で選べるのは、対局ダイアログ (`src/renderer/view/dialog/GameDia
 - Apery・YBB の定跡ファイルは Mini ShogiHome 独自の埋め込みであり、外部のツールでは使えない。
 - 「1.6」の駒落ちは非公式のものである。
 - 組み込みの思考ルーチンは簡易なもので、強くない。ponder と詰み探索には対応しない。
-- アップデートの通知 ([update-notification.md](update-notification.md)) は本家のリリース
-  (`sunfish-shogi.github.io/shogihome/release*.json`、`src/background/version.ts`) を確認する。
-  バージョン番号も本家のもの (`package.json` の `1.31.0-alpha.0`) のままである。
+- アップデートの通知 ([update-notification.md](update-notification.md)) は fork のリポジトリ
+  (`severzemlya/mini-shogihome`) のリリース情報を確認する。fork の GitHub Pages にリリース情報ファイルを置くまでは通知されない。
+  バージョン番号は本家のもの (`package.json` の `1.31.0-alpha.0`) のままである。
 - `docs/` の下 (GitHub Pages 用のサイトと、`npm run build` の出力先である `docs/webapp`) は本家の内容のままで、
   ビルド済みの Web 版も本家 (9×9) のものである。
 - 次の一手問題の生成の既定の対象手数 (`minPly: 20`・`maxPly: 120`、`src/common/settings/nextmove.ts`) は

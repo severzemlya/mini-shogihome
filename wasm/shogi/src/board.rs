@@ -77,6 +77,11 @@ pub fn is_hand_type(piece_type: u8) -> bool {
     (PAWN..=ROOK).contains(&piece_type)
 }
 
+/// 5五将棋にある駒の種類かどうか (香・桂とその成駒は無い。tsshogi の isMinishogiPieceType)
+pub fn is_minishogi_piece_type(piece_type: u8) -> bool {
+    !matches!(piece_type, LANCE | KNIGHT | PROM_LANCE | PROM_KNIGHT)
+}
+
 const SFEN_CHARS: [&str; 15] = [
     "", "P", "L", "N", "S", "G", "B", "R", "K", "+P", "+L", "+N", "+S", "+B", "+R",
 ];
@@ -89,8 +94,7 @@ pub fn piece_type_to_sfen(piece_type: u8) -> &'static str {
 fn sfen_letter_to_type(c: u8) -> Option<u8> {
     match c.to_ascii_uppercase() {
         b'P' => Some(PAWN),
-        b'L' => Some(LANCE),
-        b'N' => Some(KNIGHT),
+        // mini-shogihome: 香 (L)・桂 (N) は 5五将棋に無いため読み込まない (tsshogi の SFEN の読み込みと同じ)
         b'S' => Some(SILVER),
         b'G' => Some(GOLD),
         b'B' => Some(BISHOP),
@@ -434,5 +438,23 @@ mod tests {
             Board::parse_sfen("lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1")
                 .is_none()
         );
+    }
+}
+
+#[cfg(test)]
+mod tests_minishogi_pieces {
+    use super::*;
+
+    #[test]
+    fn parse_sfen_rejects_lance_and_knight() {
+        assert!(Board::parse_sfen(STANDARD_SFEN).is_some());
+        assert!(Board::parse_sfen("rbsgk/4p/5/P3L/KGSBR b - 1").is_none());
+        assert!(Board::parse_sfen("rbsgk/4p/5/P3n/KGSBR b - 1").is_none());
+        assert!(Board::parse_sfen("rbsgk/4p/5/P2+L1/KGSBR b - 1").is_none());
+        assert!(Board::parse_sfen("rbsgk/4p/5/P4/KGSBR b L 1").is_none());
+        assert!(Board::parse_sfen("rbsgk/4p/5/P4/KGSBR b 2n 1").is_none());
+        assert!(!is_minishogi_piece_type(LANCE));
+        assert!(!is_minishogi_piece_type(PROM_KNIGHT));
+        assert!(is_minishogi_piece_type(PROM_SILVER));
     }
 }
