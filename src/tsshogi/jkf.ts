@@ -281,14 +281,14 @@ export function importJKF(jkf: JKF): Record | Error {
     const position = new Position();
     if (jkf.initial) {
       switch (jkf.initial.preset) {
+        // mini-shogihome: 書き出すときは常に "OTHER" で 5x5 の盤面を明示するが、
+        // 以前の版が書き出したファイルを読めるように、5五将棋でも意味が変わらないプリセットは受け付ける。
+        //   HIRATE: 5五将棋の初期局面
+        //   KA / HI / 2: 角落ち / 飛車落ち / 二枚落ち (飛角)
+        // 香や桂を落とすもの、落とす駒の枚数が 5五将棋に無いもの (KY, KY_R, HIKY, 4, 6, 8, 10 など)
+        // は本将棋の局面としてしか解釈できないためエラーにする。
         case "HIRATE":
           position.resetBySFEN(InitialPositionSFEN.STANDARD);
-          break;
-        case "KY":
-          position.resetBySFEN(InitialPositionSFEN.HANDICAP_LANCE);
-          break;
-        case "KY_R":
-          position.resetBySFEN(InitialPositionSFEN.HANDICAP_RIGHT_LANCE);
           break;
         case "KA":
           position.resetBySFEN(InitialPositionSFEN.HANDICAP_BISHOP);
@@ -296,23 +296,8 @@ export function importJKF(jkf: JKF): Record | Error {
         case "HI":
           position.resetBySFEN(InitialPositionSFEN.HANDICAP_ROOK);
           break;
-        case "HIKY":
-          position.resetBySFEN(InitialPositionSFEN.HANDICAP_ROOK_LANCE);
-          break;
         case "2":
           position.resetBySFEN(InitialPositionSFEN.HANDICAP_2PIECES);
-          break;
-        case "4":
-          position.resetBySFEN(InitialPositionSFEN.HANDICAP_4PIECES);
-          break;
-        case "6":
-          position.resetBySFEN(InitialPositionSFEN.HANDICAP_6PIECES);
-          break;
-        case "8":
-          position.resetBySFEN(InitialPositionSFEN.HANDICAP_8PIECES);
-          break;
-        case "10":
-          position.resetBySFEN(InitialPositionSFEN.HANDICAP_10PIECES);
           break;
         case "OTHER":
           position.resetBySFEN(InitialPositionSFEN.EMPTY);
@@ -357,7 +342,11 @@ export function importJKF(jkf: JKF): Record | Error {
           }
           break;
         default:
-          return new Error("initial position preset not supported: " + jkf.initial.preset);
+          return new Error(
+            "initial position preset not supported in minishogi: " +
+              jkf.initial.preset +
+              ' (use "OTHER" with 5x5 board data)',
+          );
       }
     }
 
@@ -541,88 +530,52 @@ export function exportJKF(record: ImmutableRecord): JKF {
     }
   }
 
-  let initial: JKFInitial;
+  // mini-shogihome: 他の JKF を読むソフトウェアは "HIRATE" などのプリセットを本将棋の局面として
+  // 解釈するため、5五将棋の初期局面や駒落ちも含めて常に "OTHER" で 5x5 の盤面を書き出す。
   const blackHand = record.initialPosition.blackHand;
   const whiteHand = record.initialPosition.whiteHand;
-  switch (record.initialPosition.sfen) {
-    case InitialPositionSFEN.STANDARD:
-      initial = { preset: "HIRATE" };
-      break;
-    case InitialPositionSFEN.HANDICAP_LANCE:
-      initial = { preset: "KY" };
-      break;
-    case InitialPositionSFEN.HANDICAP_RIGHT_LANCE:
-      initial = { preset: "KY_R" };
-      break;
-    case InitialPositionSFEN.HANDICAP_BISHOP:
-      initial = { preset: "KA" };
-      break;
-    case InitialPositionSFEN.HANDICAP_ROOK:
-      initial = { preset: "HI" };
-      break;
-    case InitialPositionSFEN.HANDICAP_ROOK_LANCE:
-      initial = { preset: "HIKY" };
-      break;
-    case InitialPositionSFEN.HANDICAP_2PIECES:
-      initial = { preset: "2" };
-      break;
-    case InitialPositionSFEN.HANDICAP_4PIECES:
-      initial = { preset: "4" };
-      break;
-    case InitialPositionSFEN.HANDICAP_6PIECES:
-      initial = { preset: "6" };
-      break;
-    case InitialPositionSFEN.HANDICAP_8PIECES:
-      initial = { preset: "8" };
-      break;
-    case InitialPositionSFEN.HANDICAP_10PIECES:
-      initial = { preset: "10" };
-      break;
-    default:
-      initial = {
-        preset: "OTHER",
-        data: {
-          color: colorToJKF(record.initialPosition.color),
-          board: (function () {
-            const board: JKFSquare[][] = Array.from({ length: BOARD_SIZE }, () => []);
-            for (let x = 1; x <= BOARD_SIZE; x++) {
-              for (let y = 1; y <= BOARD_SIZE; y++) {
-                const square = new Square(x, y);
-                const piece = record.initialPosition.board.at(square);
-                board[x - 1][y - 1] = piece
-                  ? {
-                      color: colorToJKF(piece.color),
-                      kind: pieceTypeToJKF(piece.type),
-                    }
-                  : {};
-              }
-            }
-            return board;
-          })(),
-          hands: [
-            {
-              FU: blackHand.count(PieceType.PAWN),
-              KY: blackHand.count(PieceType.LANCE),
-              KE: blackHand.count(PieceType.KNIGHT),
-              GI: blackHand.count(PieceType.SILVER),
-              KI: blackHand.count(PieceType.GOLD),
-              KA: blackHand.count(PieceType.BISHOP),
-              HI: blackHand.count(PieceType.ROOK),
-            },
-            {
-              FU: whiteHand.count(PieceType.PAWN),
-              KY: whiteHand.count(PieceType.LANCE),
-              KE: whiteHand.count(PieceType.KNIGHT),
-              GI: whiteHand.count(PieceType.SILVER),
-              KI: whiteHand.count(PieceType.GOLD),
-              KA: whiteHand.count(PieceType.BISHOP),
-              HI: whiteHand.count(PieceType.ROOK),
-            },
-          ],
+  const initial: JKFInitial = {
+    preset: "OTHER",
+    data: {
+      color: colorToJKF(record.initialPosition.color),
+      board: (function () {
+        const board: JKFSquare[][] = Array.from({ length: BOARD_SIZE }, () => []);
+        for (let x = 1; x <= BOARD_SIZE; x++) {
+          for (let y = 1; y <= BOARD_SIZE; y++) {
+            const square = new Square(x, y);
+            const piece = record.initialPosition.board.at(square);
+            board[x - 1][y - 1] = piece
+              ? {
+                  color: colorToJKF(piece.color),
+                  kind: pieceTypeToJKF(piece.type),
+                }
+              : {};
+          }
+        }
+        return board;
+      })(),
+      hands: [
+        {
+          FU: blackHand.count(PieceType.PAWN),
+          KY: blackHand.count(PieceType.LANCE),
+          KE: blackHand.count(PieceType.KNIGHT),
+          GI: blackHand.count(PieceType.SILVER),
+          KI: blackHand.count(PieceType.GOLD),
+          KA: blackHand.count(PieceType.BISHOP),
+          HI: blackHand.count(PieceType.ROOK),
         },
-      };
-      break;
-  }
+        {
+          FU: whiteHand.count(PieceType.PAWN),
+          KY: whiteHand.count(PieceType.LANCE),
+          KE: whiteHand.count(PieceType.KNIGHT),
+          GI: whiteHand.count(PieceType.SILVER),
+          KI: whiteHand.count(PieceType.GOLD),
+          KA: whiteHand.count(PieceType.BISHOP),
+          HI: whiteHand.count(PieceType.ROOK),
+        },
+      ],
+    },
+  };
 
   const moves: JKFMoveWithForksAndInfo[] = [
     record.first.comment ? { comments: record.first.comment.trimEnd().split("\n") } : {},

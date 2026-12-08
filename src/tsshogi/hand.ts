@@ -189,7 +189,8 @@ export class Hand {
     if (sfen === "-") {
       return true;
     }
-    return /^(?:[0-9]{0,2}[PLNSGBRplnsgbr])+$/.test(sfen);
+    // mini-shogihome: 香 (L) と桂 (N) は 5五将棋に存在しないため受け付けない。
+    return /^(?:[0-9]{0,2}[PSGBRpsgbr])+$/.test(sfen);
   }
 
   /**

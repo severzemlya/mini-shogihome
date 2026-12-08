@@ -1,6 +1,7 @@
 import {
   Color,
   InitialPositionSFEN,
+  Piece,
   PieceType,
   Position,
   Square,
@@ -59,7 +60,10 @@ describe("record/pieceSet", () => {
       knight: 0,
       lance: 0,
     });
-    const position = Position.newBySFEN("4k/5/5/5/K3L b N 1") as Position;
+    // 桂・香を含む局面は SFEN では読み込めないため、駒を直接置いて "4k/5/5/5/K3L b N 1" を作る。
+    const position = Position.newBySFEN("4k/5/5/5/K4 b - 1") as Position;
+    position.board.set(new Square(1, 5), new Piece(Color.BLACK, PieceType.LANCE));
+    position.blackHand.add(PieceType.KNIGHT, 1);
     applyPieceSet(
       position,
       toMinishogiPieceSet({ king: 2, rook: 0, bishop: 0, gold: 0, silver: 0, pawn: 0 }),
@@ -115,8 +119,13 @@ describe("record/pieceSet", () => {
     expect(valid("rbsgk/4p/5/P4/KGSBR b P 1")).toBe(false);
     expect(valid("rbsgk/4p/5/P4/KGSB+R b R 1")).toBe(false);
     expect(valid("rbsgk/4p/5/P3+P/KGSBR b - 1")).toBe(false);
-    expect(valid("rbsgk/4p/5/P4/KGSBR b L 1")).toBe(false);
-    expect(valid("rbsgk/4p/5/P3n/KGSBR b - 1")).toBe(false);
+    // 桂・香を含む局面は SFEN では読み込めないため、駒を直接置いて作る。
+    const withLanceInHand = Position.newBySFEN(InitialPositionSFEN.STANDARD) as Position;
+    withLanceInHand.blackHand.add(PieceType.LANCE, 1); // rbsgk/4p/5/P4/KGSBR b L 1
+    expect(isValidMinishogiPieceSet(withLanceInHand)).toBe(false);
+    const withKnightOnBoard = Position.newBySFEN(InitialPositionSFEN.STANDARD) as Position;
+    withKnightOnBoard.board.set(new Square(1, 4), new Piece(Color.WHITE, PieceType.KNIGHT)); // rbsgk/4p/5/P3n/KGSBR b - 1
+    expect(isValidMinishogiPieceSet(withKnightOnBoard)).toBe(false);
   });
 
   it("applyPieceSet/decrease", () => {

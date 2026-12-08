@@ -684,9 +684,18 @@ describe("store/index", () => {
         "▲３四銀    △１三歩",
     );
 
+    // 5五将棋の初期局面も "PI" ではなく盤面を明示する (PI は他のソフトウェアでは本将棋の平手になる)
     store.copyRecordCSA();
     expect(writeText).lastCalledWith(
-      "V2.2\r\nPI\r\n+\r\n+4544KI\r\nT0\r\n-2122KI\r\nT0\r\n+3534GI\r\nT0\r\n-1213FU\r\nT0\r\n",
+      "V2.2\r\n" +
+        "P1-HI-KA-GI-KI-OU\r\n" +
+        "P2 *  *  *  * -FU\r\n" +
+        "P3 *  *  *  *  * \r\n" +
+        "P4+FU *  *  *  * \r\n" +
+        "P5+OU+KI+GI+KA+HI\r\n" +
+        "P+\r\n" +
+        "P-\r\n" +
+        "+\r\n+4544KI\r\nT0\r\n-2122KI\r\nT0\r\n+3534GI\r\nT0\r\n-1213FU\r\nT0\r\n",
     );
 
     store.copyRecordCSA({ fromCurrentPosition: true });
@@ -705,9 +714,27 @@ describe("store/index", () => {
     await useAppSettings().updateAppSettings({ useCSAV3: true });
     store.copyRecordCSA();
     expect(writeText).lastCalledWith(
-      "'CSA encoding=UTF-8\r\nV3.0\r\nPI\r\n+\r\n+4544KI\r\nT0\r\n-2122KI\r\nT0\r\n+3534GI\r\nT0\r\n-1213FU\r\nT0\r\n",
+      "'CSA encoding=UTF-8\r\nV3.0\r\n" +
+        "P1-HI-KA-GI-KI-OU\r\n" +
+        "P2 *  *  *  * -FU\r\n" +
+        "P3 *  *  *  *  * \r\n" +
+        "P4+FU *  *  *  * \r\n" +
+        "P5+OU+KI+GI+KA+HI\r\n" +
+        "P+\r\n" +
+        "P-\r\n" +
+        "+\r\n+4544KI\r\nT0\r\n-2122KI\r\nT0\r\n+3534GI\r\nT0\r\n-1213FU\r\nT0\r\n",
     );
 
+    // 既定では 5五将棋の初期局面も SFEN で明示する (startpos は他のソフトウェアでは本将棋の平手になる)
+    store.copyRecordUSI("all");
+    expect(writeText).lastCalledWith(
+      "position sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 4e4d 2a2b 3e3d 1b1c",
+    );
+
+    store.copyRecordUSI("before");
+    expect(writeText).lastCalledWith("position sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 4e4d 2a2b");
+
+    await useAppSettings().updateAppSettings({ enableUSIFileStartpos: true });
     store.copyRecordUSI("all");
     expect(writeText).lastCalledWith("position startpos moves 4e4d 2a2b 3e3d 1b1c");
 
@@ -719,7 +746,7 @@ describe("store/index", () => {
 
     store.copyRecordJKF();
     expect(writeText).lastCalledWith(
-      '{"header":{},"initial":{"preset":"HIRATE"},"moves":[{},{"time":{"now":{"m":0,"s":0},"total":{"h":0,"m":0,"s":0}},"move":{"color":0,"piece":"KI","to":{"x":4,"y":4},"from":{"x":4,"y":5}}},{"time":{"now":{"m":0,"s":0},"total":{"h":0,"m":0,"s":0}},"move":{"color":1,"piece":"KI","to":{"x":2,"y":2},"from":{"x":2,"y":1}}},{"time":{"now":{"m":0,"s":0},"total":{"h":0,"m":0,"s":0}},"move":{"color":0,"piece":"GI","to":{"x":3,"y":4},"from":{"x":3,"y":5}}},{"time":{"now":{"m":0,"s":0},"total":{"h":0,"m":0,"s":0}},"move":{"color":1,"piece":"FU","to":{"x":1,"y":3},"from":{"x":1,"y":2}}}]}',
+      '{"header":{},"initial":{"preset":"OTHER","data":{"color":0,"board":[[{"color":1,"kind":"OU"},{"color":1,"kind":"FU"},{},{},{"color":0,"kind":"HI"}],[{"color":1,"kind":"KI"},{},{},{},{"color":0,"kind":"KA"}],[{"color":1,"kind":"GI"},{},{},{},{"color":0,"kind":"GI"}],[{"color":1,"kind":"KA"},{},{},{},{"color":0,"kind":"KI"}],[{"color":1,"kind":"HI"},{},{},{"color":0,"kind":"FU"},{"color":0,"kind":"OU"}]],"hands":[{"FU":0,"KY":0,"KE":0,"GI":0,"KI":0,"KA":0,"HI":0},{"FU":0,"KY":0,"KE":0,"GI":0,"KI":0,"KA":0,"HI":0}]}},"moves":[{},{"time":{"now":{"m":0,"s":0},"total":{"h":0,"m":0,"s":0}},"move":{"color":0,"piece":"KI","to":{"x":4,"y":4},"from":{"x":4,"y":5}}},{"time":{"now":{"m":0,"s":0},"total":{"h":0,"m":0,"s":0}},"move":{"color":1,"piece":"KI","to":{"x":2,"y":2},"from":{"x":2,"y":1}}},{"time":{"now":{"m":0,"s":0},"total":{"h":0,"m":0,"s":0}},"move":{"color":0,"piece":"GI","to":{"x":3,"y":4},"from":{"x":3,"y":5}}},{"time":{"now":{"m":0,"s":0},"total":{"h":0,"m":0,"s":0}},"move":{"color":1,"piece":"FU","to":{"x":1,"y":3},"from":{"x":1,"y":2}}}]}',
     );
 
     store.copyRecordUSEN();
