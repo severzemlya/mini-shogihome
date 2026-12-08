@@ -88,7 +88,7 @@ MultiPV 再探索で得られた候補手の配列。手番側から見て良い
 
 | フィールド | 型      | 必須 | 説明                                                            |
 | ---------- | ------- | ---- | --------------------------------------------------------------- |
-| `usi`      | string  | ✔    | 指し手（USI 形式。例: `"7g7f"`, `"P*5e"`）                      |
+| `usi`      | string  | ✔    | 指し手（USI 形式。例: `"5d5c"`, `"P*3c"`）                      |
 | `score`    | number  |      | 評価値（[4 章](#4-評価値の表現)）                               |
 | `mate`     | number  |      | 詰み手数（[4 章](#4-評価値の表現)）                             |
 | `depth`    | number  |      | 探索深さ                                                        |
@@ -176,45 +176,45 @@ MultiPV 再探索で得られた候補手の配列。手番側から見て良い
       "acceptableWinRateDiff": 5,
       "minWinRate": 20,
       "coefficientInSigmoid": 600,
-      "minPly": 20,
-      "maxPly": 120
+      "minPly": 1,
+      "maxPly": 60
     }
   },
   "problems": [
     {
-      "sfen": "ln1g5/1ks4+R1/1pp1p4/p2p1p2p/9/P1P1P3P/1P1P1PP2/1BK1G4/LN5NL b RB2GS2sn2l3p 1",
+      "sfen": "rbsgk/P4/5/4p/KGSBR b - 1",
       "candidates": [
         {
-          "usi": "S*8c",
-          "score": 850,
+          "usi": "5b5a+",
+          "score": 330,
           "depth": 24,
           "accepted": true,
-          "pv": ["S*8c", "7b8c", "B*7a"]
+          "pv": ["5b5a+", "1d1e+"]
         },
         {
-          "usi": "B*9b",
-          "score": 620,
+          "usi": "1e1d",
+          "score": 220,
           "depth": 24,
           "accepted": false,
-          "pv": ["B*9b", "7b6b"]
+          "pv": ["1e1d", "4a1d"]
         }
       ],
       "actualMove": {
-        "usi": "2b2a+",
-        "score": 120,
+        "usi": "4e4d",
+        "score": -650,
         "scoreSource": "research"
       },
       "previousMove": {
-        "usi": "7a8b",
-        "sfen": "lnkg5/2s4+R1/1pp1p4/p2p1p2p/9/P1P1P3P/1P1P1PP2/1BK1G4/LN5NL w RB2GS2sn2l3p 1"
+        "usi": "1c1d",
+        "sfen": "rbsgk/P4/4p/5/KGSBR w - 1"
       },
       "analysis": {
-        "scoreBeforeMove": 780,
-        "scoreAfterMove": 150
+        "scoreBeforeMove": 310,
+        "scoreAfterMove": -620
       },
       "source": {
         "path": "/Users/foo/kifu/20260601-01.kif",
-        "ply": 67,
+        "ply": 5,
         "blackPlayer": "先手太郎",
         "whitePlayer": "後手次郎"
       }
