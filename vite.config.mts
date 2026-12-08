@@ -19,6 +19,8 @@ export default defineConfig({
       // "@" は前方一致で照合されるため、より長い別名を先に置く。
       // ビルド時のプラグインを単体テストから読むために使う。
       { find: "@plugins", replacement: "/plugins" },
+      // mini-shogihome: 5五将棋向けに改変した tsshogi を使用する。
+      { find: /^tsshogi$/, replacement: "/src/tsshogi/index.ts" },
       { find: "@", replacement: "/src" },
     ],
   },

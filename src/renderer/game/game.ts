@@ -403,16 +403,21 @@ export class GameManager {
         return;
       }
     } else if (this.recordManager.record.repetition) {
-      // シンプルな千日手の場合は引き分けとする。
-      this.end(SpecialMoveType.REPETITION_DRAW);
+      // 5五将棋では千日手は先手の負けとする。
+      if (this.recordManager.record.position.color === Color.BLACK) {
+        this.end(SpecialMoveType.FOUL_LOSE);
+      } else {
+        this.end(SpecialMoveType.FOUL_WIN);
+      }
       return;
     }
     // トライルールのチェックを行う。
     if (
       this.coordinator.jishogiRule == JishogiRule.TRY &&
       move.pieceType === PieceType.KING &&
-      ((move.color === Color.BLACK && move.to.equals(new Square(5, 1))) ||
-        (move.color === Color.WHITE && move.to.equals(new Square(5, 9))))
+      // 5五将棋のトライルールでは相手玉の初期位置 (先手は1一、後手は5五) に到達すれば勝ちとする。
+      ((move.color === Color.BLACK && move.to.equals(new Square(1, 1))) ||
+        (move.color === Color.WHITE && move.to.equals(new Square(5, 5))))
     ) {
       this.end(SpecialMoveType.TRY);
       return;

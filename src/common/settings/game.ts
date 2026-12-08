@@ -103,7 +103,7 @@ export function defaultGameSettings(opts?: { autoSaveDirectory?: string }): Game
     parallelism: 1,
     swapPlayers: false,
     maxMoves: 1000,
-    jishogiRule: JishogiRule.GENERAL27,
+    jishogiRule: JishogiRule.NONE, // mini-shogihome: 5五将棋には入玉宣言のルールが無い。
     searchCommentFormat: SearchCommentFormat.SHOGIHOME,
     sprtEnabled: false,
     sprt: defaultSPRTSettings(),

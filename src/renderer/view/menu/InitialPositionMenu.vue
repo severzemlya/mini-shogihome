@@ -12,14 +12,6 @@
           <Icon :icon="IconType.GAME" />
           <div class="label">{{ t.noHandicap }}</div>
         </button>
-        <button @click="onPush(InitialPositionSFEN.HANDICAP_LANCE)">
-          <Icon :icon="IconType.GAME" />
-          <div class="label">{{ t.lanceHandicap }}</div>
-        </button>
-        <button @click="onPush(InitialPositionSFEN.HANDICAP_RIGHT_LANCE)">
-          <Icon :icon="IconType.GAME" />
-          <div class="label">{{ t.rightLanceHandicap }}</div>
-        </button>
         <button @click="onPush(InitialPositionSFEN.HANDICAP_BISHOP)">
           <Icon :icon="IconType.GAME" />
           <div class="label">{{ t.bishopHandicap }}</div>
@@ -28,29 +20,9 @@
           <Icon :icon="IconType.GAME" />
           <div class="label">{{ t.rookHandicap }}</div>
         </button>
-        <button @click="onPush(InitialPositionSFEN.HANDICAP_ROOK_LANCE)">
-          <Icon :icon="IconType.GAME" />
-          <div class="label">{{ t.rookLanceHandicap }}</div>
-        </button>
         <button @click="onPush(InitialPositionSFEN.HANDICAP_2PIECES)">
           <Icon :icon="IconType.GAME" />
           <div class="label">{{ t.twoPiecesHandicap }}</div>
-        </button>
-        <button @click="onPush(InitialPositionSFEN.HANDICAP_4PIECES)">
-          <Icon :icon="IconType.GAME" />
-          <div class="label">{{ t.fourPiecesHandicap }}</div>
-        </button>
-        <button @click="onPush(InitialPositionSFEN.HANDICAP_6PIECES)">
-          <Icon :icon="IconType.GAME" />
-          <div class="label">{{ t.sixPiecesHandicap }}</div>
-        </button>
-        <button @click="onPush(InitialPositionSFEN.HANDICAP_8PIECES)">
-          <Icon :icon="IconType.GAME" />
-          <div class="label">{{ t.eightPiecesHandicap }}</div>
-        </button>
-        <button @click="onPush(InitialPositionSFEN.HANDICAP_10PIECES)">
-          <Icon :icon="IconType.GAME" />
-          <div class="label">{{ t.tenPiecesHandicap }}</div>
         </button>
         <button @click="onPush(InitialPositionSFEN.TSUME_SHOGI)">
           <Icon :icon="IconType.QUIZ" />

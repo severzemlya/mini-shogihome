@@ -1,3 +1,5 @@
+import { BOARD_SIZE } from "tsshogi";
+
 export const commonParams = {
   piece: {
     width: 88,
@@ -5,15 +7,27 @@ export const commonParams = {
   },
 };
 
+// mini-shogihome: 盤全体の大きさは本将棋と同じにして、マス目と駒を盤のマス数に応じて拡大する。
+const boardScale = 9 / BOARD_SIZE;
+const boardSquareWidth = 94.85 * boardScale;
+const boardSquareHeight = 104 * boardScale;
+const boardPieceWidth = commonParams.piece.width * boardScale;
+const boardPieceHeight = commonParams.piece.height * boardScale;
+
 export const boardParams = {
   width: 878,
   height: 960,
-  squareWidth: 94.85,
-  squareHeight: 104,
+  squareWidth: boardSquareWidth,
+  squareHeight: boardSquareHeight,
   leftSquarePadding: 12.6,
   topSquarePadding: 12.8,
-  leftPiecePadding: 16.0,
-  topPiecePadding: 18.5,
+  leftPiecePadding: 12.6 + (boardSquareWidth - boardPieceWidth) / 2,
+  topPiecePadding: 12.8 + (boardSquareHeight - boardPieceHeight) / 2 + 0.2 * boardScale,
+  // 盤上の駒の大きさ
+  piece: {
+    width: boardPieceWidth,
+    height: boardPieceHeight,
+  },
   // 段・筋の番号の配置に使用する余白。(マス目と駒の縦横比が異なるレイアウトでは駒の余白と一致しない。)
   leftLabelPadding: 16.0,
   movableMarker: {
@@ -291,7 +305,8 @@ export const portraitSquareScaleX = boardParams.squareHeight / boardParams.squar
 const stretchX = (value: number) => value * portraitSquareScaleX;
 
 // 駒画像は縦横比を維持するため引き伸ばさず、広がったマス目の中央に配置する。
-const centeredPiecePadding = (squareWidth: number) => (squareWidth - commonParams.piece.width) / 2;
+const centeredPiecePadding = (squareWidth: number, pieceWidth = commonParams.piece.width) =>
+  (squareWidth - pieceWidth) / 2;
 
 export const portraitSquareBoardParams = {
   ...boardParams,
@@ -300,7 +315,7 @@ export const portraitSquareBoardParams = {
   leftSquarePadding: stretchX(boardParams.leftSquarePadding),
   leftPiecePadding:
     stretchX(boardParams.leftSquarePadding) +
-    centeredPiecePadding(stretchX(boardParams.squareWidth)),
+    centeredPiecePadding(stretchX(boardParams.squareWidth), boardParams.piece.width),
   leftLabelPadding: stretchX(boardParams.leftLabelPadding),
 };
 

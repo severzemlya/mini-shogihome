@@ -93,13 +93,14 @@ import {
   ImmutableHand,
   Color,
   reverseColor,
+  BOARD_SIZE,
 } from "tsshogi";
 import { computed, PropType } from "vue";
 import { RectSize } from "@/common/assets/geometry";
 import { defaultPositionImageLastMoveColor } from "@/common/settings/app";
 
-const fileNumbers = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
-const rankNumbers = ["一", "二", "三", "四", "五", "六", "七", "八", "九"];
+const fileNumbers = ["1", "2", "3", "4", "5", "6", "7", "8", "9"].slice(0, BOARD_SIZE);
+const rankNumbers = ["一", "二", "三", "四", "五", "六", "七", "八", "九"].slice(0, BOARD_SIZE);
 const windowsCharacterYOffsetRatio = 0.06;
 
 function buildHandText(name: string, hand: ImmutableHand) {
@@ -158,7 +159,7 @@ function buildParams(
     boardBorderSize: boardBorderSize,
     labelSize: labelSize,
     labelFontSize: labelFontSize,
-    pieceSize: (size * 0.7) / 9,
+    pieceSize: (size * 0.7) / BOARD_SIZE,
     fontSize: size * 0.038,
     maxHandFontSize: size * 0.048,
     blackHandLeft: size * 0.9,
@@ -295,7 +296,7 @@ const layout = computed(() => {
     },
     files: fileNumbers.map((character, index) => {
       const fontSize = param.labelFontSize * props.fontScale;
-      const column = props.flip ? index : 8 - index;
+      const column = props.flip ? index : BOARD_SIZE - 1 - index;
       return {
         x: param.boardLeft + param.pieceSize * column + param.pieceSize / 2,
         y: param.boardTop - param.labelSize / 2,
@@ -306,7 +307,7 @@ const layout = computed(() => {
     }),
     ranks: rankNumbers.map((character, index) => {
       const fontSize = param.labelFontSize * props.fontScale;
-      const row = props.flip ? 8 - index : index;
+      const row = props.flip ? BOARD_SIZE - 1 - index : index;
       return {
         x: param.boardLeft + param.boardSize + param.labelSize / 2,
         y: param.boardTop + param.pieceSize * row + param.pieceSize / 2,
@@ -321,8 +322,8 @@ const layout = computed(() => {
       }
       const square = props.flip ? props.lastMove.to.opposite : props.lastMove.to;
       return {
-        x: param.boardLeft + (param.boardSize * square.x) / 9,
-        y: param.boardTop + (param.boardSize * square.y) / 9,
+        x: param.boardLeft + (param.boardSize * square.x) / BOARD_SIZE,
+        y: param.boardTop + (param.boardSize * square.y) / BOARD_SIZE,
         width: param.pieceSize,
         height: param.pieceSize,
       };
@@ -331,9 +332,11 @@ const layout = computed(() => {
       const piece = props.position.board.at(square) as Piece;
       const displaySquare = props.flip ? square.opposite : square;
       const displayColor = props.flip ? reverseColor(piece.color) : piece.color;
-      const cx = param.boardLeft + (param.boardSize * displaySquare.x) / 9 + param.pieceSize / 2;
-      const cy = param.boardTop + (param.boardSize * displaySquare.y) / 9 + param.pieceSize / 2;
-      const fontSize = (param.boardSize * props.fontScale) / 11;
+      const cx =
+        param.boardLeft + (param.boardSize * displaySquare.x) / BOARD_SIZE + param.pieceSize / 2;
+      const cy =
+        param.boardTop + (param.boardSize * displaySquare.y) / BOARD_SIZE + param.pieceSize / 2;
+      const fontSize = (param.boardSize * props.fontScale) / (BOARD_SIZE + 2);
       return {
         id: `${square.x},${square.y}`,
         x: cx,

@@ -8,7 +8,7 @@ import { promisify } from "node:util";
  * @see https://www.electron.build/configuration
  */
 const config = {
-  productName: "ShogiHome",
+  productName: "Mini ShogiHome",
   extraMetadata: {
     main: "dist/packed/background.js",
   },

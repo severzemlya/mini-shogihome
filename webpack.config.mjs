@@ -6,6 +6,8 @@ import path from "path";
 const resolveForCJS = {
   alias: {
     "@": path.resolve(import.meta.dirname, "src"),
+    // mini-shogihome: 5五将棋向けに改変した tsshogi を使用する。
+    tsshogi$: path.resolve(import.meta.dirname, "src/tsshogi/index.ts"),
   },
   extensions: [".ts", ".js"],
   extensionAlias: {

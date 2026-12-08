@@ -1,5 +1,11 @@
 <img width="200" src="./docs/icon.png" />
 
+# Mini ShogiHome (5五将棋版 ShogiHome)
+
+> **このリポジトリは [ShogiHome](https://github.com/sunfish-shogi/shogihome) を 5五将棋 (5×5 のミニ将棋) 向けに改変したフォークです。**
+> ルールや本家との違いは [specs/minishogi.md](./specs/minishogi.md) を参照してください。
+> 以下は本家 ShogiHome の README です。
+
 # ShogiHome
 
 [![Test](https://github.com/sunfish-shogi/shogihome/actions/workflows/test.yml/badge.svg?branch=main&event=push)](https://github.com/sunfish-shogi/shogihome/actions/workflows/test.yml)

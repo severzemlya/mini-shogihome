@@ -242,6 +242,7 @@ import {
   PositionChange,
   secondsToHHMMSS,
   reverseColor,
+  BOARD_SIZE,
 } from "tsshogi";
 import { computed, reactive, ref, watch, onMounted, onUnmounted, PropType } from "vue";
 import {
@@ -268,7 +269,6 @@ import BoardGrid from "./BoardGrid.vue";
 import { t } from "@/common/i18n";
 import {
   boardParams,
-  commonParams,
   handParams,
   compactHandParams,
   portraitHandParams,
@@ -528,8 +528,8 @@ const whiteHandOpEl = ref<HTMLElement | null>(null);
 
 // ドラッグ中のゴースト駒サイズ
 const ghostPieceSize = computed(() => ({
-  width: commonParams.piece.width * main.value.ratio,
-  height: commonParams.piece.height * main.value.ratio,
+  width: currentBoardParams.value.piece.width * main.value.ratio,
+  height: currentBoardParams.value.piece.height * main.value.ratio,
 }));
 
 // 駒の画像URLを取得
@@ -641,11 +641,11 @@ const getSquareFromClientPoint = (clientX: number, clientY: number): Square | nu
   const topPad = params.topSquarePadding * ratio;
   const xi = Math.floor((localX - leftPad) / squareW);
   const yi = Math.floor((localY - topPad) / squareH);
-  if (xi < 0 || xi > 8 || yi < 0 || yi > 8) {
+  if (xi < 0 || xi >= BOARD_SIZE || yi < 0 || yi >= BOARD_SIZE) {
     return null;
   }
-  const file = config.value.flip ? xi + 1 : 9 - xi;
-  const rank = config.value.flip ? 9 - yi : yi + 1;
+  const file = config.value.flip ? xi + 1 : BOARD_SIZE - xi;
+  const rank = config.value.flip ? BOARD_SIZE - yi : yi + 1;
   return new Square(file, rank);
 };
 

@@ -22,9 +22,9 @@ export function isBasicEngine(uri: string): boolean {
 export function basicEngineName(uri: string): string {
   switch (uri) {
     case ES_BASIC_ENGINE_STATIC_ROOK_V1:
-      return `ShogiHome ${t.beginner} (${t.staticRook})`;
+      return "Mini ShogiHome AI Lv.2";
     case ES_BASIC_ENGINE_RANGING_ROOK_V1:
-      return `ShogiHome ${t.beginner} (${t.rangingRook})`;
+      return "Mini ShogiHome AI Lv.1";
     case ES_BASIC_ENGINE_RANDOM:
       return `ShogiHome ${t.randomPlayer}`;
   }

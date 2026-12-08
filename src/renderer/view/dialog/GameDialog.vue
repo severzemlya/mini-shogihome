@@ -153,35 +153,14 @@
               <option :value="InitialPositionType.STANDARD">
                 {{ t.noHandicap }}
               </option>
-              <option :value="InitialPositionType.HANDICAP_LANCE">
-                {{ t.lanceHandicap }}
-              </option>
-              <option :value="InitialPositionType.HANDICAP_RIGHT_LANCE">
-                {{ t.rightLanceHandicap }}
-              </option>
               <option :value="InitialPositionType.HANDICAP_BISHOP">
                 {{ t.bishopHandicap }}
               </option>
               <option :value="InitialPositionType.HANDICAP_ROOK">
                 {{ t.rookHandicap }}
               </option>
-              <option :value="InitialPositionType.HANDICAP_ROOK_LANCE">
-                {{ t.rookLanceHandicap }}
-              </option>
               <option :value="InitialPositionType.HANDICAP_2PIECES">
                 {{ t.twoPiecesHandicap }}
-              </option>
-              <option :value="InitialPositionType.HANDICAP_4PIECES">
-                {{ t.fourPiecesHandicap }}
-              </option>
-              <option :value="InitialPositionType.HANDICAP_6PIECES">
-                {{ t.sixPiecesHandicap }}
-              </option>
-              <option :value="InitialPositionType.HANDICAP_8PIECES">
-                {{ t.eightPiecesHandicap }}
-              </option>
-              <option :value="InitialPositionType.HANDICAP_10PIECES">
-                {{ t.tenPiecesHandicap }}
               </option>
             </select>
           </div>

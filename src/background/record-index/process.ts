@@ -48,7 +48,7 @@ export function getRecordIndexBaseDir(): string {
   }
   if (process.platform === "win32") {
     const local = process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local");
-    return path.join(local, "ShogiHome", "record-index");
+    return path.join(local, "MiniShogiHome", "record-index");
   }
   return path.join(getAppPath("userData"), "record-index");
 }

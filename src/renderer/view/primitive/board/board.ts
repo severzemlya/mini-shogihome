@@ -1,7 +1,16 @@
 import { BoardImageType, BoardLabelType, PromotionSelectorStyle } from "@/common/settings/app.js";
 import { Config } from "./config.js";
-import { BoardParams, boardParams, commonParams } from "./params.js";
-import { Color, ImmutableBoard, Move, Piece, PieceType, reverseColor, Square } from "tsshogi";
+import { BoardParams, boardParams } from "./params.js";
+import {
+  BOARD_SIZE,
+  Color,
+  ImmutableBoard,
+  Move,
+  Piece,
+  PieceType,
+  reverseColor,
+  Square,
+} from "tsshogi";
 import {
   Board,
   BoardBackground,
@@ -95,14 +104,14 @@ export class BoardLayoutBuilder {
       "font-weight": "bold",
       "text-shadow": `${shadow}px ${shadow}px  ${shadow}px white`,
     };
-    for (let rank = 1; rank <= 9; rank++) {
+    for (let rank = 1; rank <= BOARD_SIZE; rank++) {
       const x =
         this.params.leftLabelPadding * 0.5 * this.ratio * (this.config.flip ? 1 : -1) -
         fontSize * 0.5 +
         (this.config.flip ? 0 : this.params.width) * this.ratio;
       const y =
         (this.params.topSquarePadding +
-          ((this.config.flip ? 10 - rank : rank) - 0.5) * this.params.squareHeight) *
+          ((this.config.flip ? BOARD_SIZE + 1 - rank : rank) - 0.5) * this.params.squareHeight) *
           this.ratio -
         fontSize * 0.5;
       labels.push({
@@ -115,10 +124,11 @@ export class BoardLayoutBuilder {
         },
       });
     }
-    for (let file = 1; file <= 9; file++) {
+    for (let file = 1; file <= BOARD_SIZE; file++) {
       const x =
         (this.params.leftLabelPadding +
-          (9.5 - (this.config.flip ? 10 - file : file)) * this.params.squareWidth) *
+          (BOARD_SIZE + 0.5 - (this.config.flip ? BOARD_SIZE + 1 - file : file)) *
+            this.params.squareWidth) *
           this.ratio -
         fontSize * 0.5;
       const y =
@@ -158,8 +168,8 @@ export class BoardLayoutBuilder {
         (this.params.topPiecePadding +
           this.params.squareHeight * (this.config.flip ? square.opposite : square).y) *
         this.ratio;
-      const width = commonParams.piece.width * this.ratio;
-      const height = commonParams.piece.height * this.ratio;
+      const width = this.params.piece.width * this.ratio;
+      const height = this.params.piece.height * this.ratio;
       pieces.push({
         id,
         imagePath,
@@ -247,7 +257,12 @@ export class BoardLayoutBuilder {
       case PromotionSelectorStyle.HORIZONTAL:
         x1 =
           (this.params.leftSquarePadding +
-            this.params.squareWidth * (square.x === 0 ? 0 : square.x === 8 ? 7 : square.x - 0.5)) *
+            this.params.squareWidth *
+              (square.x === 0
+                ? 0
+                : square.x === BOARD_SIZE - 1
+                  ? BOARD_SIZE - 2
+                  : square.x - 0.5)) *
           this.ratio;
         y1 = y2 = (this.params.topSquarePadding + this.params.squareHeight * square.y) * this.ratio;
         x2 = x1 + width;
@@ -255,12 +270,12 @@ export class BoardLayoutBuilder {
       case PromotionSelectorStyle.VERTICAL_PREFER_BOTTOM:
         x1 = x2 = (this.params.leftSquarePadding + this.params.squareWidth * square.x) * this.ratio;
         y1 = (this.params.topSquarePadding + this.params.squareHeight * square.y) * this.ratio;
-        y2 = y1 + (square.y === 8 ? -height : height);
+        y2 = y1 + (square.y === BOARD_SIZE - 1 ? -height : height);
         break;
       case PromotionSelectorStyle.HORIZONTAL_PREFER_RIGHT:
         x1 = (this.params.leftSquarePadding + this.params.squareWidth * square.x) * this.ratio;
         y1 = y2 = (this.params.topSquarePadding + this.params.squareHeight * square.y) * this.ratio;
-        x2 = x1 + (square.x === 8 ? -width : width);
+        x2 = x1 + (square.x === BOARD_SIZE - 1 ? -width : width);
         break;
     }
     const promoteStyle = {

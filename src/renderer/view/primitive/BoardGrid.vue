@@ -10,32 +10,18 @@
       <g transform="matrix(0.49900175,0,0,0.49800041,222.93016,244.53834)">
         <g :style="`stroke: ${color}; stroke-width: 2`">
           <!-- 外枠 -->
-          <rect x="17.170895" y="17.594574" width="855.602118" height="939.067966" fill="none" />
+          <rect :x="left" :y="top" :width="width" :height="height" fill="none" />
           <!-- 縦線 -->
-          <line x1="112.23779" y1="17.594574" x2="112.23779" y2="956.66254" />
-          <line x1="207.30469" y1="17.594574" x2="207.30469" y2="956.66254" />
-          <line x1="302.37158" y1="17.594574" x2="302.37158" y2="956.66254" />
-          <line x1="397.43848" y1="17.594574" x2="397.43848" y2="956.66254" />
-          <line x1="492.50537" y1="17.594574" x2="492.50537" y2="956.66254" />
-          <line x1="587.57227" y1="17.594574" x2="587.57227" y2="956.66254" />
-          <line x1="682.63916" y1="17.594574" x2="682.63916" y2="956.66254" />
-          <line x1="777.70605" y1="17.594574" x2="777.70605" y2="956.66254" />
+          <line v-for="x in verticalLines" :key="`v${x}`" :x1="x" :y1="top" :x2="x" :y2="bottom" />
           <!-- 横線 -->
-          <line x1="17.170895" y1="121.93546" x2="872.773013" y2="121.93546" />
-          <line x1="17.170895" y1="226.27634" x2="872.773013" y2="226.27634" />
-          <line x1="17.170895" y1="330.61722" x2="872.773013" y2="330.61722" />
-          <line x1="17.170895" y1="434.9581" x2="872.773013" y2="434.9581" />
-          <line x1="17.170895" y1="539.29901" x2="872.773013" y2="539.29901" />
-          <line x1="17.170895" y1="643.63989" x2="872.773013" y2="643.63989" />
-          <line x1="17.170895" y1="747.98077" x2="872.773013" y2="747.98077" />
-          <line x1="17.170895" y1="852.32166" x2="872.773013" y2="852.32166" />
-        </g>
-        <g :style="`fill: ${color}; stroke: none`">
-          <!-- 3マス間隔の印 -->
-          <circle cx="587.60284" cy="330.60928" r="6.1868367" />
-          <circle cx="302.2171" cy="330.72778" r="6.1868367" />
-          <circle cx="587.80469" cy="643.56665" r="6.1868367" />
-          <circle cx="302.41901" cy="643.68518" r="6.1868367" />
+          <line
+            v-for="y in horizontalLines"
+            :key="`h${y}`"
+            :x1="left"
+            :y1="y"
+            :x2="right"
+            :y2="y"
+          />
         </g>
       </g>
     </g>
@@ -43,10 +29,28 @@
 </template>
 
 <script setup lang="ts">
+import { BOARD_SIZE } from "tsshogi";
+
 defineProps({
   color: {
     type: String,
     default: "black",
   },
 });
+
+// mini-shogihome: 盤のマス数に応じて罫線を引く。(5五将棋の盤には星を打たない。)
+const left = 17.170895;
+const top = 17.594574;
+const width = 855.602118;
+const height = 939.067966;
+const right = left + width;
+const bottom = top + height;
+const verticalLines = Array.from(
+  { length: BOARD_SIZE - 1 },
+  (_, i) => left + (width * (i + 1)) / BOARD_SIZE,
+);
+const horizontalLines = Array.from(
+  { length: BOARD_SIZE - 1 },
+  (_, i) => top + (height * (i + 1)) / BOARD_SIZE,
+);
 </script>

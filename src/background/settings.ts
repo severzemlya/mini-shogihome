@@ -73,7 +73,7 @@ import { getDateTimeString } from "@/common/helpers/datetime.js";
 
 const userDir = getAppPath("userData");
 const rootDir = getPortableExeDir() || userDir;
-const docDir = path.join(getAppPath("documents"), "ShogiHome");
+const docDir = path.join(getAppPath("documents"), "MiniShogiHome");
 
 export function openSettingsDirectory(): Promise<void> {
   return openPath(rootDir);
