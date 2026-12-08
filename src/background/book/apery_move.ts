@@ -46,12 +46,30 @@ function fromAperyHand(value: number): PieceType {
   return pieceTypeMap[value];
 }
 
+// Apery (と やねうら王の Move16) のマス番号は 9x9 の盤の番号 ((筋 - 1) * 9 + (段 - 1)) である。
+// 5x5 の盤は 9x9 の盤の 1〜5 筋・一〜五段に置く (マスの USI 表記が一致する)。
+// 盤 (BOARD_SIZE x BOARD_SIZE) の外のマスは不正として扱う。
+
 export function toAperySquare(square: Square): number {
   return square.file * 9 + square.rank - 10;
 }
 
-function fromAperySquare(value: number): Square {
-  return new Square(Math.floor(value / 9) + 1, (value % 9) + 1);
+/** マス番号を tsshogi のマスに変換する。盤の外のマスの場合は例外を投げる。 */
+export function fromAperySquare(value: number): Square {
+  const square = new Square(Math.floor(value / 9) + 1, (value % 9) + 1);
+  if (!square.valid) {
+    throw new Error(`Invalid square number: ${value}`);
+  }
+  return square;
+}
+
+/** USI のマス (例: "1a") を変換する。盤の外のマスや不正な表記の場合は例外を投げる。 */
+export function parseUSISquare(usi: string, move: string): Square {
+  const square = Square.newByUSI(usi);
+  if (!square) {
+    throw new Error(`Invalid USI move: ${move}`);
+  }
+  return square;
 }
 
 export function toAperyMove(usi: string): number {
@@ -60,13 +78,15 @@ export function toAperyMove(usi: string): number {
   const promote = usi.length === 5 ? 1 : 0;
   let apFrom: number;
   if (from[1] === "*") {
-    const piece = Piece.newBySFEN(from[0]) as Piece;
+    const piece = Piece.newBySFEN(from[0]);
+    if (!piece) {
+      throw new Error(`Invalid USI move: ${usi}`);
+    }
     apFrom = toAperyHand(piece.type) + 81 - 1;
   } else {
-    const square = Square.newByUSI(from) as Square;
-    apFrom = toAperySquare(square);
+    apFrom = toAperySquare(parseUSISquare(from, usi));
   }
-  const apTo = toAperySquare(Square.newByUSI(to) as Square);
+  const apTo = toAperySquare(parseUSISquare(to, usi));
   return (promote << 14) | (apFrom << 7) | apTo;
 }
 

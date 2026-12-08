@@ -1,4 +1,20 @@
-import { Color as TsColor, ImmutablePosition, PieceType as TsPieceType, Square } from "tsshogi";
+import {
+  BOARD_SIZE,
+  Color as TsColor,
+  ImmutablePosition,
+  PieceType as TsPieceType,
+  Square,
+} from "tsshogi";
+
+// Mini ShogiHome の PackedSfen (Mini ShogiHome 独自の方言)
+//
+// やねうら王の PackedSfen は 9x9 の盤を前提にした 256 bit の形式である。
+// 5x5 (BOARD_SIZE x BOARD_SIZE) の局面は、9x9 の盤の 1〜5 筋・一〜五段 (USI の 1a〜5e) に置き、
+// 残りのマスを空きとした 9x9 の局面として、やねうら王の形式そのままで符号化する。
+// 9x9 の駒の総数 (歩 18・香 4・桂 4・銀 4・金 4・角 2・飛 2) のうち盤上にも持ち駒にも無い駒は駒箱に入る。
+// 復号では 9x9 の局面に戻した後、盤の外 (6〜9 筋または六〜九段) に駒がある場合はエラーとする。
+// マスの USI 表記が 5x5 と 9x9 で一致するため、指し手 (Move16) はやねうら王の形式をそのまま使える。
+// 詳しくは specs/packed-sfen-format.md を参照。
 
 type PieceType = "P" | "L" | "N" | "S" | "G" | "B" | "R" | "K";
 type NonKingPieceType = Exclude<PieceType, "K">;
@@ -59,18 +75,24 @@ const BOARD_CHAR_TO_PIECE: Record<string, PieceType> = {
   k: "K",
 };
 
+// 以下では 9x9 の盤のマスを 2 種類の番号で表す。
 // YaneuraOu: index = (file-1)*9 + (rank-1), file-major order
-// tsshogi:   index = (rank-1)*9 + (9-file), rank-major order
-function tsIndexToYaneIndex(tsIndex: number): number {
-  const file = 9 - (tsIndex % 9);
-  const rank = Math.trunc(tsIndex / 9) + 1;
+// board9:    index = (rank-1)*9 + (9-file), rank-major order (SFEN の並び順)
+function board9IndexToYaneIndex(index: number): number {
+  const file = 9 - (index % 9);
+  const rank = Math.trunc(index / 9) + 1;
   return (file - 1) * 9 + (rank - 1);
 }
 
-function yaneIndexToTsIndex(yaneIndex: number): number {
+function yaneIndexToBoard9Index(yaneIndex: number): number {
   const file = Math.trunc(yaneIndex / 9) + 1;
   const rank = (yaneIndex % 9) + 1;
   return (rank - 1) * 9 + (9 - file);
+}
+
+/** 筋と段が BOARD_SIZE x BOARD_SIZE の盤の中にあるかどうか */
+function isOnBoard(file: number, rank: number): boolean {
+  return file >= 1 && file <= BOARD_SIZE && rank >= 1 && rank <= BOARD_SIZE;
 }
 
 // 復号表は (ビット数 << 6) | 符号 をインデックスとする配列で表す (ビット数は最大 6)
@@ -91,8 +113,18 @@ for (const piece of PIECE_ORDER) {
   HAND_DECODE_TABLE[decodeTableIndex(h.bits - 1, h.code >> 1)] = piece;
 }
 
-const YANE_TO_TS_INDEX = Array.from({ length: 81 }, (_, yane) => yaneIndexToTsIndex(yane));
-const TS_TO_YANE_INDEX = Array.from({ length: 81 }, (_, ts) => tsIndexToYaneIndex(ts));
+const YANE_TO_BOARD9_INDEX = Array.from({ length: 81 }, (_, yane) => yaneIndexToBoard9Index(yane));
+
+/** YaneuraOu のマス番号に対応する tsshogi のマス (盤の外の場合は undefined) */
+const YANE_TO_SQUARE: (Square | undefined)[] = Array.from({ length: 81 }, (_, yane) => {
+  const file = Math.trunc(yane / 9) + 1;
+  const rank = (yane % 9) + 1;
+  return isOnBoard(file, rank) ? new Square(file, rank) : undefined;
+});
+
+function squareToYaneIndex(square: Square): number {
+  return (square.file - 1) * 9 + (square.rank - 1);
+}
 
 class BitWriter {
   private cursor = 0;
@@ -186,11 +218,12 @@ function parseBoard(boardPart: string): {
   boardCounts: Record<NonKingPieceType, number>;
 } {
   const ranks = boardPart.split("/");
-  if (ranks.length !== 9) {
-    throw new Error(`Invalid SFEN board: expected 9 ranks but got ${ranks.length}`);
+  if (ranks.length !== BOARD_SIZE) {
+    throw new Error(`Invalid SFEN board: expected ${BOARD_SIZE} ranks but got ${ranks.length}`);
   }
 
-  const board: (ParsedPiece | undefined)[] = [];
+  // 9x9 の盤 (board9 の番号) の 1〜BOARD_SIZE 筋・1〜BOARD_SIZE 段に置く
+  const board: (ParsedPiece | undefined)[] = Array.from({ length: 81 }, () => undefined);
   const kings: Record<Color, number> = { b: 81, w: 81 };
   const boardCounts = createNonKingCountMap();
 
@@ -201,10 +234,7 @@ function parseBoard(boardPart: string): {
       const ch = rank[i];
       if (ch >= "1" && ch <= "9") {
         const empty = Number(ch);
-        for (let j = 0; j < empty; j++) {
-          board.push(undefined);
-          fileIndex++;
-        }
+        fileIndex += empty;
         continue;
       }
 
@@ -230,11 +260,12 @@ function parseBoard(boardPart: string): {
         if (promoted) {
           throw new Error("Invalid SFEN board: king cannot be promoted");
         }
-        const tsIndex = rankIndex * 9 + fileIndex;
         if (kings[color] !== 81) {
           throw new Error(`Invalid SFEN board: duplicate ${color} king`);
         }
-        kings[color] = tsIndexToYaneIndex(tsIndex);
+        if (fileIndex < BOARD_SIZE) {
+          kings[color] = board9IndexToYaneIndex(rankIndex * 9 + 9 - BOARD_SIZE + fileIndex);
+        }
       } else {
         if (type === "G" && promoted) {
           throw new Error("Invalid SFEN board: gold cannot be promoted");
@@ -242,17 +273,15 @@ function parseBoard(boardPart: string): {
         boardCounts[type]++;
       }
 
-      board.push({ type, color, promoted });
+      if (fileIndex < BOARD_SIZE) {
+        board[rankIndex * 9 + 9 - BOARD_SIZE + fileIndex] = { type, color, promoted };
+      }
       fileIndex++;
     }
 
-    if (fileIndex !== 9) {
+    if (fileIndex !== BOARD_SIZE) {
       throw new Error(`Invalid SFEN board rank width at rank ${rankIndex + 1}: ${fileIndex}`);
     }
-  }
-
-  if (board.length !== 81) {
-    throw new Error(`Invalid SFEN board squares: ${board.length}`);
   }
 
   return { board, kings, boardCounts };
@@ -444,12 +473,21 @@ function pieceToBoardChar(piece: ParsedPiece): string {
 }
 
 function boardToSFEN(board: (ParsedPiece | undefined)[]): string {
+  for (let index = 0; index < 81; index++) {
+    const file = 9 - (index % 9);
+    const rank = Math.trunc(index / 9) + 1;
+    if (board[index] && !isOnBoard(file, rank)) {
+      throw new Error(
+        `Invalid packed sfen: piece outside the ${BOARD_SIZE}x${BOARD_SIZE} board (${file}${String.fromCharCode(96 + rank)})`,
+      );
+    }
+  }
   const ranks: string[] = [];
-  for (let rank = 0; rank < 9; rank++) {
+  for (let rank = 0; rank < BOARD_SIZE; rank++) {
     let row = "";
     let empty = 0;
-    for (let file = 0; file < 9; file++) {
-      const piece = board[rank * 9 + file];
+    for (let x = 0; x < BOARD_SIZE; x++) {
+      const piece = board[rank * 9 + 9 - BOARD_SIZE + x];
       if (!piece) {
         empty++;
         continue;
@@ -505,7 +543,7 @@ export function sfenToPackedSfen(sfen: string): Uint32Array {
   writer.writeBits(kings.w, 7);
 
   for (let yane = 0; yane < 81; yane++) {
-    const piece = board[YANE_TO_TS_INDEX[yane]];
+    const piece = board[YANE_TO_BOARD9_INDEX[yane]];
     if (piece?.type === "K") {
       continue;
     }
@@ -540,11 +578,12 @@ export function positionToPackedSfen(position: ImmutablePosition): Uint32Array {
   writer.writeBit(position.color === TsColor.BLACK ? 0 : 1);
   const blackKing = position.board.findKing(TsColor.BLACK);
   const whiteKing = position.board.findKing(TsColor.WHITE);
-  writer.writeBits(blackKing ? TS_TO_YANE_INDEX[blackKing.index] : 81, 7);
-  writer.writeBits(whiteKing ? TS_TO_YANE_INDEX[whiteKing.index] : 81, 7);
+  writer.writeBits(blackKing ? squareToYaneIndex(blackKing) : 81, 7);
+  writer.writeBits(whiteKing ? squareToYaneIndex(whiteKing) : 81, 7);
 
   for (let yane = 0; yane < 81; yane++) {
-    const piece = position.board.at(Square.all[YANE_TO_TS_INDEX[yane]]);
+    const square = YANE_TO_SQUARE[yane];
+    const piece = square && position.board.at(square);
     if (!piece) {
       writeEmptySquare(writer);
       continue;
@@ -600,7 +639,7 @@ export function packedSfenToSfen(packedSfen: Uint32Array, ply: number = 1): stri
     if (yaneSq < 0 || yaneSq >= 81) {
       throw new Error(`Invalid packed sfen: king square out of range (${yaneSq})`);
     }
-    const tsSq = YANE_TO_TS_INDEX[yaneSq];
+    const tsSq = YANE_TO_BOARD9_INDEX[yaneSq];
     if (board[tsSq]) {
       throw new Error(`Invalid packed sfen: duplicated king square (${yaneSq})`);
     }
@@ -608,7 +647,7 @@ export function packedSfenToSfen(packedSfen: Uint32Array, ply: number = 1): stri
   }
 
   for (let yane = 0; yane < 81; yane++) {
-    const tsSq = YANE_TO_TS_INDEX[yane];
+    const tsSq = YANE_TO_BOARD9_INDEX[yane];
     if (board[tsSq]?.type === "K") {
       continue;
     }

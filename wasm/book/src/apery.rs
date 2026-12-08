@@ -78,16 +78,24 @@ pub fn hash(sfen: &str) -> Result<u64> {
 // ---------------------------------------------------------------------------
 // 指し手 (apery_move.ts)
 
-fn square_usi(value: u16) -> String {
-    format!("{}{}", value / 9 + 1, (b'a' + (value % 9) as u8) as char)
+// Apery のマス番号は 9x9 の盤の番号 ((筋 - 1) * 9 + (段 - 1))。5x5 の盤は 9x9 の盤の 1〜5 筋・
+// 一〜五段に置く (マスの USI 表記が一致する)。盤 (BOARD_SIZE x BOARD_SIZE) の外のマスは不正として扱う。
+
+/// fromAperySquare: 盤の外のマスの場合はエラー (JavaScript 版と同じメッセージ)
+pub(crate) fn square_usi(value: u16) -> Result<String> {
+    let (file, rank) = ((value / 9 + 1) as u8, (value % 9 + 1) as u8);
+    if !is_valid_square(file, rank) {
+        return Err(format!("Invalid square number: {}", value));
+    }
+    Ok(format!("{}{}", file, (b'a' + rank - 1) as char))
 }
 
 /// fromAperyMove
-fn from_apery_move(value: u16) -> String {
-    let to = square_usi(value & 0x7f);
+fn from_apery_move(value: u16) -> Result<String> {
+    let to = square_usi(value & 0x7f)?;
     let from_value = (value >> 7) & 0x7f;
     let from = if from_value < 81 {
-        square_usi(from_value)
+        square_usi(from_value)?
     } else {
         // pieceTypeToSFEN: 範囲外の場合は null になる (JavaScript 版と同じ文字列にする)
         let piece = match from_value - 81 + 1 {
@@ -110,15 +118,19 @@ fn from_apery_move(value: u16) -> String {
         format!("{}*", piece)
     };
     let promote = if (value >> 14) & 1 == 1 { "+" } else { "" };
-    format!("{}{}{}", from, to, promote)
+    Ok(format!("{}{}{}", from, to, promote))
 }
 
-/// Square.newByUSI と toAperySquare
-fn apery_square(s: &[u8]) -> Option<u16> {
-    if s.len() != 2 || !(b'1'..=b'9').contains(&s[0]) || !(b'a'..=b'i').contains(&s[1]) {
+/// Square.newByUSI と toAperySquare (盤の外のマスは None)
+pub(crate) fn apery_square(s: &[u8]) -> Option<u16> {
+    if s.len() != 2 {
         return None;
     }
-    Some((s[0] - b'1') as u16 * 9 + (s[1] - b'a') as u16)
+    let (file, rank) = (s[0].wrapping_sub(b'0'), s[1].wrapping_sub(b'a').wrapping_add(1));
+    if !is_valid_square(file, rank) {
+        return None;
+    }
+    Some((file as u16 - 1) * 9 + (rank as u16 - 1))
 }
 
 /// toAperyMove。指し手を解析できない場合はエラー (JavaScript 版では例外になる)
@@ -184,20 +196,20 @@ fn encode_entry(key: u64, m: &BookMove, out: &mut Vec<u8>) -> Result<()> {
 }
 
 /// decodeEntry
-fn decode_entry(b: &[u8]) -> (u64, BookMove) {
+fn decode_entry(b: &[u8]) -> Result<(u64, BookMove)> {
     let key = u64::from_le_bytes(b[0..8].try_into().unwrap());
     let mv = u16::from_le_bytes([b[8], b[9]]);
     let count = u16::from_le_bytes([b[10], b[11]]);
     let score = i32::from_le_bytes(b[12..16].try_into().unwrap());
-    (
+    Ok((
         key,
         BookMove {
-            usi: from_apery_move(mv),
+            usi: from_apery_move(mv)?,
             score: Some(score as f64),
             count: Some(count as f64),
             ..Default::default()
         },
-    )
+    ))
 }
 
 /// 書き出せない値 (範囲外の回数・評価値など) が無いかを検査する
@@ -267,7 +279,7 @@ impl AperyOnTheFly {
         while offset < self.size {
             let mut buffer = [0u8; ENTRY_SIZE as usize];
             src.read_at(offset, &mut buffer)?;
-            let (k, m) = decode_entry(&buffer);
+            let (k, m) = decode_entry(&buffer)?;
             if k != key {
                 break;
             }
@@ -434,7 +446,7 @@ impl AperyMerger {
                 return Ok(true);
             };
             // load: ハッシュ値が同じ連続したエントリーをまとめる (同じ指し手は先のものを使う)
-            let (key, m) = decode_entry(&record);
+            let (key, m) = decode_entry(&record)?;
             match &mut self.current {
                 Some((k, entry)) if *k == key => {
                     if !entry.moves.iter().any(|x| x.usi == m.usi) {
@@ -523,11 +535,22 @@ mod tests {
 
     #[test]
     fn test_move_round_trip() {
-        for usi in ["7g7f", "2b8h+", "P*5e", "R*1a", "G*9i", "K*5e"] {
-            assert_eq!(from_apery_move(to_apery_move(usi).unwrap()), usi);
+        for usi in ["5d5c", "4a5b+", "P*5e", "R*1a", "G*3c", "K*5e"] {
+            assert_eq!(from_apery_move(to_apery_move(usi).unwrap()).unwrap(), usi);
         }
-        assert_eq!(from_apery_move(0x7f << 7), "null*1a");
+        // JavaScript 版と同じ値 (apery_move.ts の toAperyMove)
+        assert_eq!(to_apery_move("5d5c").unwrap(), 5030);
+        assert_eq!(to_apery_move("P*3c").unwrap(), 10388);
+        assert_eq!(to_apery_move("5b5a+").unwrap(), 21156);
+        assert_eq!(from_apery_move(0x7f << 7).unwrap(), "null*1a");
         assert!(to_apery_move("0a1b").is_err());
+        // 盤 (5x5) の外のマス
+        assert!(to_apery_move("7g7f").is_err());
+        assert!(to_apery_move("1a1f").is_err());
+        assert!(to_apery_move("G*9i").is_err());
+        // 6 筋・六段のマス (9x9 の番号で 45 = 6a、5 = 1f)
+        assert_eq!(from_apery_move(45).err().unwrap(), "Invalid square number: 45");
+        assert_eq!(from_apery_move(5 << 7).err().unwrap(), "Invalid square number: 5");
     }
 
     #[test]
@@ -540,7 +563,7 @@ mod tests {
         let key = hash(STANDARD_SFEN).unwrap();
         // 同じ指し手が重複する場合は先のものが使われる
         let mut file = Vec::new();
-        for m in [mv("7g7f", 0.0), mv("2g2f", 100.0), mv("2g2f", 0.0)] {
+        for m in [mv("5d5c", 0.0), mv("2e1d", 100.0), mv("2e1d", 0.0)] {
             encode_entry(key, &m, &mut file).unwrap();
         }
         let book = AperyOnTheFly { size: file.len() as u64 };
@@ -549,7 +572,7 @@ mod tests {
                 key.to_string(),
                 Entry {
                     patch: true,
-                    moves: vec![mv("2g2f", count)],
+                    moves: vec![mv("2e1d", count)],
                     ..Default::default()
                 },
             )]

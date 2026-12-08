@@ -1,3 +1,5 @@
+import { BOARD_SIZE } from "tsshogi";
+
 // SFEN の先後を反転させる。
 // 正規化された SFEN にしか使用できない。
 export function flippedSFEN(sfen: string): string {
@@ -34,31 +36,24 @@ export function flippedSFEN(sfen: string): string {
   return sections.join(" ");
 }
 
-const usiFlipMap: { [char: string]: string } = {
-  "1": "9",
-  "2": "8",
-  "3": "7",
-  "4": "6",
-  "5": "5",
-  "6": "4",
-  "7": "3",
-  "8": "2",
-  "9": "1",
-  a: "i",
-  b: "h",
-  c: "g",
-  d: "f",
-  e: "e",
-  f: "d",
-  g: "c",
-  h: "b",
-  i: "a",
-};
+// USI の筋 (1〜BOARD_SIZE) と段 (a〜) を盤の中心について反転させる。
+function flippedUSIChar(c: string): string {
+  if (c >= "1" && c <= "9") {
+    const file = Number(c);
+    return file <= BOARD_SIZE ? String(BOARD_SIZE + 1 - file) : c;
+  }
+  const rank = c.charCodeAt(0) - "a".charCodeAt(0) + 1;
+  if (c.length === 1 && rank >= 1 && rank <= BOARD_SIZE) {
+    return String.fromCharCode("a".charCodeAt(0) + BOARD_SIZE - rank);
+  }
+  return c;
+}
 
+// USI 形式の指し手の先後を反転させる (盤を 180 度回転させたマスに置き換える)。
 export function flippedUSIMove(usi: string): string {
   let flipped = "";
   for (let i = 0; i < usi.length; i++) {
-    flipped += usiFlipMap[usi[i]] || usi[i];
+    flipped += flippedUSIChar(usi[i]);
   }
   return flipped;
 }

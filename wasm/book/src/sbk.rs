@@ -2,10 +2,9 @@
 //! src/background/book/sbk.ts の loadSbkBookOnTheFly・searchSbkBookEntryOnTheFly・
 //! storeSbkBookOnTheFly の移植。同じ入力に対して同じ結果 (検索結果・書き出したバイト列) を得る。
 
-use crate::board::{Board, STANDARD_SFEN};
+use crate::board::{piece_color, piece_type, Board, BLACK, ROOK, SQUARE_COUNT, STANDARD_SFEN};
 use crate::entry::{merge_entries, BookMove, Entry, Eval};
 use crate::moves::{create_move, do_move, from_sbk_move, parse_usi, to_sbk_move, undo_move};
-use crate::packed::{pack_position, pack_sfen, Packed};
 use crate::proto::{decode_state, decode_utf8_keep_bom, encode_state, SBookEval, SBookMove, SBookState, Writer};
 use std::collections::{HashMap, HashSet};
 
@@ -66,9 +65,72 @@ fn skip_field(data: &[u8], offset: usize, wire_type: u32) -> Result<usize> {
     }
 }
 
+/// On-the-fly モードで局面を探すための索引のキー (sbk_key.ts の positionToSbkKey と同じ値)。
+/// ファイルには書き出さない。下位ビットから順に、盤上の各マス (マス番号の順) を 5 bit
+/// (空きは 0、駒は (手番 << 4) | 駒の種類)、手番を 1 bit、持ち駒の枚数を先手・後手の順に歩〜飛の各 8 bit で詰め、
+/// 最上位のビット (bit 255) を 1 にする (全て 0 のキーは局面を特定できなかった State を表す)。
+type Key = [u32; 8];
+
+const _: () = assert!(SQUARE_COUNT * 5 + 1 + 14 * 8 <= 255, "the board is too large");
+
+/// 局面をキーに変換する。持ち駒が 256 枚以上の場合は None を返す。
+fn position_key(board: &Board) -> Option<Key> {
+    let mut key: Key = [0; 8];
+    let mut cursor = 0usize;
+    let mut write = |value: u32, bits: usize| {
+        for i in 0..bits {
+            if (value >> i) & 1 == 1 {
+                key[cursor >> 5] |= 1 << (cursor & 31);
+            }
+            cursor += 1;
+        }
+    };
+    for &piece in board.squares.iter() {
+        let code = if piece == 0 {
+            0
+        } else {
+            ((if piece_color(piece) == BLACK { 0 } else { 1 }) << 4) | piece_type(piece) as u32
+        };
+        write(code, 5);
+    }
+    write(board.turn as u32, 1);
+    for hand in &board.hands {
+        for &n in &hand[1..=ROOK as usize] {
+            // tsshogi の Hand.count と同じく負の値は 0 とする
+            let n = n.max(0);
+            if n > 255 {
+                return None;
+            }
+            write(n as u32, 8);
+        }
+    }
+    key[7] |= 0x8000_0000;
+    Some(key)
+}
+
+/// sbk_key.ts の sfenToSbkKey
+fn sfen_key(sfen: &str) -> Option<Key> {
+    position_key(&Board::parse_sfen(sfen)?)
+}
+
+/// キーにできない局面 (setKeyForRow の例外と同じメッセージ)
+fn key_error(board: &Board) -> String {
+    format!("Too many pieces in hand: {}", board.to_sfen())
+}
+
+/// 解析できない局面 (sbk.ts の invalidPositionError と同じメッセージ)
+fn invalid_position(sfen: &str) -> String {
+    format!("Invalid SFEN: {}", sfen)
+}
+
+/// 解析できない指し手 (sbk.ts の invalidBookMoveError と同じメッセージ)
+fn invalid_book_move(usi: &str, sfen: &str) -> String {
+    format!("Invalid book move: {} ({})", usi, sfen)
+}
+
 #[derive(Clone, Copy)]
 struct Row {
-    packed: Packed,
+    packed: Key,
     offset: u32,
 }
 
@@ -109,7 +171,7 @@ fn decode_state_at_file(data: &[u8], tag_offset: usize) -> Result<SBookState> {
     decode_state(&data[start..end])
 }
 
-fn compare_packed(a: &Packed, b: &Packed) -> core::cmp::Ordering {
+fn compare_packed(a: &Key, b: &Key) -> core::cmp::Ordering {
     a.cmp(b)
 }
 
@@ -283,7 +345,7 @@ impl SbkBook {
 
         // fillPackedSfenByTraversal
         let count = offsets.len();
-        let mut packed: Vec<Packed> = vec![[0; 8]; count];
+        let mut packed: Vec<Key> = vec![[0; 8]; count];
         let mut visited = vec![false; count];
         let mut stack: Vec<Frame> = Vec::new();
         for root in 0..count {
@@ -300,13 +362,11 @@ impl SbkBook {
                 }
                 root_state.position = Some(STANDARD_SFEN.to_string());
             }
-            let Some(mut pos) = Board::parse_sfen(root_state.position.as_deref().unwrap_or(""))
-            else {
-                continue;
+            let position = root_state.position.as_deref().unwrap_or("");
+            let Some(mut pos) = Board::parse_sfen(position) else {
+                return Err(invalid_position(position));
             };
-            if let Some(p) = pack_position(&pos) {
-                packed[root] = p;
-            }
+            packed[root] = position_key(&pos).ok_or_else(|| key_error(&pos))?;
             visited[root] = true;
             stack.push(Frame {
                 moves: std::mem::take(&mut root_state.moves),
@@ -338,9 +398,7 @@ impl SbkBook {
                 let next = next as usize;
                 let next_offset = offsets[next] as usize;
                 let next_state = decode_state_at(&data, next_offset)?;
-                if let Some(p) = pack_position(&pos) {
-                    packed[next] = p;
-                }
+                packed[next] = position_key(&pos).ok_or_else(|| key_error(&pos))?;
                 stack.push(Frame {
                     moves: next_state.moves,
                     index: 0,
@@ -377,7 +435,7 @@ impl SbkBook {
         if self.rows.is_empty() {
             return None;
         }
-        let packed = pack_sfen(sfen)?;
+        let packed = sfen_key(sfen)?;
         let mut left = self.first_non_zero_row;
         let mut right = self.rows.len();
         while left < right {
@@ -441,7 +499,7 @@ impl SbkBook {
                 continue;
             }
             let Some(mut pos) = Board::parse_sfen(&position) else {
-                continue;
+                return Err(invalid_position(&position));
             };
             add(position, &root_state);
             visited.insert(root_state.id as i64);
@@ -549,24 +607,23 @@ fn entry_to_state(
     with_position: bool,
 ) -> Result<SBookState> {
     let mut moves = Vec::new();
-    if let Some(pos) = Board::parse_sfen(sfen) {
-        for bm in &entry.moves {
-            let Some(mv) = parse_usi(&bm.usi).and_then(|u| create_move(&pos, &u)) else {
-                continue;
-            };
-            moves.push(SBookMove {
-                mv: to_sbk_move(&mv),
-                // bookMove.sbkEval || SBookMoveEvaluation.None
-                evaluation: match bm.sbk_eval {
-                    Some(v) if v != 0.0 && !v.is_nan() => to_int32(v)?,
-                    _ => 0,
-                },
-                weight: int32_or_zero(bm.count)?,
-                next_state_id: usi_to_next_id
-                    .and_then(|m| m.get(&bm.usi).copied())
-                    .unwrap_or(-1),
-            });
-        }
+    let pos = Board::parse_sfen(sfen).ok_or_else(|| invalid_position(sfen))?;
+    for bm in &entry.moves {
+        let Some(mv) = parse_usi(&bm.usi).and_then(|u| create_move(&pos, &u)) else {
+            return Err(invalid_book_move(&bm.usi, sfen));
+        };
+        moves.push(SBookMove {
+            mv: to_sbk_move(&mv),
+            // bookMove.sbkEval || SBookMoveEvaluation.None
+            evaluation: match bm.sbk_eval {
+                Some(v) if v != 0.0 && !v.is_nan() => to_int32(v)?,
+                _ => 0,
+            },
+            weight: int32_or_zero(bm.count)?,
+            next_state_id: usi_to_next_id
+                .and_then(|m| m.get(&bm.usi).copied())
+                .unwrap_or(-1),
+        });
     }
     let mut evals = Vec::new();
     for e in entry.sbk_evals.iter().flatten() {
@@ -636,13 +693,17 @@ impl SbkWriter {
                 }
             }
 
+            // 解析できない局面や指し手は書き出せないためエラーにする (無視すると保存時にデータが失われる)
             let Some(mut pos) = Board::parse_sfen(sfen) else {
-                next_sfens.push(Vec::new());
-                continue;
+                return Err(invalid_position(sfen));
             };
             // 遷移先の局面を列挙する
-            let nexts: Vec<Option<String>> =
-                entry.moves.iter().map(|bm| next_sfen(&mut pos, &bm.usi)).collect();
+            let mut nexts: Vec<Option<String>> = Vec::with_capacity(entry.moves.len());
+            for bm in &entry.moves {
+                let next = next_sfen(&mut pos, &bm.usi)
+                    .ok_or_else(|| invalid_book_move(&bm.usi, sfen))?;
+                nexts.push(Some(next));
+            }
             for next in nexts.iter().flatten() {
                 in_memory_ref.add(next.clone());
             }
@@ -753,7 +814,6 @@ impl SbkWriter {
                     }
                 }
             }
-            // 局面の解析に失敗した場合 (nexts が空) は遷移先を解決しない
             if !nexts.is_empty() {
                 for (bm, next) in entry.moves.iter().zip(nexts) {
                     if map.contains_key(&bm.usi) {
@@ -889,6 +949,48 @@ impl SbkWriter {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn position_key_matches_ts() {
+        // src/tests/background/book/sbk_key.spec.ts と同じ値
+        let cases: [(&str, Key); 3] = [
+            (
+                "rbsgk/4p/5/P4/KGSBR b - 1",
+                [
+                    0x018ad2d7, 0x00022000, 0x00000800, 0x07310a80, 0, 0, 0, 0x80000000,
+                ],
+            ),
+            (
+                "r1s1k/2g1+B/1p3/5/KGS1R w Pb 12",
+                [
+                    0x01805017, 0x0881a0a8, 0, 0x67010a80, 0, 0, 0x40000000, 0x80000000,
+                ],
+            ),
+            (
+                "4k/5/5/5/5 b 2P3r 1",
+                [0x01800000, 0, 0, 0x80000000, 0, 0, 0, 0x800000c0],
+            ),
+        ];
+        for (sfen, expected) in cases {
+            assert_eq!(sfen_key(sfen), Some(expected), "{}", sfen);
+        }
+        let hirate = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
+        assert_eq!(sfen_key(hirate), None);
+        assert_eq!(sfen_key("invalid"), None);
+    }
+
+    #[test]
+    fn position_key_rejects_too_many_pieces_in_hand() {
+        let mut board = Board::parse_sfen("4k/5/5/5/K4 b - 1").unwrap();
+        board.hands[0][1] = 255;
+        assert!(position_key(&board).is_some());
+        board.hands[1][7] = 256;
+        assert_eq!(position_key(&board), None);
+        // 負の枚数は 0 として扱う
+        let mut negative = Board::parse_sfen("4k/5/5/5/K4 b - 1").unwrap();
+        negative.hands[0][1] = -1;
+        assert_eq!(position_key(&negative), sfen_key("4k/5/5/5/K4 b - 1"));
+    }
 
     fn write_all(book: &SbkBook, patches: Vec<(String, Entry)>) -> Vec<u8> {
         let mut writer = book.begin_save(patches).unwrap();

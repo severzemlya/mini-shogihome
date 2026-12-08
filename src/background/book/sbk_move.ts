@@ -43,7 +43,10 @@ function sbkPieceValue(pt: PieceType, color: Color): number {
   return (pieceTypeToSbkIndex[pt] ?? 0) | (color === Color.WHITE ? 0x10 : 0);
 }
 
-export function fromSbkMove(pos: ImmutablePosition, value: number): Move {
+/**
+ * SBK の指し手を変換する。駒の種類やマスが不正な場合 (盤の外のマスを含む) は null を返す。
+ */
+export function fromSbkMove(pos: ImmutablePosition, value: number): Move | null {
   const fromDan = value & 0xf;
   const fromSuji = (value >>> 4) & 0xf;
   const toDan = (value >>> 8) & 0xf;
@@ -53,12 +56,18 @@ export function fromSbkMove(pos: ImmutablePosition, value: number): Move {
 
   const pt = sbkPieceTypeMap[piece & 0x0f];
   const to = new Square(toSuji, toDan);
+  if (!pt || !to.valid) {
+    return null;
+  }
 
   if (fromDan === 0 && fromSuji === 0) {
     return new Move(pt, to, false, pos.color, pt, null);
   }
 
   const from = new Square(fromSuji, fromDan);
+  if (!from.valid) {
+    return null;
+  }
   const captured = pos.board.at(to);
   return new Move(from, to, promote === 1, pos.color, pt, captured && captured.type);
 }

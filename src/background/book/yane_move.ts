@@ -1,5 +1,5 @@
-import { Piece, PieceType, Square } from "tsshogi";
-import { toAperySquare } from "./apery_move.js";
+import { Piece, PieceType } from "tsshogi";
+import { fromAperySquare, parseUSISquare, toAperySquare } from "./apery_move.js";
 
 const MOVE_DROP = 1 << 14;
 const MOVE_PROMOTE = 1 << 15;
@@ -24,19 +24,21 @@ const dropPieceTypeReverse: Record<number, string> = {
   7: "G",
 };
 
+// マス番号は Apery と同じ 9x9 の盤の番号 ((筋 - 1) * 9 + (段 - 1))。盤の外のマスは不正として扱う。
 function squareFromYane(value: number): string {
-  const file = Math.trunc(value / 9) + 1;
-  const rank = (value % 9) + 1;
-  return String(file) + String.fromCharCode("a".charCodeAt(0) + rank - 1);
+  return fromAperySquare(value).usi;
 }
 
 export function toYaneMove16(usi: string): number {
   const from = usi.slice(0, 2);
   const to = usi.slice(2, 4);
   const promote = usi.length === 5 ? 1 : 0;
-  const toSq = toAperySquare(Square.newByUSI(to) as Square);
+  const toSq = toAperySquare(parseUSISquare(to, usi));
   if (from[1] === "*") {
-    const piece = Piece.newBySFEN(from[0]) as Piece;
+    const piece = Piece.newBySFEN(from[0]);
+    if (!piece) {
+      throw new Error(`Invalid USI move: ${usi}`);
+    }
     const pt =
       dropPieceTypeMap[
         piece.type === PieceType.PAWN
@@ -55,7 +57,7 @@ export function toYaneMove16(usi: string): number {
       ];
     return MOVE_DROP | (pt << 7) | toSq;
   }
-  const fromSq = toAperySquare(Square.newByUSI(from) as Square);
+  const fromSq = toAperySquare(parseUSISquare(from, usi));
   return (promote << 15) | (fromSq << 7) | toSq;
 }
 

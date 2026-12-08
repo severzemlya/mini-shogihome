@@ -6,6 +6,7 @@
 //! 数値の書き込みは JavaScript と同じ規則に従う (Buffer の書き込みは範囲外の場合にエラー、
 //! DataView の書き込みは 65536 で割った余り)。
 
+use crate::apery::{apery_square, square_usi};
 use crate::entry::{merge_entries, BookMove, Entry};
 use crate::packed::{pack_sfen, unpack, Packed};
 use crate::yane::Source;
@@ -78,16 +79,14 @@ fn pack_key(sfen: &str) -> Result<[u8; 32]> {
 // ---------------------------------------------------------------------------
 // 指し手 (yane_move.ts)
 
-/// squareFromYane
-fn square_from_yane(value: u16) -> String {
-    let file = value / 9 + 1;
-    let rank = value % 9 + 1;
-    format!("{}{}", file, (b'a' + rank as u8 - 1) as char)
+/// squareFromYane: マス番号は Apery と同じ 9x9 の盤の番号。盤の外のマスの場合はエラー
+fn square_from_yane(value: u16) -> Result<String> {
+    square_usi(value)
 }
 
 /// fromYaneMove16
 pub fn from_yane_move16(value: u16) -> Result<String> {
-    let to = square_from_yane(value & 0x7f);
+    let to = square_from_yane(value & 0x7f)?;
     if value & (1 << 14) != 0 {
         let pt = (value >> 7) & 0x7f;
         let piece = match pt {
@@ -102,17 +101,14 @@ pub fn from_yane_move16(value: u16) -> Result<String> {
         };
         return Ok(format!("{}*{}", piece, to));
     }
-    let from = square_from_yane((value >> 7) & 0x7f);
+    let from = square_from_yane((value >> 7) & 0x7f)?;
     let promote = if value & (1 << 15) != 0 { "+" } else { "" };
     Ok(format!("{}{}{}", from, to, promote))
 }
 
-/// Square.newByUSI と toAperySquare
+/// Square.newByUSI と toAperySquare (盤の外のマスは None)
 fn yane_square(s: &[u8]) -> Option<u16> {
-    if s.len() != 2 || !(b'1'..=b'9').contains(&s[0]) || !(b'a'..=b'i').contains(&s[1]) {
-        return None;
-    }
-    Some((s[0] - b'1') as u16 * 9 + (s[1] - b'a') as u16)
+    apery_square(s)
 }
 
 /// toYaneMove16。指し手を解析できない場合はエラー (JavaScript 版では例外になる)
@@ -755,14 +751,22 @@ mod tests {
 
     #[test]
     fn test_move16_round_trip() {
-        for usi in ["7g7f", "2b8h+", "P*5e", "R*1a", "G*9i", "1a9i"] {
+        for usi in ["5d5c", "4a5b+", "P*5e", "R*1a", "G*3c", "1a5e"] {
             let v = to_yane_move16(usi).unwrap();
             assert_eq!(from_yane_move16(v).unwrap(), usi);
         }
+        // JavaScript 版と同じ値 (yane_move.ts の toYaneMove16)
+        assert_eq!(to_yane_move16("2e1d").unwrap(), 1667);
+        assert_eq!(to_yane_move16("P*3c").unwrap(), 16532);
+        assert_eq!(to_yane_move16("1d1a+").unwrap(), 33152);
         // 玉の打ちは飛車として扱われる (JavaScript 版と同じ)
         assert_eq!(from_yane_move16(to_yane_move16("K*5e").unwrap()).unwrap(), "R*5e");
         assert!(to_yane_move16("0a1b").is_err());
         assert!(from_yane_move16((1 << 14) | (8 << 7)).is_err());
+        // 盤 (5x5) の外のマス
+        assert!(to_yane_move16("7g7f").is_err());
+        assert!(to_yane_move16("G*9i").is_err());
+        assert_eq!(from_yane_move16(45).err().unwrap(), "Invalid square number: 45");
     }
 
     #[test]
@@ -797,17 +801,17 @@ mod tests {
 
     #[test]
     fn test_store_search_merge() {
-        let a = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
-        let b = "lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 1";
+        let a = "rbsgk/4p/5/P4/KGSBR b - 1";
+        let b = "rbsgk/4p/P4/5/KGSBR w - 1";
         let data = write_store(vec![
-            (a.into(), entry("7g7f", 10.0, None)),
-            (b.into(), entry("3c3d", -5.0, None)),
+            (a.into(), entry("5d5c", 10.0, None)),
+            (b.into(), entry("4a3b", -5.0, None)),
         ]);
         let mut src: &[u8] = &data;
         let book = YbbOnTheFly::open(&mut src).unwrap();
         assert_eq!(book.record_count, 2);
         let found = book.search(&mut src, a).unwrap().unwrap();
-        assert_eq!(found.moves[0].usi, "7g7f");
+        assert_eq!(found.moves[0].usi, "5d5c");
         assert_eq!(found.moves[0].score, Some(10.0));
         assert!(book.search(&mut src, &a.replace(" b ", " w ")).unwrap().is_none());
         assert_eq!(book.all_entries(&mut src).unwrap().len(), 2);
@@ -815,7 +819,7 @@ mod tests {
         // 探索深さを持つ指し手を追加すると、全ての指し手が探索深さを持つ形式になる
         let patch = Entry {
             patch: true,
-            ..entry("2g2f", 20.0, Some(8.0))
+            ..entry("2e1d", 20.0, Some(8.0))
         };
         let mut merger = YbbMerger::new(&mut src, &book, vec![(a.into(), patch)]).unwrap();
         let mut out = Vec::new();
@@ -825,12 +829,16 @@ mod tests {
         assert_eq!(merged.flags, 1);
         let found = merged.search(&mut merged_src, a).unwrap().unwrap();
         let usis: Vec<&str> = found.moves.iter().map(|m| m.usi.as_str()).collect();
-        assert_eq!(usis, ["7g7f", "2g2f"]);
+        assert_eq!(usis, ["5d5c", "2e1d"]);
         assert_eq!(found.moves[1].depth, Some(8.0));
-        assert_eq!(merged.search(&mut merged_src, b).unwrap().unwrap().moves[0].usi, "3c3d");
+        assert_eq!(merged.search(&mut merged_src, b).unwrap().unwrap().moves[0].usi, "4a3b");
 
         // 範囲外の値は書き出し始める前にエラーになる
-        assert!(YbbMerger::new(&mut src, &book, vec![(b.into(), entry("1g1f", 40000.0, None))]).is_err());
-        assert!(YbbStore::new(vec![(a.into(), entry("7g7f", 40000.0, None))]).is_err());
+        assert!(YbbMerger::new(&mut src, &book, vec![(b.into(), entry("1b1c", 40000.0, None))]).is_err());
+        assert!(YbbStore::new(vec![(a.into(), entry("5d5c", 40000.0, None))]).is_err());
+        // 盤の外のマスへの指し手・5x5 でない局面は書き出せない
+        assert!(YbbStore::new(vec![(a.into(), entry("7g7f", 0.0, None))]).is_err());
+        let hirate = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
+        assert!(YbbStore::new(vec![(hirate.into(), entry("5d5c", 0.0, None))]).is_err());
     }
 }

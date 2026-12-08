@@ -13,10 +13,10 @@ import {
 import { BookEntry, mergeBookEntries, SbkBook, SbkEval, SbkOnTheFlyLUT } from "./types.js";
 import { fromSbkMove, toSbkMove } from "./sbk_move.js";
 import { BookMove } from "@/common/book.js";
-import { positionToPackedSfen, sfenToPackedSfen } from "./packed_sfen.js";
+import { positionToSbkKey, sfenToSbkKey } from "./sbk_key.js";
 import { copySbkStateWithoutHashKeys } from "./sbk_state_copy.js";
 
-const SBK_ON_THE_FLY_ROW_SIZE = 9; // 8 words packed-sfen + 1 word offset
+const SBK_ON_THE_FLY_ROW_SIZE = 9; // 8 words key (sbk_key.ts) + 1 word offset
 
 function readVarint(data: Uint8Array, offset: number): [value: number, nextOffset: number] {
   let value = 0;
@@ -115,7 +115,7 @@ function readRowOffset(table: Uint32Array, row: number): number {
   return table[row * SBK_ON_THE_FLY_ROW_SIZE + 8];
 }
 
-function isSamePackedRow(table: Uint32Array, rowA: number, rowB: number): boolean {
+function isSameKeyRow(table: Uint32Array, rowA: number, rowB: number): boolean {
   const offsetA = rowA * SBK_ON_THE_FLY_ROW_SIZE;
   const offsetB = rowB * SBK_ON_THE_FLY_ROW_SIZE;
   for (let i = 0; i < 8; i++) {
@@ -126,7 +126,7 @@ function isSamePackedRow(table: Uint32Array, rowA: number, rowB: number): boolea
   return true;
 }
 
-function compareRowPacked(table: Uint32Array, row: number, packedSfen: Uint32Array): number {
+function compareRowKey(table: Uint32Array, row: number, packedSfen: Uint32Array): number {
   const rowOffset = row * SBK_ON_THE_FLY_ROW_SIZE;
   for (let i = 0; i < 8; i++) {
     const a = table[rowOffset + i];
@@ -203,8 +203,8 @@ function sortRows(
   }
 }
 
-function sortRowsByPackedSfen(table: Uint32Array, rowCount: number): void {
-  sortRows(table, rowCount, (row, pivot) => compareRowPacked(table, row, pivot));
+function sortRowsByKey(table: Uint32Array, rowCount: number): void {
+  sortRows(table, rowCount, (row, pivot) => compareRowKey(table, row, pivot));
 }
 
 function sortRowsByOffset(table: Uint32Array, rowCount: number): void {
@@ -218,7 +218,7 @@ function sortRowsByOffset(table: Uint32Array, rowCount: number): void {
   });
 }
 
-function isPackedZeroRow(table: Uint32Array, row: number): boolean {
+function isZeroKeyRow(table: Uint32Array, row: number): boolean {
   const rowOffset = row * SBK_ON_THE_FLY_ROW_SIZE;
   for (let i = 0; i < 8; i++) {
     if (table[rowOffset + i] !== 0) {
@@ -253,9 +253,15 @@ function buildBookEntryFromState(state: SBookState, sfen: string): BookEntry | u
   if (!pos) {
     return;
   }
-  const bookMoves: BookMove[] = state.Moves.map((m) => {
+  const bookMoves: BookMove[] = [];
+  for (const m of state.Moves) {
+    // 駒の種類やマスが不正な指し手は除外する
+    const sbkMove = fromSbkMove(pos, m.Move);
+    if (!sbkMove) {
+      continue;
+    }
     const move: BookMove = {
-      usi: fromSbkMove(pos, m.Move).usi,
+      usi: sbkMove.usi,
       sbkId: m.NextStateId,
     };
     if (m.Weight) {
@@ -264,8 +270,8 @@ function buildBookEntryFromState(state: SBookState, sfen: string): BookEntry | u
     if (m.Evaluation !== SBookMoveEvaluation.None) {
       move.sbkEval = m.Evaluation;
     }
-    return move;
-  });
+    bookMoves.push(move);
+  }
 
   const sbkEvals: SbkEval[] = state.Evals.map((e) => ({
     EvaluationValue: e.EvaluationValue,
@@ -344,15 +350,20 @@ function buildStateOffsetTable(data: Uint8Array, table: Uint32Array, rowCount: n
   }
 }
 
-function setPackedSfenForRow(table: Uint32Array, row: number, position: ImmutablePosition): void {
-  try {
-    table.set(positionToPackedSfen(position), row * SBK_ON_THE_FLY_ROW_SIZE);
-  } catch {
-    // ignore invalid sfen for packed conversion
-  }
+function setKeyForRow(table: Uint32Array, row: number, position: ImmutablePosition): void {
+  // キーにできない局面 (持ち駒が多すぎる) は例外を投げる (無視すると保存時に局面が失われる)
+  table.set(positionToSbkKey(position), row * SBK_ON_THE_FLY_ROW_SIZE);
 }
 
-function fillPackedSfenByTraversal(
+function invalidPositionError(position: string): Error {
+  return new Error(`Invalid SFEN: ${position}`);
+}
+
+function invalidBookMoveError(usi: string, sfen: string): Error {
+  return new Error(`Invalid book move: ${usi} (${sfen})`);
+}
+
+function fillKeysByTraversal(
   data: Uint8Array,
   table: Uint32Array,
   stateCount: number,
@@ -391,14 +402,14 @@ function fillPackedSfenByTraversal(
 
     const pos = Position.newBySFEN(rootState.Position);
     if (!pos) {
-      continue;
+      throw invalidPositionError(rootState.Position);
     }
 
     const rootMoves = rootState.Moves.map((m) => fromSbkMove(pos, m.Move));
-    const stack: { state: SBookState; moves: Move[]; index: number; lastMove?: Move }[] = [
+    const stack: { state: SBookState; moves: (Move | null)[]; index: number; lastMove?: Move }[] = [
       { state: rootState, moves: rootMoves, index: 0 },
     ];
-    setPackedSfenForRow(table, rootIndex, pos);
+    setKeyForRow(table, rootIndex, pos);
     setVisited(visitedBits, rootIndex);
     updateProgress();
 
@@ -423,12 +434,12 @@ function fillPackedSfenByTraversal(
       ) {
         continue;
       }
-      if (!pos.doMove(move, { ignoreValidation: true })) {
+      if (!move || !pos.doMove(move, { ignoreValidation: true })) {
         continue;
       }
       const nextStateOffset = readRowOffset(table, nextStateIndex);
       const nextState = decodeStateAt(data, nextStateOffset);
-      setPackedSfenForRow(table, nextStateIndex, pos);
+      setKeyForRow(table, nextStateIndex, pos);
       const nextMoves = nextState.Moves.map((m) => fromSbkMove(pos, m.Move));
       stack.push({ state: nextState, moves: nextMoves, index: 0, lastMove: move });
       setVisited(visitedBits, nextStateIndex);
@@ -446,14 +457,14 @@ function buildSbkOnTheFlyIndex(
   const indexToOffset = new Uint32Array(stateCount);
 
   buildStateOffsetTable(rawData, table, stateCount);
-  fillPackedSfenByTraversal(rawData, table, stateCount, onProgress);
+  fillKeysByTraversal(rawData, table, stateCount, onProgress);
   for (let i = 0; i < stateCount; i++) {
     indexToOffset[i] = readRowOffset(table, i);
   }
-  sortRowsByPackedSfen(table, stateCount);
+  sortRowsByKey(table, stateCount);
 
   let firstNonZeroRow = 0;
-  while (firstNonZeroRow < stateCount && isPackedZeroRow(table, firstNonZeroRow)) {
+  while (firstNonZeroRow < stateCount && isZeroKeyRow(table, firstNonZeroRow)) {
     firstNonZeroRow++;
   }
   return {
@@ -491,24 +502,22 @@ async function decodeStateAtFile(data: Uint8Array, stateTagOffset: number): Prom
 }
 
 function searchOnTheFlyRow(sfen: string, index: SbkOnTheFlyLUT): number | undefined {
-  let packed: Uint32Array;
-  try {
-    packed = sfenToPackedSfen(sfen);
-  } catch {
+  const packed = sfenToSbkKey(sfen);
+  if (!packed) {
     return;
   }
   let left = index.firstNonZeroRow;
   let right = index.rowCount;
   while (left < right) {
     const mid = Math.floor((left + right) / 2);
-    const cmp = compareRowPacked(index.table, mid, packed);
+    const cmp = compareRowKey(index.table, mid, packed);
     if (cmp < 0) {
       left = mid + 1;
     } else {
       right = mid;
     }
   }
-  if (left < index.rowCount && compareRowPacked(index.table, left, packed) === 0) {
+  if (left < index.rowCount && compareRowKey(index.table, left, packed) === 0) {
     return left;
   }
 }
@@ -539,7 +548,7 @@ export async function loadSbkBook(data: Buffer | Uint8Array | string): Promise<S
   }
 
   const entries = new Map<string, BookEntry>();
-  function addEntry(sfen: string, state: SBookState, moves: Move[]) {
+  function addEntry(sfen: string, state: SBookState, moves: (Move | null)[]) {
     // 何も情報を持たないリーフノードを除外
     if (
       state.Moves.length === 0 &&
@@ -552,9 +561,15 @@ export async function loadSbkBook(data: Buffer | Uint8Array | string): Promise<S
       return;
     }
 
-    const bookMoves: BookMove[] = state.Moves.map((m, index) => {
+    const bookMoves: BookMove[] = [];
+    state.Moves.forEach((m, index) => {
+      // 駒の種類やマスが不正な指し手は除外する
+      const move = moves[index];
+      if (!move) {
+        return;
+      }
       const bookMove: BookMove = {
-        usi: moves[index].usi,
+        usi: move.usi,
         sbkId: m.NextStateId,
       };
       if (m.Weight) {
@@ -563,7 +578,7 @@ export async function loadSbkBook(data: Buffer | Uint8Array | string): Promise<S
       if (m.Evaluation !== SBookMoveEvaluation.None) {
         bookMove.sbkEval = m.Evaluation;
       }
-      return bookMove;
+      bookMoves.push(bookMove);
     });
 
     const sbkEvals: SbkEval[] = state.Evals.map((e) => ({
@@ -604,9 +619,9 @@ export async function loadSbkBook(data: Buffer | Uint8Array | string): Promise<S
     }
     const pos = Position.newBySFEN(rootState.Position);
     if (!pos) {
-      continue;
+      throw invalidPositionError(rootState.Position);
     }
-    const stack: { state: SBookState; moves: Move[]; index: number; lastMove?: Move }[] = [];
+    const stack: { state: SBookState; moves: (Move | null)[]; index: number; lastMove?: Move }[] = [];
     const moves = rootState.Moves.map((m) => fromSbkMove(pos, m.Move));
     stack.push({ state: rootState, moves, index: 0 });
     addEntry(rootState.Position, rootState, moves);
@@ -627,7 +642,7 @@ export async function loadSbkBook(data: Buffer | Uint8Array | string): Promise<S
       if (visitedStateIds.has(nextStateId)) {
         continue;
       }
-      if (!pos.doMove(move, { ignoreValidation: true })) {
+      if (!move || !pos.doMove(move, { ignoreValidation: true })) {
         continue;
       }
       const nextState = book.BookStates[nextStateId];
@@ -654,21 +669,22 @@ function entryToSbkState(
   withPosition: boolean,
 ): SBookState {
   const pos = Position.newBySFEN(sfen);
+  if (!pos) {
+    throw invalidPositionError(sfen);
+  }
   const sbkMoves: SBookMove[] = [];
-  if (pos) {
-    for (const bookMove of entry.moves) {
-      const move = pos.createMoveByUSI(bookMove.usi);
-      if (!move) {
-        continue;
-      }
-      const sbkMove: SBookMove = {
-        Move: toSbkMove(move),
-        Evaluation: bookMove.sbkEval || SBookMoveEvaluation.None,
-        Weight: bookMove.count ?? 0,
-        NextStateId: usiToNextId.get(bookMove.usi) ?? -1,
-      };
-      sbkMoves.push(sbkMove);
+  for (const bookMove of entry.moves) {
+    const move = pos.createMoveByUSI(bookMove.usi);
+    if (!move) {
+      throw invalidBookMoveError(bookMove.usi, sfen);
     }
+    const sbkMove: SBookMove = {
+      Move: toSbkMove(move),
+      Evaluation: bookMove.sbkEval || SBookMoveEvaluation.None,
+      Weight: bookMove.count ?? 0,
+      NextStateId: usiToNextId.get(bookMove.usi) ?? -1,
+    };
+    sbkMoves.push(sbkMove);
   }
   return {
     Id: id,
@@ -731,27 +747,25 @@ async function storeSbkBookOnTheFly(
       if (firstRow !== undefined) {
         for (
           let row = firstRow;
-          row < book.sbkIndex.rowCount && isSamePackedRow(book.sbkIndex.table, row, firstRow);
+          row < book.sbkIndex.rowCount && isSameKeyRow(book.sbkIndex.table, row, firstRow);
           row++
         ) {
           offsetToSfen.set(readRowOffset(book.sbkIndex.table, row), sfen);
         }
       }
 
+      // 解析できない局面や指し手は書き出せないため例外を投げる (無視すると保存時にデータが失われる)
       const pos = Position.newBySFEN(sfen);
       if (!pos) {
-        continue; // ShogiHome で生成した SFEN がパースできないのはおかしいので例外を投げた方が良いかもしれない
+        throw invalidPositionError(sfen);
       }
 
       // 遷移先の局面を列挙する
       const nextSfens: string[] = [];
       for (const bookMove of entry.moves) {
         const move = pos.createMoveByUSI(bookMove.usi);
-        if (!move) {
-          continue; // ShogiHome で生成した USI がパースできないのはおかしいので例外を投げた方が良いかもしれない
-        }
-        if (!pos.doMove(move, { ignoreValidation: true })) {
-          continue; // ShogiHome で生成した USI が非合法手なのはおかしいので例外を投げた方が良いかもしれない
+        if (!move || !pos.doMove(move, { ignoreValidation: true })) {
+          throw invalidBookMoveError(bookMove.usi, sfen);
         }
         inMemoryRef.add(pos.sfen);
         nextSfens.push(pos.sfen);
@@ -903,7 +917,7 @@ async function storeSbkBookOnTheFly(
       }
       for (
         let row = firstRow;
-        row < book.sbkIndex.rowCount && isSamePackedRow(book.sbkIndex.table, row, firstRow);
+        row < book.sbkIndex.rowCount && isSameKeyRow(book.sbkIndex.table, row, firstRow);
         row++
       ) {
         rootOffsetToSfen.set(readRowOffset(book.sbkIndex.table, row), sfen);
@@ -1009,8 +1023,8 @@ async function storeSbkBookOnTheFly(
     output.end();
     await events.once(output, "finish");
   } finally {
-    // Packed-SFEN 順に戻す
-    sortRowsByPackedSfen(book.sbkIndex.table, book.sbkIndex.rowCount);
+    // キーの順に戻す
+    sortRowsByKey(book.sbkIndex.table, book.sbkIndex.rowCount);
   }
 }
 
@@ -1045,7 +1059,7 @@ async function storeSbkBookFromInMemoryMap(
     // newBySFEN は負荷が高いため、DFS の開始点だけで呼び出して残りは差分計算をする。
     const pos = Position.newBySFEN(rootSfen);
     if (!pos) {
-      continue;
+      throw invalidPositionError(rootSfen);
     }
     // ルートノードを特定するためにエッジを経由して到達可能な子ノードを DFS で列挙する。
     const stack: { sfen: string; bookMoves: BookMove[]; index: number; lastMove?: Move }[] = [
@@ -1064,7 +1078,7 @@ async function storeSbkBookFromInMemoryMap(
       frame.index++;
       const move = pos.createMoveByUSI(bookMove.usi);
       if (!move || !pos.doMove(move, { ignoreValidation: true })) {
-        continue;
+        throw invalidBookMoveError(bookMove.usi, frame.sfen);
       }
       let edges = sfenToEdges.get(frame.sfen);
       if (!edges) {
