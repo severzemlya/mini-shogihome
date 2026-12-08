@@ -223,7 +223,6 @@ describe("[transition] background/book Apery: WebAssembly equals JavaScript", ()
   for (const usi of ["7g7f", "1e1f", "P*6a"]) {
     it(`invalid move: ${usi}`, async () => {
       const bookPath = "src/tests/testdata/book/apery.bin";
-      const size = fs.statSync(bookPath).size;
       const file = await fs.promises.open(bookPath, "r");
       const wasm = AperyWasmBook.open(bookPath);
       const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -231,17 +230,34 @@ describe("[transition] background/book Apery: WebAssembly equals JavaScript", ()
         const patches = new Map<bigint, BookEntry>([
           [hash("rbsgk/4p/5/P4/KGSBR b - 1"), { type: "patch", moves: [{ usi, count: 1 }] }],
         ]);
+        // 書き出した内容を集める
+        const counter = () => {
+          const output = new PassThrough();
+          const chunks: Buffer[] = [];
+          output.on("data", (chunk: Buffer) => chunks.push(chunk));
+          return { output, data: () => Buffer.concat(chunks) };
+        };
+        const jsOutput = counter();
         const jsError = await mergeAperyBook(
           file.createReadStream({ autoClose: false, start: 0 }),
           { format: "apery", entries: structuredClone(patches) },
-          new PassThrough().resume(),
+          jsOutput.output,
         ).then(() => "resolved", message);
+        const wasmOutput = counter();
         const wasmError = await wasm
-          .store(structuredClone(patches), new PassThrough().resume())
+          .store(structuredClone(patches), wasmOutput.output)
           .then(() => "resolved", message);
         expect(jsError).toContain(`Invalid USI move: ${usi}`);
         expect(wasmError).toContain(`Invalid USI move: ${usi}`);
-        expect(size).toBeGreaterThan(0);
+        // WebAssembly 版は書き出し始める前に全ての指し手を検査するため、何も書き出さない
+        expect(wasmOutput.data().length).toBe(0);
+        // JavaScript 版は元のファイルを読みながら書き出すため、編集した局面より前のエントリー
+        // (元のファイルの先頭部分そのまま) を書き出した後に失敗する。不正なエントリーは書き出さない
+        const original = fs.readFileSync(bookPath);
+        const jsData = jsOutput.data();
+        expect(jsData.length % 16).toBe(0);
+        expect(jsData.length).toBeLessThan(original.length);
+        expect(jsData.equals(original.subarray(0, jsData.length))).toBe(true);
       } finally {
         wasm.close();
         await file.close();
