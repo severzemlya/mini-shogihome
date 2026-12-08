@@ -44,7 +44,7 @@ describe("store/book", () => {
   describe("errors", () => {
     it("clear moves when search fails", async () => {
       mockAPI.searchBookEntry.mockResolvedValue({
-        moves: [{ usi: "7g7f", count: 1 }],
+        moves: [{ usi: "5d5c", count: 1 }],
         comment: "comment",
       });
       const store = new BookStore(new Record());
@@ -62,7 +62,7 @@ describe("store/book", () => {
     });
 
     it("reload moves when save fails", async () => {
-      mockAPI.searchBookEntry.mockResolvedValue({ moves: [{ usi: "7g7f", count: 1 }] });
+      mockAPI.searchBookEntry.mockResolvedValue({ moves: [{ usi: "5d5c", count: 1 }] });
       const store = new BookStore(new Record());
       await store.reloadBookMoves();
       expect(store.moves).toHaveLength(1);
@@ -79,8 +79,9 @@ describe("store/book", () => {
   });
 
   describe("searchMoves", () => {
-    const sfen = "lr5nl/3g1kg2/2n1p1sp1/p1ppspp1p/1p3P1P1/P1PPS1P1P/1PS1P1N2/2GK1G3/LN5RL w Bb 1";
-    const sfen_r = "lr5nl/3g1kg2/2n1p1sp1/p1p1spp1p/1p1p3P1/P1PPSPP1P/1PS1P1N2/2GK1G3/LN5RL b Bb 1";
+    // 初期局面から 2e1d の後の局面と、それを反転させた局面 (初期局面から後手が 4a5b と指した後の局面)
+    const sfen = "rbsgk/4p/5/P3B/KGS1R w - 1";
+    const sfen_r = "r1sgk/b3p/5/P4/KGSBR b - 1";
 
     it("match", async () => {
       await useAppSettings().updateAppSettings({
@@ -88,16 +89,16 @@ describe("store/book", () => {
       });
       mockAPI.searchBookEntry.mockResolvedValue({
         moves: [
-          { usi: "8a4a", comment: "foo" },
-          { usi: "4d4e", comment: "bar" },
+          { usi: "4a3b", comment: "foo" },
+          { usi: "1b1c", comment: "bar" },
         ],
       });
       const record = new Record();
       const store = new BookStore(record);
       const moves = store.searchMoves(sfen);
       await expect(moves).resolves.toEqual([
-        { usi: "8a4a", comment: "foo" },
-        { usi: "4d4e", comment: "bar" },
+        { usi: "4a3b", comment: "foo" },
+        { usi: "1b1c", comment: "bar" },
       ]);
       expect(mockAPI.searchBookEntry).toHaveBeenCalledTimes(1);
       expect(mockAPI.searchBookEntry).toHaveBeenNthCalledWith(1, defaultBookSession, sfen);
@@ -110,16 +111,16 @@ describe("store/book", () => {
       mockAPI.searchBookEntry.mockResolvedValueOnce(null);
       mockAPI.searchBookEntry.mockResolvedValueOnce({
         moves: [
-          { usi: "8a4a", comment: "foo" },
-          { usi: "4d4e", comment: "bar" },
+          { usi: "4a3b", comment: "foo" },
+          { usi: "1b1c", comment: "bar" },
         ],
       });
       const record = new Record();
       const store = new BookStore(record);
       const moves = store.searchMoves(sfen_r);
       await expect(moves).resolves.toEqual([
-        { usi: "2i6i", comment: "foo" },
-        { usi: "6f6e", comment: "bar" },
+        { usi: "2e3d", comment: "foo" },
+        { usi: "5d5c", comment: "bar" },
       ]);
       expect(mockAPI.searchBookEntry).toHaveBeenCalledTimes(2);
       expect(mockAPI.searchBookEntry).toHaveBeenNthCalledWith(1, defaultBookSession, sfen_r);
@@ -146,7 +147,7 @@ describe("store/book", () => {
         flippedBook: false,
       });
       mockAPI.searchBookEntry.mockResolvedValue({
-        moves: [{ usi: "7g7f", usi2: "3c3d", score: 42, sbkId: 123 }],
+        moves: [{ usi: "5d5c", usi2: "1b1c", score: 42, sbkId: 123 }],
         comment: "positional comment",
         minPly: 10,
         games: 8,
@@ -157,7 +158,7 @@ describe("store/book", () => {
       const store = new BookStore(record);
       await store.reloadBookMoves();
       expect(store.moves).toEqual([
-        { usi: "7g7f", usi2: "3c3d", score: 42, sbkId: 123, repetition: 0 },
+        { usi: "5d5c", usi2: "1b1c", score: 42, sbkId: 123, repetition: 0 },
       ]);
       expect(store.positionProperties).toEqual({
         comment: "positional comment",
@@ -175,7 +176,7 @@ describe("store/book", () => {
       });
       mockAPI.searchBookEntry.mockResolvedValueOnce(null);
       mockAPI.searchBookEntry.mockResolvedValueOnce({
-        moves: [{ usi: "7g7f" }],
+        moves: [{ usi: "5d5c" }],
         games: 8,
         wonBlack: 5,
         wonWhite: 3,
@@ -186,7 +187,7 @@ describe("store/book", () => {
       // 反転局面の定跡を利用する場合は先手勝ちと後手勝ちを入れ替える。
       expect(store.positionProperties.wonBlack).toBe(3);
       expect(store.positionProperties.wonWhite).toBe(5);
-      expect(store.moves[0].usi).toBe("3c3d");
+      expect(store.moves[0].usi).toBe("1b1c");
     });
 
     it("updatePositionComment/flipped", async () => {
@@ -195,13 +196,13 @@ describe("store/book", () => {
       });
       mockAPI.searchBookEntry.mockResolvedValueOnce(null);
       mockAPI.searchBookEntry.mockResolvedValueOnce({
-        moves: [{ usi: "7g7f" }],
+        moves: [{ usi: "5d5c" }],
       });
       mockAPI.updateBookPositionComment.mockResolvedValue();
       const record = new Record();
       const store = new BookStore(record);
       await store.reloadBookMoves();
-      mockAPI.searchBookEntry.mockResolvedValue({ moves: [{ usi: "7g7f" }], comment: "new" });
+      mockAPI.searchBookEntry.mockResolvedValue({ moves: [{ usi: "5d5c" }], comment: "new" });
       await store.updatePositionComment("new");
       // 反転局面の定跡を表示している場合はコメントも反転局面に対して書き込む。
       expect(mockAPI.updateBookPositionComment).toHaveBeenCalledWith(
