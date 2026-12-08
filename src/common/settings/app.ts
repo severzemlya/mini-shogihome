@@ -429,7 +429,10 @@ export function defaultAppSettings(opt?: {
     recordFileNameTemplate: defaultRecordFileNameTemplate,
     useCSAV3: false,
     useUTF8ForKifAndKi2: false,
-    enableUSIFileStartpos: true,
+    // mini-shogihome: "startpos" は他のソフトウェアでは本将棋の平手と解釈されるため、
+    // ファイルやクリップボードへの出力では既定で SFEN を明示する。
+    // (USI エンジンへ送る局面はこの設定に関係なく "startpos" を使う)
+    enableUSIFileStartpos: false,
     enableUSIFileResign: false,
     enableUSIFileSpecialMoves: false,
     showPasteDialog: true,

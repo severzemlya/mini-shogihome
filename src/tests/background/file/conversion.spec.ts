@@ -308,7 +308,10 @@ describe("conversion", () => {
   it("merge", async () => {
     const testCases = [
       {
-        appSettings: defaultAppSettings(),
+        appSettings: {
+          ...defaultAppSettings(),
+          enableUSIFileStartpos: true,
+        },
         destination: "all.sfen",
         enableUSIResign: false,
         expected: [
@@ -324,7 +327,10 @@ describe("conversion", () => {
         ],
       },
       {
-        appSettings: defaultAppSettings(),
+        appSettings: {
+          ...defaultAppSettings(),
+          enableUSIFileStartpos: true,
+        },
         destination: "all-noStartpos-resign.sfen",
         enableUSIResign: true,
         expected: [
@@ -340,10 +346,8 @@ describe("conversion", () => {
         ],
       },
       {
-        appSettings: {
-          ...defaultAppSettings(),
-          enableUSIFileStartpos: false,
-        },
+        // 既定では 5五将棋の初期局面も SFEN で明示する (startpos は他のソフトウェアでは本将棋の平手になる)
+        appSettings: defaultAppSettings(),
         destination: "all-noStartpos-resign.sfen",
         enableUSIResign: false,
         expected: [
@@ -455,7 +459,7 @@ describe("conversion/destinationDirectory", () => {
     expect(result.successTotal).toBe(1);
     expect(result.failedTotal).toBe(0);
     expect(new TextDecoder().decode(fs.readFileSync(destination)).trimEnd()).toBe(
-      "startpos moves 4e4d 3a2b 4d3d 4a3b 3d4c 2b1c 4c3b 2a3b B*4d G*3c 2e3d 3c4d 3e4d 1a2a 1e2e 1c2b 4d4c 3b3c 2e3e",
+      "sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 4e4d 3a2b 4d3d 4a3b 3d4c 2b1c 4c3b 2a3b B*4d G*3c 2e3d 3c4d 3e4d 1a2a 1e2e 1c2b 4d4c 3b3c 2e3e",
     );
   });
 

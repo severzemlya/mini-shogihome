@@ -1,6 +1,6 @@
 import { Color, reverseColor } from "./color.js";
 import { directions, MoveType, resolveMoveType, reverseDirection } from "./direction.js";
-import { Piece, PieceType } from "./piece.js";
+import { Piece, PieceType, isMinishogiPieceType } from "./piece.js";
 import { Square } from "./square.js";
 import { BOARD_SIZE, SQUARE_COUNT, STANDARD_BOARD_SFEN } from "./config.js";
 
@@ -10,6 +10,12 @@ function sfenCharToNumber(sfen: string): number | null {
     return n <= BOARD_SIZE ? n : null;
   }
   return null;
+}
+
+// mini-shogihome: 香・桂とその成駒は 5五将棋に存在しないため、SFEN の盤面では受け付けない。
+function isMinishogiSFENPiece(sfen: string): boolean {
+  const piece = Piece.newBySFEN(sfen);
+  return !!piece && isMinishogiPieceType(piece.type);
 }
 
 type PowerDetectionOption = {
@@ -288,7 +294,7 @@ export class Board {
         const n = sfenCharToNumber(c);
         if (n) {
           x += n;
-        } else if (Piece.isValidSFEN(c)) {
+        } else if (isMinishogiSFENPiece(c)) {
           x += 1;
         } else {
           return false;

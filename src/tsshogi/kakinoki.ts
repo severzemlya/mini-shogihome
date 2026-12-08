@@ -22,7 +22,7 @@ import {
   isKnownSpecialMove,
   specialMove,
 } from "./move.js";
-import { Piece, PieceType } from "./piece.js";
+import { Piece, PieceType, isMinishogiPieceType } from "./piece.js";
 import { ImmutablePosition, InitialPositionSFEN, Position } from "./position.js";
 import { BOARD_SIZE } from "./config.js";
 import {
@@ -359,6 +359,11 @@ function readBoard(board: Board, data: string): Error | undefined {
       board.remove(square);
       continue;
     }
+    // mini-shogihome: 香・桂とその成駒は 5五将棋に存在しないため、盤面図に含まれていればエラーにする。
+    // (SFEN / CSA / JKF の読み込みと同じく、5五将棋の局面として表せない局面を読み込まない)
+    if (!isMinishogiPieceType(pieceType)) {
+      return new InvalidBoardError(data);
+    }
     const color = data[index] !== "v" ? Color.BLACK : Color.WHITE;
     board.set(square, new Piece(color, pieceType));
   }
@@ -377,7 +382,8 @@ function readHand(hand: Hand, data: string): Error | undefined {
     const numberStr = section.substring(1);
     const pieceType = stringToPieceType(pieceStr);
     const n = stringToNumber(numberStr) || 1;
-    if (!pieceType) {
+    // mini-shogihome: 香・桂 (とその成駒) は 5五将棋に存在しないためエラーにする。
+    if (!pieceType || !isMinishogiPieceType(pieceType)) {
       return new InvalidHandPieceError(section);
     }
     hand.add(pieceType, n);
@@ -424,6 +430,11 @@ function readRegularMove(record: Record, data: string): Error | boolean {
 
   if (num === 0) {
     return new InvalidMoveNumberError(data);
+  }
+  // mini-shogihome: 香・桂とその成駒の指し手は 5五将棋に存在しないためエラーにする。
+  // (移動元の駒は盤面から決まるため、検査しないと別の駒の指し手として読み込んでしまう)
+  if (!isMinishogiPieceType(stringToPieceType(pieceTypeStr))) {
+    return new InvalidMoveError(data);
   }
   record.goto(num - 1);
   let to: Square;

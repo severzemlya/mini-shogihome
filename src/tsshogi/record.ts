@@ -36,6 +36,9 @@ function canPromote(move: Move, color: Color): boolean {
   );
 }
 
+// mini-shogihome: USEN の指し手は盤の大きさに関係なく 9x9 (81 マス) の番号で表す形式なので、
+// 9 と 81 はここでは盤の大きさではなく USEN の書式の定数である。5x5 のマスは 1〜5 筋・一〜五段の
+// 番号に書き出し、読み込みでは盤外のマスや 5五将棋で打てない駒は Position.createMove がエラーにする。
 const usenHandTable = {
   [PieceType.PAWN]: 81 + 10,
   [PieceType.LANCE]: 81 + 11,

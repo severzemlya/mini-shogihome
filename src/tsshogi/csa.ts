@@ -608,28 +608,12 @@ function formatHand(hand: ImmutableHand): string {
   return ret;
 }
 
-// mini-shogihome: PI は 5五将棋の初期局面を表す。
-const sfenToPCommand: { [sfen: string]: [string, string] } = {
-  [InitialPositionSFEN.STANDARD]: ["PI", "+"],
-  [InitialPositionSFEN.HANDICAP_LANCE]: ["PI21KI", "-"],
-  [InitialPositionSFEN.HANDICAP_RIGHT_LANCE]: ["PI31GI", "-"],
-  [InitialPositionSFEN.HANDICAP_BISHOP]: ["PI41KA", "-"],
-  [InitialPositionSFEN.HANDICAP_ROOK]: ["PI51HI", "-"],
-  [InitialPositionSFEN.HANDICAP_ROOK_LANCE]: ["PI51HI12FU", "-"],
-  [InitialPositionSFEN.HANDICAP_2PIECES]: ["PI51HI41KA", "-"],
-  [InitialPositionSFEN.HANDICAP_4PIECES]: ["PI51HI41KA31GI", "-"],
-  [InitialPositionSFEN.HANDICAP_6PIECES]: ["PI51HI41KA31GI21KI", "-"],
-  [InitialPositionSFEN.HANDICAP_8PIECES]: ["PI51HI41KA31GI21KI12FU", "-"],
-};
-
 function formatPosition(position: ImmutablePosition, options?: CSAExportOptions): string {
   const returnCode = options?.returnCode || "\n";
 
-  const p = sfenToPCommand[position.sfen];
-  if (p) {
-    return p[0] + returnCode + p[1] + returnCode;
-  }
-
+  // mini-shogihome: 他の CSA を読むソフトウェアは "PI" (と PI による駒落ち) を本将棋の平手として
+  // 解釈するため、5五将棋の初期局面や駒落ちも含めて常に P1〜P5 の盤面と持ち駒・手番を書き出す。
+  // (読み込みでは互換性のため "PI" を 5五将棋の初期局面として受け付ける)
   let ret = "";
   for (let rank = 1; rank <= BOARD_SIZE; rank += 1) {
     ret += "P" + rank;
