@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { PassThrough } from "node:stream";
-import { Move, Position } from "tsshogi";
+import { Move, Position, Square } from "tsshogi";
 import {
   loadSbkBook,
   loadSbkBookOnTheFly,
@@ -105,15 +105,53 @@ function randomEntries(seed: number, games: number, depth: number): Map<string, 
   return entries;
 }
 
+// 局面で作れる全ての指し手 (createMoveByUSI が成功するもの)。
+// 合法手でない指し手 (自玉に王手がかかる手、相手の駒や自分の駒を取る手、持っていない駒を打つ手など) を含む。
+// 保存時はどちらの実装も ignoreValidation で局面を進めるため、合法手でなくても受け付ける。
+function constructibleMoves(position: Position): string[] {
+  const squares: string[] = [];
+  for (const file of "12345") {
+    for (const rank of "abcde") {
+      squares.push(file + rank);
+    }
+  }
+  const candidates: string[] = [];
+  for (const to of squares) {
+    for (const from of squares) {
+      if (from !== to) {
+        candidates.push(from + to, from + to + "+");
+      }
+    }
+    for (const piece of "PSGBR") {
+      candidates.push(`${piece}*${to}`);
+    }
+  }
+  return candidates.filter((usi) => {
+    const move = position.createMoveByUSI(usi);
+    if (!move) {
+      return false;
+    }
+    // 相手の駒を動かす手・自分の駒を取る手・駒のあるマスに打つ手は、undoMove で元の局面に戻らないため除く
+    const to = position.board.at(move.to);
+    if (move.from instanceof Square) {
+      return position.board.at(move.from)?.color === position.color && to?.color !== position.color;
+    }
+    return !to;
+  });
+}
+
 // 定跡の局面に対する編集内容を乱数で作る (On-the-fly モードの in-memory のエントリーに相当する)
-// 指し手はその局面の合法手から選ぶ (解析できない指し手は保存時にエラーになる)
+// 指し手は、その局面の合法手か、合法手でないが作れる指し手から選ぶ
+// (作れない指し手は保存時にエラーになる。エラーが一致することは別のテストで確かめる)
 function randomPatches(seed: number, sfens: string[]): Map<string, BookEntry> {
   const rnd = random(seed);
   const patches = new Map<string, BookEntry>();
   const validSfens = sfens.filter((sfen) => Position.newBySFEN(sfen));
   for (let i = 0; i < Math.min(40, validSfens.length); i++) {
     const sfen = validSfens[rnd(validSfens.length)];
-    const moves = listLegalMoves(Position.newBySFEN(sfen)!).map((move) => move.usi);
+    const position = Position.newBySFEN(sfen)!;
+    const legalMoves = listLegalMoves(position).map((move) => move.usi);
+    const moves = rnd(2) && legalMoves.length ? legalMoves : constructibleMoves(position);
     const entry: BookEntry = {
       type: rnd(2) ? "patch" : "normal",
       moves: [],
@@ -256,6 +294,40 @@ describe("[transition] background/book/wasm/sbk reports the same errors as JavaS
     expect(wasm).toBe(js);
   });
 
+  // 作れるが合法手でない指し手は、どちらの実装も ignoreValidation で局面を進めて受け付ける
+  for (const usi of ["5d5e", "1e1a", "G*3c", "4e4c"]) {
+    it(`constructible but not legal move: ${usi}`, async () => {
+      const position = Position.newBySFEN(initial)!;
+      const move = position.createMoveByUSI(usi);
+      expect(move).toBeTruthy();
+      expect(position.isValidMove(move!)).toBe(false);
+      for (const type of ["normal", "patch"] as const) {
+        const patches = new Map<string, BookEntry>([
+          [
+            initial,
+            {
+              type,
+              moves: [
+                { usi: "2e1d", count: 3 },
+                { usi, count: 1 },
+              ],
+            },
+          ],
+        ]);
+        const js = await loadSbkBookOnTheFly(filePath);
+        const wasm = await SbkWasmBook.open(filePath);
+        const expected = await collect((output) =>
+          storeSbkBook({ ...js, entries: patches } as SbkBook, output),
+        );
+        const actual = await collect((output) => wasm.store(patches, output));
+        expect(actual).toBe(expected);
+        // 指し手が書き出されている
+        const saved = await loadSbkBook(Buffer.from(expected, "hex"));
+        expect(saved.entries.get(initial)?.moves.map((m) => m.usi)).toContain(usi);
+      }
+    });
+  }
+
   it("invalid position", async () => {
     const hirate = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
     const [js, wasm] = await errors(
@@ -273,6 +345,7 @@ describe("[transition] background/book/wasm/sbk reports the same errors as JavaS
   });
 
   it("9x9 file without Position in the first state", async () => {
+    fs.mkdirSync(tmpdir, { recursive: true });
     const file = path.join(tmpdir, "ninebynine-no-position.sbk");
     writeNineByNineSbkWithoutPosition(file);
     await expect(loadSbkBook(fs.readFileSync(file))).rejects.toThrow(
@@ -283,6 +356,7 @@ describe("[transition] background/book/wasm/sbk reports the same errors as JavaS
   });
 
   it("off-board move in a reachable state", async () => {
+    fs.mkdirSync(tmpdir, { recursive: true });
     const file = path.join(tmpdir, "off-board-move.sbk");
     writeSbkWithOffBoardMove(file);
     await expect(loadSbkBook(fs.readFileSync(file))).rejects.toThrow(sbkWithOffBoardMoveError);
