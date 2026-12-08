@@ -23,6 +23,12 @@ import { getTempPathForTesting } from "@/background/proc/env.js";
 import { BookBackend, defaultBookSession } from "@/common/book.js";
 import { defaultBookImportSettings, SourceType } from "@/common/settings/book.js";
 import { editBook, initialSfen, sbkFields, snapshotBook } from "@/tests/mock/book_ops.js";
+import {
+  nineByNineSbkWithoutPositionError,
+  sbkWithOffBoardMoveError,
+  writeNineByNineSbkWithoutPosition,
+  writeSbkWithOffBoardMove,
+} from "@/tests/mock/sbk_invalid.js";
 
 const tmpdir = path.join(getTempPathForTesting(), "book/sbk-backends");
 
@@ -243,6 +249,26 @@ describe.each(backends)("background/book SBK (backend=%s)", (backend) => {
       "Invalid SFEN: lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1",
     );
   });
+
+  // 5x5 の盤で解釈できない指し手を含むファイルは開けない
+  // (黙って捨てると、in-memory モードで保存した時に指し手とその先の局面が失われる)
+  for (const mode of ["in-memory", "on-the-fly"] as const) {
+    it(`rejects 9x9 files without Position in the first state (${mode})`, async () => {
+      const file = out(`ninebynine-no-position-${mode}.sbk`);
+      writeNineByNineSbkWithoutPosition(file);
+      await expect(
+        openBook(defaultBookSession, file, { backend, forceOnTheFly: mode === "on-the-fly" }),
+      ).rejects.toThrow(nineByNineSbkWithoutPositionError);
+    });
+
+    it(`rejects off-board moves in reachable states (${mode})`, async () => {
+      const file = out(`off-board-move-${mode}.sbk`);
+      writeSbkWithOffBoardMove(file);
+      await expect(
+        openBook(defaultBookSession, file, { backend, forceOnTheFly: mode === "on-the-fly" }),
+      ).rejects.toThrow(sbkWithOffBoardMoveError);
+    });
+  }
 
   // 解析できない指し手は保存時に黙って捨てずにエラーにする
   for (const mode of ["in-memory", "on-the-fly"] as const) {

@@ -19,6 +19,12 @@ import { clearBook, openBook, saveBook } from "@/background/book/index.js";
 import { BookBackend, defaultBookSession } from "@/common/book.js";
 import { editBook, snapshotBook } from "@/tests/mock/book_ops.js";
 import { listLegalMoves } from "@/renderer/players/minishogi_ai.js";
+import {
+  nineByNineSbkWithoutPositionError,
+  sbkWithOffBoardMoveError,
+  writeNineByNineSbkWithoutPosition,
+  writeSbkWithOffBoardMove,
+} from "@/tests/mock/sbk_invalid.js";
 
 const tmpdir = path.join(getTempPathForTesting(), "book/sbk-wasm-equivalence");
 
@@ -264,6 +270,24 @@ describe("[transition] background/book/wasm/sbk reports the same errors as JavaS
     const hirate = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
     await expect(loadSbkBookOnTheFly(ninebynine)).rejects.toThrow(`Invalid SFEN: ${hirate}`);
     await expect(SbkWasmBook.open(ninebynine)).rejects.toThrow(`Invalid SFEN: ${hirate}`);
+  });
+
+  it("9x9 file without Position in the first state", async () => {
+    const file = path.join(tmpdir, "ninebynine-no-position.sbk");
+    writeNineByNineSbkWithoutPosition(file);
+    await expect(loadSbkBook(fs.readFileSync(file))).rejects.toThrow(
+      nineByNineSbkWithoutPositionError,
+    );
+    await expect(loadSbkBookOnTheFly(file)).rejects.toThrow(nineByNineSbkWithoutPositionError);
+    await expect(SbkWasmBook.open(file)).rejects.toThrow(nineByNineSbkWithoutPositionError);
+  });
+
+  it("off-board move in a reachable state", async () => {
+    const file = path.join(tmpdir, "off-board-move.sbk");
+    writeSbkWithOffBoardMove(file);
+    await expect(loadSbkBook(fs.readFileSync(file))).rejects.toThrow(sbkWithOffBoardMoveError);
+    await expect(loadSbkBookOnTheFly(file)).rejects.toThrow(sbkWithOffBoardMoveError);
+    await expect(SbkWasmBook.open(file)).rejects.toThrow(sbkWithOffBoardMoveError);
   });
 });
 

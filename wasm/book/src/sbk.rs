@@ -128,6 +128,23 @@ fn invalid_book_move(usi: &str, sfen: &str) -> String {
     format!("Invalid book move: {} ({})", usi, sfen)
 }
 
+/// 5x5 の盤で解釈できない指し手 (sbk.ts の invalidSbkMoveError と同じメッセージ)
+fn invalid_sbk_move(value: i32, board: &Board) -> String {
+    format!("Invalid SBK move: {:#x} ({})", value as u32, board.to_sfen())
+}
+
+/// sbk.ts の decodeSbkMoves と同じく、State の全ての指し手が 5x5 の盤で解釈できることを確かめる。
+/// 盤の外のマスや不正な駒の種類の指し手があればエラーにする
+/// (9x9 の SBK ファイルなどで指し手とその先の局面を黙って捨てると、保存時にデータが失われるため)。
+fn check_sbk_moves(board: &Board, moves: &[SBookMove]) -> Result<()> {
+    for m in moves {
+        if from_sbk_move(board, m.mv).is_none() {
+            return Err(invalid_sbk_move(m.mv, board));
+        }
+    }
+    Ok(())
+}
+
 #[derive(Clone, Copy)]
 struct Row {
     packed: Key,
@@ -366,6 +383,7 @@ impl SbkBook {
             let Some(mut pos) = Board::parse_sfen(position) else {
                 return Err(invalid_position(position));
             };
+            check_sbk_moves(&pos, &root_state.moves)?;
             packed[root] = position_key(&pos).ok_or_else(|| key_error(&pos))?;
             visited[root] = true;
             stack.push(Frame {
@@ -399,6 +417,7 @@ impl SbkBook {
                 let next_offset = offsets[next] as usize;
                 let next_state = decode_state_at(&data, next_offset)?;
                 packed[next] = position_key(&pos).ok_or_else(|| key_error(&pos))?;
+                check_sbk_moves(&pos, &next_state.moves)?;
                 stack.push(Frame {
                     moves: next_state.moves,
                     index: 0,
@@ -501,6 +520,7 @@ impl SbkBook {
             let Some(mut pos) = Board::parse_sfen(&position) else {
                 return Err(invalid_position(&position));
             };
+            check_sbk_moves(&pos, &root_state.moves)?;
             add(position, &root_state);
             visited.insert(root_state.id as i64);
             let mut stack = vec![LoadFrame {
@@ -533,6 +553,7 @@ impl SbkBook {
                     continue;
                 }
                 let next_state = decode_state_at(&self.data, self.offsets[next as usize] as usize)?;
+                check_sbk_moves(&pos, &next_state.moves)?;
                 add(pos.to_sfen(), &next_state);
                 stack.push(LoadFrame {
                     moves: next_state.moves,

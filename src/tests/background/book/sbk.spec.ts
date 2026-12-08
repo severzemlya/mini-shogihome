@@ -12,6 +12,12 @@ import {
 import { mergeBookEntries, SbkBook } from "@/background/book/types.js";
 import { SBook } from "@/background/book/proto/sbk.js";
 import { getTempPathForTesting } from "@/background/proc/env.js";
+import {
+  nineByNineSbkWithoutPositionError,
+  sbkWithOffBoardMoveError,
+  writeNineByNineSbkWithoutPosition,
+  writeSbkWithOffBoardMove,
+} from "@/tests/mock/sbk_invalid.js";
 
 // 期待値ファイル (*-copy.sbk, *-copy-otf.sbk) は次のコマンドで更新する。
 //   UPDATE_GOLDEN=1 npx vitest run src/tests/background/book/sbk.spec.ts
@@ -275,6 +281,34 @@ describe("background/book/sbk (invalid data)", () => {
 
   it("rejects 9x9 files (on-the-fly)", async () => {
     await expect(loadSbkBookOnTheFly(ninebynine)).rejects.toThrow(`Invalid SFEN: ${hirate}`);
+  });
+
+  // 先頭の State に Position が無い 9x9 のファイルは 5五将棋の初期局面とみなされるが、指し手が盤の外を指す
+  it("rejects 9x9 files without Position in the first state", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "sbk-invalid-"));
+    try {
+      const file = path.join(tmpDir, "ninebynine-no-position.sbk");
+      writeNineByNineSbkWithoutPosition(file);
+      await expect(loadSbkBook(fs.readFileSync(file))).rejects.toThrow(
+        nineByNineSbkWithoutPositionError,
+      );
+      await expect(loadSbkBookOnTheFly(file)).rejects.toThrow(nineByNineSbkWithoutPositionError);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  // ルート以外の State にある盤の外を指す指し手も、黙って捨てずにエラーにする
+  it("rejects off-board moves in reachable states", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "sbk-invalid-"));
+    try {
+      const file = path.join(tmpDir, "off-board-move.sbk");
+      writeSbkWithOffBoardMove(file);
+      await expect(loadSbkBook(fs.readFileSync(file))).rejects.toThrow(sbkWithOffBoardMoveError);
+      await expect(loadSbkBookOnTheFly(file)).rejects.toThrow(sbkWithOffBoardMoveError);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 
   it("does not drop positions which cannot be parsed", async () => {

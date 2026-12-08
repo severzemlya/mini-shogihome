@@ -363,6 +363,24 @@ function invalidBookMoveError(usi: string, sfen: string): Error {
   return new Error(`Invalid book move: ${usi} (${sfen})`);
 }
 
+function invalidSbkMoveError(value: number, sfen: string): Error {
+  return new Error(`Invalid SBK move: 0x${(value >>> 0).toString(16)} (${sfen})`);
+}
+
+/**
+ * State の全ての指し手を変換する。5x5 の盤で解釈できない指し手 (盤の外のマスや不正な駒の種類) があれば
+ * 例外を投げる。9x9 の SBK ファイルなどで指し手とその先の局面を黙って捨てると、保存時にデータが失われるため。
+ */
+function decodeSbkMoves(pos: ImmutablePosition, state: SBookState): Move[] {
+  return state.Moves.map((m) => {
+    const move = fromSbkMove(pos, m.Move);
+    if (!move) {
+      throw invalidSbkMoveError(m.Move, pos.sfen);
+    }
+    return move;
+  });
+}
+
 function fillKeysByTraversal(
   data: Uint8Array,
   table: Uint32Array,
@@ -405,8 +423,8 @@ function fillKeysByTraversal(
       throw invalidPositionError(rootState.Position);
     }
 
-    const rootMoves = rootState.Moves.map((m) => fromSbkMove(pos, m.Move));
-    const stack: { state: SBookState; moves: (Move | null)[]; index: number; lastMove?: Move }[] = [
+    const rootMoves = decodeSbkMoves(pos, rootState);
+    const stack: { state: SBookState; moves: Move[]; index: number; lastMove?: Move }[] = [
       { state: rootState, moves: rootMoves, index: 0 },
     ];
     setKeyForRow(table, rootIndex, pos);
@@ -434,13 +452,13 @@ function fillKeysByTraversal(
       ) {
         continue;
       }
-      if (!move || !pos.doMove(move, { ignoreValidation: true })) {
+      if (!pos.doMove(move, { ignoreValidation: true })) {
         continue;
       }
       const nextStateOffset = readRowOffset(table, nextStateIndex);
       const nextState = decodeStateAt(data, nextStateOffset);
       setKeyForRow(table, nextStateIndex, pos);
-      const nextMoves = nextState.Moves.map((m) => fromSbkMove(pos, m.Move));
+      const nextMoves = decodeSbkMoves(pos, nextState);
       stack.push({ state: nextState, moves: nextMoves, index: 0, lastMove: move });
       setVisited(visitedBits, nextStateIndex);
       updateProgress();
@@ -548,7 +566,7 @@ export async function loadSbkBook(data: Buffer | Uint8Array | string): Promise<S
   }
 
   const entries = new Map<string, BookEntry>();
-  function addEntry(sfen: string, state: SBookState, moves: (Move | null)[]) {
+  function addEntry(sfen: string, state: SBookState, moves: Move[]) {
     // 何も情報を持たないリーフノードを除外
     if (
       state.Moves.length === 0 &&
@@ -561,15 +579,9 @@ export async function loadSbkBook(data: Buffer | Uint8Array | string): Promise<S
       return;
     }
 
-    const bookMoves: BookMove[] = [];
-    state.Moves.forEach((m, index) => {
-      // 駒の種類やマスが不正な指し手は除外する
-      const move = moves[index];
-      if (!move) {
-        return;
-      }
+    const bookMoves: BookMove[] = state.Moves.map((m, index) => {
       const bookMove: BookMove = {
-        usi: move.usi,
+        usi: moves[index].usi,
         sbkId: m.NextStateId,
       };
       if (m.Weight) {
@@ -578,7 +590,7 @@ export async function loadSbkBook(data: Buffer | Uint8Array | string): Promise<S
       if (m.Evaluation !== SBookMoveEvaluation.None) {
         bookMove.sbkEval = m.Evaluation;
       }
-      bookMoves.push(bookMove);
+      return bookMove;
     });
 
     const sbkEvals: SbkEval[] = state.Evals.map((e) => ({
@@ -621,9 +633,8 @@ export async function loadSbkBook(data: Buffer | Uint8Array | string): Promise<S
     if (!pos) {
       throw invalidPositionError(rootState.Position);
     }
-    const stack: { state: SBookState; moves: (Move | null)[]; index: number; lastMove?: Move }[] =
-      [];
-    const moves = rootState.Moves.map((m) => fromSbkMove(pos, m.Move));
+    const stack: { state: SBookState; moves: Move[]; index: number; lastMove?: Move }[] = [];
+    const moves = decodeSbkMoves(pos, rootState);
     stack.push({ state: rootState, moves, index: 0 });
     addEntry(rootState.Position, rootState, moves);
     visitedStateIds.add(rootState.Id);
@@ -643,7 +654,7 @@ export async function loadSbkBook(data: Buffer | Uint8Array | string): Promise<S
       if (visitedStateIds.has(nextStateId)) {
         continue;
       }
-      if (!move || !pos.doMove(move, { ignoreValidation: true })) {
+      if (!pos.doMove(move, { ignoreValidation: true })) {
         continue;
       }
       const nextState = book.BookStates[nextStateId];
@@ -652,7 +663,7 @@ export async function loadSbkBook(data: Buffer | Uint8Array | string): Promise<S
         continue;
       }
       const nextSfen = pos.sfen;
-      const nextMoves = nextState.Moves.map((m) => fromSbkMove(pos, m.Move));
+      const nextMoves = decodeSbkMoves(pos, nextState);
       stack.push({ state: nextState, moves: nextMoves, index: 0, lastMove: move });
       addEntry(nextSfen, nextState, nextMoves);
       visitedStateIds.add(nextStateId);
