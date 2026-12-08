@@ -190,6 +190,38 @@ export const csaGameSummaryWithMsecTimeUnit: CSAGameSummary = {
 
 const invalidPosition = `+2726FU,T12`;
 
+// 9x9 の平手の初期局面 (5五将棋のクライアントでは受け付けない)
+const standardShogiPosition = `\
+P1-KY-KE-GI-KI-OU-KI-GI-KE-KY
+P2 * -HI *  *  *  *  * -KA * 
+P3-FU-FU-FU-FU-FU-FU-FU-FU-FU
+P4 *  *  *  *  *  *  *  *  * 
+P5 *  *  *  *  *  *  *  *  * 
+P6 *  *  *  *  *  *  *  *  * 
+P7+FU+FU+FU+FU+FU+FU+FU+FU+FU
+P8 * +KA *  *  *  *  * +HI * 
+P9+KY+KE+GI+KI+OU+KI+GI+KE+KY
+P+
+P-
++`;
+
+export const csaGameSummaryStandardShogiPosition: CSAGameSummary = {
+  id: "test-game",
+  players: {
+    black: {
+      playerName: "me",
+      time: { timeUnitMs: 1000, totalTime: 600, byoyomi: 30, delay: 0, increment: 0 },
+    },
+    white: {
+      playerName: "enemy",
+      time: { timeUnitMs: 1000, totalTime: 600, byoyomi: 30, delay: 0, increment: 0 },
+    },
+  },
+  myColor: Color.BLACK,
+  toMove: Color.BLACK,
+  position: standardShogiPosition,
+};
+
 export const csaGameSummaryInvalidPosition: CSAGameSummary = {
   id: "test-game",
   players: {

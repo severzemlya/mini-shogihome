@@ -1,4 +1,12 @@
-import { Color, countExistingPieces, Piece, PieceType, Position, Square } from "tsshogi";
+import {
+  Color,
+  countExistingPieces,
+  ImmutablePosition,
+  Piece,
+  PieceType,
+  Position,
+  Square,
+} from "tsshogi";
 
 export type PieceSet = {
   pawn: number;
@@ -36,14 +44,65 @@ export const standardPieceSet: Readonly<PieceSet> = {
 /** 局面編集で指定できる1種類あたりの駒数の上限 */
 export const maxPieceCountPerType = Math.max(...Object.values(standardPieceSet));
 
-/** 5五将棋に存在しない駒 (桂・香) の数を 0 とした駒数を返す。 */
+/** 駒数を 0 以上 maxPieceCountPerType 以下の整数に丸める。数値でない場合は 0 とする。 */
+function clampPieceCount(count: number): number {
+  if (!Number.isFinite(count)) {
+    return 0;
+  }
+  return Math.min(Math.max(Math.floor(count), 0), maxPieceCountPerType);
+}
+
+/**
+ * 5五将棋に存在しない駒 (桂・香) の数を 0 とし、
+ * その他の駒の数を 0〜maxPieceCountPerType の範囲に収めた駒数を返す。
+ */
 export function toMinishogiPieceSet(counts: Partial<PieceSet>): PieceSet {
+  const pieceSet = { ...standardPieceSet, ...counts };
   return {
-    ...standardPieceSet,
-    ...counts,
+    king: clampPieceCount(pieceSet.king),
+    rook: clampPieceCount(pieceSet.rook),
+    bishop: clampPieceCount(pieceSet.bishop),
+    gold: clampPieceCount(pieceSet.gold),
+    silver: clampPieceCount(pieceSet.silver),
     knight: 0,
     lance: 0,
+    pawn: clampPieceCount(pieceSet.pawn),
   };
+}
+
+/**
+ * 5五将棋の局面として妥当な駒の構成かどうかを判定する。
+ * 先手・後手の玉が盤上に 1 枚ずつあり、各駒 (成駒を含む) の総数が平手の駒数以下で、
+ * 桂・香が無いことを確認する。駒落ちの局面は妥当とみなす。
+ * 9x9 の局面を読み込もうとして空の盤や駒の欠けた盤になった場合の検出に使う。
+ */
+export function isValidMinishogiPieceSet(position: ImmutablePosition): boolean {
+  let blackKings = 0;
+  let whiteKings = 0;
+  for (const square of Square.all) {
+    const piece = position.board.at(square);
+    if (piece?.type === PieceType.KING) {
+      if (piece.color === Color.BLACK) {
+        blackKings++;
+      } else {
+        whiteKings++;
+      }
+    }
+  }
+  if (blackKings !== 1 || whiteKings !== 1) {
+    return false;
+  }
+  const counts = countExistingPieces(position);
+  return (
+    counts.king === standardPieceSet.king &&
+    counts.rook + counts.dragon <= standardPieceSet.rook &&
+    counts.bishop + counts.horse <= standardPieceSet.bishop &&
+    counts.gold <= standardPieceSet.gold &&
+    counts.silver + counts.promSilver <= standardPieceSet.silver &&
+    counts.knight + counts.promKnight === 0 &&
+    counts.lance + counts.promLance === 0 &&
+    counts.pawn + counts.promPawn <= standardPieceSet.pawn
+  );
 }
 
 export type PieceAdditionDestination = "board" | "blackHand" | "whiteHand";

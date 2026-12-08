@@ -230,6 +230,8 @@ const onChangeCount = (pieceType: PieceType, event: Event) => {
     ...currentCounts.value,
     [pieceType]: inputEventToNumber(event),
   } as PieceSet);
+  // 範囲外の値が入力された場合、駒数が変わらないと表示が更新されないので実際の枚数に戻す。
+  (event.target as HTMLInputElement).value = String(currentCounts.value[pieceType]);
 };
 
 const setStandardCounts = () => applyCounts(standardPieceSet);

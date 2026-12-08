@@ -231,4 +231,53 @@ describe("game/start_position", () => {
       }),
     ).rejects.toThrow("Invalid USI: invalid position");
   });
+
+  it("StartPositionList/unparseable-moves", async () => {
+    // 9x9 の指し手を含むリストは、手数を指定しなくても読み込みに失敗する。
+    // (解釈できない手で打ち切られて平手の局面から対局が始まってしまうのを防ぐ)
+    // tsshogi が InvalidMoveError を返す場合と、手数の比較で検出する場合のどちらでもよい。
+    const list = new StartPositionList();
+    for (const usi of [
+      "position startpos moves 7g7f 3c3d",
+      "position startpos moves 4e4d 2a2b 7g7f",
+      "position sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 4e4d 6a6b",
+      "startpos moves 4e4d 2a2b 3e3d 8c8d",
+    ]) {
+      mockAPI.loadSFENFile.mockImplementation(async () => [
+        "position startpos moves 4e4d 2a2b 3e3d",
+        usi,
+      ]);
+      await expect(
+        list.reset({
+          filePath: "path/to/file.sfen",
+          swapPlayers: false,
+          order: "sequential",
+          maxGames: 2,
+        }),
+      ).rejects.toThrow(/^Invalid (USI|move)/);
+    }
+  });
+
+  it("StartPositionList/special-moves", async () => {
+    // 特殊な指し手 (それ以降は読み込まない) や末尾の空白を含んでいても不正なリストとはみなさない。
+    mockAPI.loadSFENFile.mockImplementation(async () => [
+      "position startpos moves 4e4d 2a2b resign",
+      "position startpos moves 4e4d 2a2b 3e3d ",
+      "position sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 5d5c 1b1c",
+      "position startpos",
+    ]);
+    const list = new StartPositionList();
+    await expect(
+      list.reset({
+        filePath: "path/to/file.sfen",
+        swapPlayers: false,
+        order: "sequential",
+        maxGames: 4,
+      }),
+    ).resolves.toBeUndefined();
+    expect(list.next()).toBe("position startpos moves 4e4d 2a2b resign");
+    expect(list.next()).toBe("position startpos moves 4e4d 2a2b 3e3d ");
+    expect(list.next()).toBe("position sfen rbsgk/4p/5/P4/KGSBR b - 1 moves 5d5c 1b1c");
+    expect(list.next()).toBe("position startpos");
+  });
 });

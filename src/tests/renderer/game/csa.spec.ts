@@ -24,6 +24,7 @@ import {
   csaGameSettings,
   csaGameSummary,
   csaGameSummaryInvalidPosition,
+  csaGameSummaryStandardShogiPosition,
   csaGameSummaryWithMsecTimeUnit,
   csaGameSummaryWithUnequalTimeConfig,
   playerURI,
@@ -651,6 +652,29 @@ describe("game/csa", () => {
     expect(mockAPI.csaAgree).toBeCalledTimes(0);
     expect(mockAPI.csaLogout).toBeCalledTimes(1);
     expect(mockHandlers.onError).toBeCalledTimes(1);
+  });
+
+  it("CSAGameManager/standardShogiPosition", async () => {
+    // 9x9 の Game_Summary を受け取った場合は対局に同意せずにログアウトする。
+    const sessionID = Math.floor(Math.random() * 1000);
+    mockAPI.csaLogin.mockResolvedValueOnce(sessionID);
+    mockAPI.csaLogout.mockResolvedValueOnce();
+    const mockPlayer = createMockPlayer({});
+    const mockPlayerBuilder = createMockPlayerBuilder({
+      [playerURI]: mockPlayer,
+    });
+    const recordManager = new RecordManager();
+    const manager = new CSAGameManager(recordManager, new Clock(), new Clock());
+    const mockHandlers = applyMockHandlers(manager);
+    await manager.login(csaGameSettings, mockPlayerBuilder);
+    await vi.runAllTimersAsync();
+    expect(mockAPI.csaAgree).toBeCalledTimes(0);
+    onCSAGameSummary(sessionID, csaGameSummaryStandardShogiPosition);
+    expect(mockAPI.csaAgree).toBeCalledTimes(0);
+    expect(mockAPI.csaLogout).toBeCalledTimes(1);
+    expect(mockHandlers.onError).toBeCalledTimes(1);
+    expect(mockHandlers.onClosed).toBeCalledTimes(1);
+    expect(manager.state).toBe(CSAGameState.OFFLINE);
   });
 
   it("CSAGameManager/initialMoves", async () => {

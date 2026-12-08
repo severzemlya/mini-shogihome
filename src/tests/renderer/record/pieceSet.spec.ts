@@ -9,6 +9,7 @@ import {
 import {
   applyPieceSet,
   editablePieceTypes,
+  isValidMinishogiPieceSet,
   maxPieceCountPerType,
   standardPieceSet,
   toMinishogiPieceSet,
@@ -65,6 +66,57 @@ describe("record/pieceSet", () => {
       "board",
     );
     expect(position.sfen).toBe("4k/5/5/5/K4 b - 1");
+  });
+
+  it("toMinishogiPieceSet/clamp", () => {
+    // 各駒の枚数は 0〜2 枚に収める。小数は切り捨て、数値でない値は 0 とする。
+    expect(toMinishogiPieceSet({ pawn: 18 }).pawn).toBe(2);
+    expect(
+      toMinishogiPieceSet({
+        king: 3,
+        rook: -1,
+        bishop: 1.5,
+        gold: NaN,
+        silver: Infinity,
+        pawn: 18,
+      }),
+    ).toStrictEqual({
+      king: 2,
+      rook: 0,
+      bishop: 1,
+      gold: 0,
+      silver: 0,
+      knight: 0,
+      lance: 0,
+      pawn: 2,
+    });
+    // 上限を超える指定をしても駒台に 2 枚を超える駒が追加されることはない。
+    const position = Position.newBySFEN(InitialPositionSFEN.STANDARD) as Position;
+    applyPieceSet(
+      position,
+      toMinishogiPieceSet({ king: 2, rook: 2, bishop: 2, gold: 2, silver: 2, pawn: 18 }),
+      "blackHand",
+    );
+    expect(position.sfen).toBe(InitialPositionSFEN.STANDARD);
+  });
+
+  it("isValidMinishogiPieceSet", () => {
+    const valid = (sfen: string) => isValidMinishogiPieceSet(Position.newBySFEN(sfen) as Position);
+    // 平手・駒落ち・成駒や持ち駒を含む局面は妥当
+    expect(valid(InitialPositionSFEN.STANDARD)).toBe(true);
+    expect(valid("r1sgk/4p/5/P4/KGSBR b - 1")).toBe(true);
+    expect(valid("2sgk/4p/5/P4/KGSBR b - 1")).toBe(true);
+    expect(valid("r1s1k/2g1+B/1p3/5/KGS1R w Pb 12")).toBe(true);
+    // 玉が無い・片方しか無い・同じ側に 2 枚ある
+    expect(valid(InitialPositionSFEN.EMPTY)).toBe(false);
+    expect(valid("rbsg1/4p/5/P4/KGSBR b - 1")).toBe(false);
+    expect(valid("rbsgK/4p/5/P4/KGSBR b - 1")).toBe(false);
+    // 駒の枚数が平手を超える・桂香がある
+    expect(valid("rbsgk/4p/5/P4/KGSBR b P 1")).toBe(false);
+    expect(valid("rbsgk/4p/5/P4/KGSB+R b R 1")).toBe(false);
+    expect(valid("rbsgk/4p/5/P3+P/KGSBR b - 1")).toBe(false);
+    expect(valid("rbsgk/4p/5/P4/KGSBR b L 1")).toBe(false);
+    expect(valid("rbsgk/4p/5/P3n/KGSBR b - 1")).toBe(false);
   });
 
   it("applyPieceSet/decrease", () => {
