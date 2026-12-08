@@ -282,13 +282,21 @@ export function importJKF(jkf: JKF): Record | Error {
     if (jkf.initial) {
       switch (jkf.initial.preset) {
         // mini-shogihome: 書き出すときは常に "OTHER" で 5x5 の盤面を明示するが、
-        // 以前の版が書き出したファイルを読めるように、5五将棋でも意味が変わらないプリセットは受け付ける。
+        // 以前の版 (この fork) が書き出したファイルを読めるように、以前の版が書き出していたプリセットは
+        // その版と同じ 5五将棋の局面として読み込む (CSA の PI による駒落ちの読み込みと同じ方針)。
         //   HIRATE: 5五将棋の初期局面
-        //   KA / HI / 2: 角落ち / 飛車落ち / 二枚落ち (飛角)
-        // 香や桂を落とすもの、落とす駒の枚数が 5五将棋に無いもの (KY, KY_R, HIKY, 4, 6, 8, 10 など)
-        // は本将棋の局面としてしか解釈できないためエラーにする。
+        //   KY: 金落ち, KY_R: 銀落ち, KA: 角落ち, HI: 飛車落ち, HIKY: 飛歩落ち,
+        //   2: 二枚落ち (飛角), 4: 三枚落ち (飛角銀), 6: 四枚落ち (飛角銀金), 8: 五枚落ち (玉のみ),
+        //   10: InitialPositionSFEN.HANDICAP_10PIECES (玉のみ・先手番)
+        // 以前の版も書き出していないプリセット (3, 5, 5_L など) はエラーにする。
         case "HIRATE":
           position.resetBySFEN(InitialPositionSFEN.STANDARD);
+          break;
+        case "KY":
+          position.resetBySFEN(InitialPositionSFEN.HANDICAP_LANCE);
+          break;
+        case "KY_R":
+          position.resetBySFEN(InitialPositionSFEN.HANDICAP_RIGHT_LANCE);
           break;
         case "KA":
           position.resetBySFEN(InitialPositionSFEN.HANDICAP_BISHOP);
@@ -296,8 +304,23 @@ export function importJKF(jkf: JKF): Record | Error {
         case "HI":
           position.resetBySFEN(InitialPositionSFEN.HANDICAP_ROOK);
           break;
+        case "HIKY":
+          position.resetBySFEN(InitialPositionSFEN.HANDICAP_ROOK_LANCE);
+          break;
         case "2":
           position.resetBySFEN(InitialPositionSFEN.HANDICAP_2PIECES);
+          break;
+        case "4":
+          position.resetBySFEN(InitialPositionSFEN.HANDICAP_4PIECES);
+          break;
+        case "6":
+          position.resetBySFEN(InitialPositionSFEN.HANDICAP_6PIECES);
+          break;
+        case "8":
+          position.resetBySFEN(InitialPositionSFEN.HANDICAP_8PIECES);
+          break;
+        case "10":
+          position.resetBySFEN(InitialPositionSFEN.HANDICAP_10PIECES);
           break;
         case "OTHER":
           position.resetBySFEN(InitialPositionSFEN.EMPTY);

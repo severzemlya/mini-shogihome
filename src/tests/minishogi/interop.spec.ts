@@ -22,6 +22,7 @@ import {
   CHECK_LINE,
   LINE1,
   LINE1_KI2,
+  LINE1_KIF,
   LINE2,
   MATE_IN_3,
   STANDARD_CSA_BOARD,
@@ -159,12 +160,20 @@ describe("minishogi/interop", () => {
       expectSameRecord(importJKFString(exportJKFString(record)), record);
     });
 
-    it("以前の版が書き出したプリセット (HIRATE / KA / HI / 2) を読み込む", () => {
+    it("以前の版が書き出したプリセットを以前の版と同じ 5五将棋の局面として読み込む", () => {
+      // 以前の版の exportJKF は 5五将棋向けに読み替えた駒落ちをこれらのプリセットで書き出していた。
       const cases = [
         { preset: "HIRATE", sfen: InitialPositionSFEN.STANDARD },
+        { preset: "KY", sfen: InitialPositionSFEN.HANDICAP_LANCE }, // 金落ち
+        { preset: "KY_R", sfen: InitialPositionSFEN.HANDICAP_RIGHT_LANCE }, // 銀落ち
         { preset: "KA", sfen: InitialPositionSFEN.HANDICAP_BISHOP },
         { preset: "HI", sfen: InitialPositionSFEN.HANDICAP_ROOK },
+        { preset: "HIKY", sfen: InitialPositionSFEN.HANDICAP_ROOK_LANCE }, // 飛歩落ち
         { preset: "2", sfen: InitialPositionSFEN.HANDICAP_2PIECES },
+        { preset: "4", sfen: InitialPositionSFEN.HANDICAP_4PIECES }, // 三枚落ち
+        { preset: "6", sfen: InitialPositionSFEN.HANDICAP_6PIECES }, // 四枚落ち
+        { preset: "8", sfen: InitialPositionSFEN.HANDICAP_8PIECES }, // 五枚落ち
+        { preset: "10", sfen: InitialPositionSFEN.HANDICAP_10PIECES },
       ];
       for (const { preset, sfen } of cases) {
         const record = importJKF({ header: {}, initial: { preset }, moves: [{}] });
@@ -172,6 +181,14 @@ describe("minishogi/interop", () => {
           throw record;
         }
         expect(record.initialPosition.sfen, preset).toBe(sfen);
+        // 書き出し直すと OTHER で 5x5 の盤面を明示し、同じ局面に読み戻せる
+        const jkf = exportJKF(record);
+        expect(jkf.initial?.preset, preset).toBe("OTHER");
+        const reimported = importJKF(jkf);
+        if (reimported instanceof Error) {
+          throw reimported;
+        }
+        expect(reimported.initialPosition.sfen, preset).toBe(sfen);
       }
       // 以前の版の HIRATE と指し手
       const record = importJKF({
@@ -186,9 +203,8 @@ describe("minishogi/interop", () => {
       expectSameRecord(record, newRecord(STANDARD_SFEN, ["4e4d", "2a2b"]));
     });
 
-    it("5五将棋では意味を成さないプリセットはエラーにする", () => {
-      // 香・桂を落とすもの、5五将棋に無い枚数の駒落ち
-      for (const preset of ["KY", "KY_R", "HIKY", "4", "6", "8", "10", "UNKNOWN"]) {
+    it("以前の版も書き出していないプリセットはエラーにする", () => {
+      for (const preset of ["3", "5", "5_L", "UNKNOWN"]) {
         const record = importJKF({ header: {}, initial: { preset }, moves: [{}] });
         expect(record, preset).toBeInstanceOf(Error);
         expect((record as Error).message, preset).toContain(preset);
@@ -342,6 +358,84 @@ describe("minishogi/interop", () => {
         importCSA("PI\n+\n+4544KI\n-2122KI\n"),
         newRecord(STANDARD_SFEN, ["4e4d", "2a2b"]),
       );
+    });
+  });
+
+  describe("5五将棋に無い駒 (香・桂とその成駒) の KIF / KI2", () => {
+    /** 5x5 の局面図 (rank5 は先手の 5 段目) */
+    function bod(rank1: string, rank5: string, blackHand = "なし"): string {
+      return (
+        "後手の持駒：なし\n" +
+        `|${rank1}|一\n` +
+        "| ・ ・ ・ ・v歩|二\n" +
+        "| ・ ・ ・ ・ ・|三\n" +
+        "| 歩 ・ ・ ・ ・|四\n" +
+        `|${rank5}|五\n` +
+        `先手の持駒：${blackHand}\n`
+      );
+    }
+    const STANDARD_RANK1 = "v飛v角v銀v金v玉";
+    const STANDARD_RANK5 = " 玉 金 銀 角 飛";
+
+    it("盤面図・持ち駒にあればエラーにする", () => {
+      const cases = [
+        bod(STANDARD_RANK1, " 玉 金 銀 角 香"),
+        bod(STANDARD_RANK1, " 玉 金 銀 角 桂"),
+        bod(STANDARD_RANK1, " 玉 金 銀 角 杏"),
+        bod(STANDARD_RANK1, " 玉 金 銀 角 圭"),
+        bod("v香v角v銀v金v玉", STANDARD_RANK5),
+        bod("v飛v角v銀v金v桂", STANDARD_RANK5),
+        bod(STANDARD_RANK1, STANDARD_RANK5, "香"),
+        bod(STANDARD_RANK1, STANDARD_RANK5, "歩 桂二"),
+        "手合割：5五将棋\n後手の持駒：香\n",
+      ];
+      for (const text of cases) {
+        expect(importKIF(text), text).toBeInstanceOf(Error);
+        expect(importKIF(text + "   1 ５三歩(54)\n"), text).toBeInstanceOf(Error);
+        expect(importKI2(text), text).toBeInstanceOf(Error);
+        expect(importKI2(text + "▲５三歩\n"), text).toBeInstanceOf(Error);
+      }
+      // 5五将棋の駒だけの局面図は読み込める
+      const record = importKIF(bod(STANDARD_RANK1, STANDARD_RANK5, "歩 銀二") + "先手番\n");
+      if (record instanceof Error) {
+        throw record;
+      }
+      expect(record.initialPosition.sfen).toBe("rbsgk/4p/5/P4/KGSBR b 2SP 1");
+    });
+
+    it("香・桂の指し手はエラーにする", () => {
+      // 移動元の駒は盤面から決まるが、書かれた駒の種類が 5五将棋に無いものは受け付けない
+      for (const move of ["５三香(54)", "５三桂(54)", "５三杏(54)", "５三成香(54)", "５三圭(54)"]) {
+        expect(importKIF(`手合割：5五将棋\n   1 ${move}\n`), move).toBeInstanceOf(Error);
+      }
+      expect(importKIF("手合割：5五将棋\n   1 ５三歩(54)\n")).toBeInstanceOf(Record);
+      expect(importKI2("手合割：5五将棋\n▲５三香\n")).toBeInstanceOf(Error);
+      expect(importKI2("手合割：5五将棋\n▲５三桂\n")).toBeInstanceOf(Error);
+    });
+
+    it("読み込めた棋譜は SFEN / USI / KI2 / JKF で書き出して読み戻せる", () => {
+      // 読み込みが成功した局面は必ず SFEN として読み直せる (KI2 の書き出しや局面編集の
+      // 元に戻す・やり直すは SFEN を読み直すため、ここが崩れると例外や null になる)
+      const texts = [
+        bod(STANDARD_RANK1, STANDARD_RANK5, "歩 銀二") + "   1 ５三歩(54)\n   2 １三歩(12)\n",
+        bod("v飛v角v銀v金v玉", " 玉 金 銀 角 ・", "飛") + "   1 ３三飛打\n",
+        "手合割：5五将棋\n" + LINE1_KIF.map((move, i) => `${i + 1} ${move}\n`).join(""),
+      ];
+      for (const text of texts) {
+        const record = importKIF(text);
+        if (record instanceof Error) {
+          throw new Error(`${text}: ${record.message}`);
+        }
+        expect(record.moves.length, text).toBeGreaterThan(1);
+        for (let ply = 0; ply < record.moves.length; ply++) {
+          record.goto(ply);
+          expect(Position.newBySFEN(record.position.sfen), text).not.toBeNull();
+        }
+        const usi = record.getUSI({ startpos: false, allMoves: true });
+        expectSameRecord(Record.newByUSI(usi), record);
+        expectSameRecord(importKI2(exportKI2(record, {})), record);
+        expectSameRecord(importJKF(exportJKF(record)), record);
+      }
     });
   });
 
