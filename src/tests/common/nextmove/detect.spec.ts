@@ -128,15 +128,16 @@ describe("common/nextmove/detect", () => {
     };
 
     it("adopted", () => {
+      // 指し手は 5五将棋の初期局面 (先手番) の合法手 (後手番のケースは後手番の初期局面の合法手)。
       // 勝率: 300 -> 62.3%, 270 -> 61.1%, 100 -> 54.2%, -100 -> 45.8%
       const result = judgeProblemAdoption({
         color: Color.BLACK,
         candidates: [
-          { usi: "2g2f", score: 300 },
-          { usi: "7g7f", score: 270 },
-          { usi: "5g5f", score: 100 },
+          { usi: "4e4d", score: 300 },
+          { usi: "3e3d", score: 270 },
+          { usi: "2e1d", score: 100 },
         ],
-        actualMove: { usi: "9g9f", score: -100 },
+        actualMove: { usi: "5d5c", score: -100 },
         criteria,
       });
       expect(result.adopted).toBe(true);
@@ -149,10 +150,10 @@ describe("common/nextmove/detect", () => {
       const result = judgeProblemAdoption({
         color: Color.WHITE,
         candidates: [
-          { usi: "8c8d", score: -300 },
-          { usi: "3c3d", score: -100 },
+          { usi: "1b1c", score: -300 },
+          { usi: "2a2b", score: -100 },
         ],
-        actualMove: { usi: "9c9d", score: 100 },
+        actualMove: { usi: "3a3b", score: 100 },
         criteria,
       });
       expect(result.adopted).toBe(true);
@@ -163,10 +164,10 @@ describe("common/nextmove/detect", () => {
       const result = judgeProblemAdoption({
         color: Color.BLACK,
         candidates: [
-          { usi: "2g2f", score: 300 },
-          { usi: "7g7f", score: 0 },
+          { usi: "4e4d", score: 300 },
+          { usi: "3e3d", score: 0 },
         ],
-        actualMove: { usi: "2g2f", score: 300 },
+        actualMove: { usi: "4e4d", score: 300 },
         criteria,
       });
       expect(result.adopted).toBe(false);
@@ -177,10 +178,10 @@ describe("common/nextmove/detect", () => {
       const result = judgeProblemAdoption({
         color: Color.BLACK,
         candidates: [
-          { usi: "2g2f", score: 300 },
-          { usi: "7g7f", score: 250 },
+          { usi: "4e4d", score: 300 },
+          { usi: "3e3d", score: 250 },
         ],
-        actualMove: { usi: "7g7f", score: 250 },
+        actualMove: { usi: "3e3d", score: 250 },
         criteria,
       });
       expect(result.adopted).toBe(false);
@@ -191,10 +192,10 @@ describe("common/nextmove/detect", () => {
       const result = judgeProblemAdoption({
         color: Color.BLACK,
         candidates: [
-          { usi: "2g2f", score: 300 },
-          { usi: "7g7f", score: 280 },
+          { usi: "4e4d", score: 300 },
+          { usi: "3e3d", score: 280 },
         ],
-        actualMove: { usi: "9g9f", score: -100 },
+        actualMove: { usi: "5d5c", score: -100 },
         criteria,
       });
       expect(result.adopted).toBe(false);
@@ -206,11 +207,11 @@ describe("common/nextmove/detect", () => {
       const result = judgeProblemAdoption({
         color: Color.BLACK,
         candidates: [
-          { usi: "2g2f", score: 300 },
-          { usi: "7g7f", score: 250 },
+          { usi: "4e4d", score: 300 },
+          { usi: "3e3d", score: 250 },
         ],
         // 解析コメント由来では差が大きいが、再探索の候補手 (250) では差が小さい。
-        actualMove: { usi: "7g7f", score: -500 },
+        actualMove: { usi: "3e3d", score: -500 },
         criteria,
       });
       expect(result.adopted).toBe(false);
@@ -221,10 +222,10 @@ describe("common/nextmove/detect", () => {
       const result = judgeProblemAdoption({
         color: Color.BLACK,
         candidates: [
-          { usi: "G*5b", mate: 3 },
-          { usi: "2g2f", score: 500 },
+          { usi: "2e5b", mate: 3 },
+          { usi: "4e4d", score: 500 },
         ],
-        actualMove: { usi: "7g7f", score: 300 },
+        actualMove: { usi: "3e3d", score: 300 },
         criteria,
       });
       expect(result.adopted).toBe(true);
@@ -236,10 +237,10 @@ describe("common/nextmove/detect", () => {
       const result = judgeProblemAdoption({
         color: Color.BLACK,
         candidates: [
-          { usi: "2g2f", score: 100 },
-          { usi: "7g7f", mate: -5 },
+          { usi: "4e4d", score: 100 },
+          { usi: "3e3d", mate: -5 },
         ],
-        actualMove: { usi: "7g7f", mate: -5 },
+        actualMove: { usi: "3e3d", mate: -5 },
         criteria,
       });
       expect(result.adopted).toBe(true);
@@ -252,10 +253,10 @@ describe("common/nextmove/detect", () => {
       const result = judgeProblemAdoption({
         color: Color.BLACK,
         candidates: [
-          { usi: "2g2f", score: -1600 },
-          { usi: "7g7f", score: -2500 },
+          { usi: "4e4d", score: -1600 },
+          { usi: "3e3d", score: -2500 },
         ],
-        actualMove: { usi: "7g7f", score: -2500 },
+        actualMove: { usi: "3e3d", score: -2500 },
         criteria,
       });
       expect(result.adopted).toBe(false);
@@ -266,10 +267,10 @@ describe("common/nextmove/detect", () => {
       const result = judgeProblemAdoption({
         color: Color.WHITE,
         candidates: [
-          { usi: "8c8d", score: 1600 },
-          { usi: "3c3d", score: 2500 },
+          { usi: "1b1c", score: 1600 },
+          { usi: "2a2b", score: 2500 },
         ],
-        actualMove: { usi: "3c3d", score: 2500 },
+        actualMove: { usi: "2a2b", score: 2500 },
         criteria,
       });
       expect(result.adopted).toBe(false);
@@ -280,10 +281,10 @@ describe("common/nextmove/detect", () => {
       const result = judgeProblemAdoption({
         color: Color.BLACK,
         candidates: [
-          { usi: "2g2f", mate: -9 },
-          { usi: "7g7f", mate: -5 },
+          { usi: "4e4d", mate: -9 },
+          { usi: "3e3d", mate: -5 },
         ],
-        actualMove: { usi: "7g7f", mate: -5 },
+        actualMove: { usi: "3e3d", mate: -5 },
         criteria,
       });
       expect(result.adopted).toBe(false);
@@ -294,10 +295,10 @@ describe("common/nextmove/detect", () => {
       const result = judgeProblemAdoption({
         color: Color.BLACK,
         candidates: [
-          { usi: "2g2f", score: -700 },
-          { usi: "7g7f", score: -2500 },
+          { usi: "4e4d", score: -700 },
+          { usi: "3e3d", score: -2500 },
         ],
-        actualMove: { usi: "7g7f", score: -2500 },
+        actualMove: { usi: "3e3d", score: -2500 },
         criteria,
       });
       expect(result.adopted).toBe(true);
@@ -306,8 +307,8 @@ describe("common/nextmove/detect", () => {
     it("not-adopted/noScore", () => {
       const result = judgeProblemAdoption({
         color: Color.BLACK,
-        candidates: [{ usi: "2g2f" }, { usi: "7g7f" }],
-        actualMove: { usi: "9g9f" },
+        candidates: [{ usi: "4e4d" }, { usi: "3e3d" }],
+        actualMove: { usi: "5d5c" },
         criteria,
       });
       expect(result.adopted).toBe(false);

@@ -10,7 +10,7 @@ import { Color } from "tsshogi";
 describe("wasm-engine/protocol", () => {
   it("parseInfoCommand", () => {
     expect(
-      parseInfoCommand("depth 2 seldepth 3 time 12 nodes 1097 nps 91416 score cp 42 pv 7g7f 3c3d"),
+      parseInfoCommand("depth 2 seldepth 3 time 12 nodes 1097 nps 91416 score cp 42 pv 4e4d 2a2b"),
     ).toEqual({
       depth: 2,
       seldepth: 3,
@@ -18,7 +18,7 @@ describe("wasm-engine/protocol", () => {
       nodes: 1097,
       nps: 91416,
       scoreCP: 42,
-      pv: ["7g7f", "3c3d"],
+      pv: ["4e4d", "2a2b"],
     });
     expect(parseInfoCommand("score mate + multipv 2 hashfull 500 lowerbound")).toEqual({
       scoreMate: SCORE_MATE_INFINITE,
@@ -26,10 +26,10 @@ describe("wasm-engine/protocol", () => {
       hashfullPerMill: 500,
       lowerbound: true,
     });
-    expect(parseInfoCommand("score mate -5 upperbound currmove 2g2f")).toEqual({
+    expect(parseInfoCommand("score mate -5 upperbound currmove 3e3d")).toEqual({
       scoreMate: -5,
       upperbound: true,
-      currmove: "2g2f",
+      currmove: "3e3d",
     });
     expect(parseInfoCommand("string hello world")).toEqual({ string: "hello world" });
   });
@@ -61,8 +61,8 @@ describe("wasm-engine/protocol", () => {
   });
 
   it("parseBestMove", () => {
-    expect(parseBestMove("7g7f")).toEqual({ move: "7g7f", ponder: undefined });
-    expect(parseBestMove("7g7f ponder 3c3d")).toEqual({ move: "7g7f", ponder: "3c3d" });
+    expect(parseBestMove("4e4d")).toEqual({ move: "4e4d", ponder: undefined });
+    expect(parseBestMove("4e4d ponder 2a2b")).toEqual({ move: "4e4d", ponder: "2a2b" });
     expect(parseBestMove("resign")).toEqual({ move: "resign", ponder: undefined });
   });
 

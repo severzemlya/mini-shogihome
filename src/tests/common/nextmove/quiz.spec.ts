@@ -1,7 +1,8 @@
 import { buildNextMoveQuizChoices, judgeNextMoveQuizAnswer } from "@/common/nextmove/quiz.js";
 import { NextMoveProblem } from "@/common/nextmove/collection.js";
 
-const sfen = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
+// 5五将棋の初期局面。指し手はいずれもこの局面の合法手。
+const sfen = "rbsgk/4p/5/P4/KGSBR b - 1";
 
 // シャッフルを打ち消してソートせずに比較できるようにする。
 const noShuffle = () => 0.9999999;
@@ -11,19 +12,19 @@ describe("common/nextmove/quiz", () => {
     const problem: NextMoveProblem = {
       sfen,
       candidates: [
-        { usi: "2g2f", accepted: true },
-        { usi: "7g7f", accepted: true },
-        { usi: "5g5f", accepted: false },
+        { usi: "4e4d", accepted: true },
+        { usi: "3e3d", accepted: true },
+        { usi: "2e1d", accepted: false },
       ],
-      actualMove: { usi: "9g9f" },
+      actualMove: { usi: "5d5c" },
     };
 
     it("judge", () => {
-      expect(judgeNextMoveQuizAnswer(problem, "2g2f")).toBe("best");
-      expect(judgeNextMoveQuizAnswer(problem, "7g7f")).toBe("accepted");
-      expect(judgeNextMoveQuizAnswer(problem, "5g5f")).toBe("incorrect");
-      expect(judgeNextMoveQuizAnswer(problem, "9g9f")).toBe("actual");
-      expect(judgeNextMoveQuizAnswer(problem, "1g1f")).toBe("incorrect");
+      expect(judgeNextMoveQuizAnswer(problem, "4e4d")).toBe("best");
+      expect(judgeNextMoveQuizAnswer(problem, "3e3d")).toBe("accepted");
+      expect(judgeNextMoveQuizAnswer(problem, "2e1d")).toBe("incorrect");
+      expect(judgeNextMoveQuizAnswer(problem, "5d5c")).toBe("actual");
+      expect(judgeNextMoveQuizAnswer(problem, "1e1d")).toBe("incorrect");
     });
   });
 
@@ -33,14 +34,14 @@ describe("common/nextmove/quiz", () => {
       const choices = buildNextMoveQuizChoices(
         {
           sfen,
-          candidates: [{ usi: "2g2f", accepted: true }],
-          actualMove: { usi: "9g9f" },
+          candidates: [{ usi: "4e4d", accepted: true }],
+          actualMove: { usi: "5d5c" },
         },
         noShuffle,
       );
       expect(choices).toEqual([
-        { usi: "2g2f", correct: true },
-        { usi: "9g9f", correct: false },
+        { usi: "4e4d", correct: true },
+        { usi: "5d5c", correct: false },
       ]);
     });
 
@@ -51,18 +52,18 @@ describe("common/nextmove/quiz", () => {
         {
           sfen,
           candidates: [
-            { usi: "2g2f", accepted: true },
-            { usi: "5g5f", accepted: false },
-            { usi: "1g1f", accepted: false },
+            { usi: "4e4d", accepted: true },
+            { usi: "2e1d", accepted: false },
+            { usi: "1e1d", accepted: false },
           ],
-          actualMove: { usi: "9g9f" },
+          actualMove: { usi: "5d5c" },
         },
         noShuffle,
       );
       expect(choices).toEqual([
-        { usi: "2g2f", correct: true },
-        { usi: "9g9f", correct: false },
-        { usi: "5g5f", correct: false },
+        { usi: "4e4d", correct: true },
+        { usi: "5d5c", correct: false },
+        { usi: "2e1d", correct: false },
       ]);
     });
 
@@ -72,20 +73,20 @@ describe("common/nextmove/quiz", () => {
         {
           sfen,
           candidates: [
-            { usi: "2g2f", accepted: true },
-            { usi: "7g7f", accepted: true },
-            { usi: "5g5f", accepted: false },
-            { usi: "1g1f", accepted: false },
+            { usi: "4e4d", accepted: true },
+            { usi: "3e3d", accepted: true },
+            { usi: "2e1d", accepted: false },
+            { usi: "1e1d", accepted: false },
           ],
-          actualMove: { usi: "9g9f" },
+          actualMove: { usi: "5d5c" },
         },
         noShuffle,
       );
       expect(choices).toEqual([
-        { usi: "2g2f", correct: true },
-        { usi: "7g7f", correct: true },
-        { usi: "9g9f", correct: false },
-        { usi: "5g5f", correct: false },
+        { usi: "4e4d", correct: true },
+        { usi: "3e3d", correct: true },
+        { usi: "5d5c", correct: false },
+        { usi: "2e1d", correct: false },
       ]);
     });
 
@@ -95,16 +96,16 @@ describe("common/nextmove/quiz", () => {
         {
           sfen,
           candidates: [
-            { usi: "2g2f", accepted: true },
-            { usi: "7g7f", accepted: true },
+            { usi: "4e4d", accepted: true },
+            { usi: "3e3d", accepted: true },
           ],
-          actualMove: { usi: "9g9f" },
+          actualMove: { usi: "5d5c" },
         },
         noShuffle,
       );
       expect(choices).toEqual([
-        { usi: "2g2f", correct: true },
-        { usi: "9g9f", correct: false },
+        { usi: "4e4d", correct: true },
+        { usi: "5d5c", correct: false },
       ]);
     });
 
@@ -114,18 +115,18 @@ describe("common/nextmove/quiz", () => {
         {
           sfen,
           candidates: [
-            { usi: "2g2f", accepted: true },
-            { usi: "9g9f", accepted: true },
-            { usi: "5g5f", accepted: false },
+            { usi: "4e4d", accepted: true },
+            { usi: "5d5c", accepted: true },
+            { usi: "2e1d", accepted: false },
           ],
-          actualMove: { usi: "9g9f" },
+          actualMove: { usi: "5d5c" },
         },
         noShuffle,
       );
       expect(choices).toEqual([
-        { usi: "2g2f", correct: true },
-        { usi: "9g9f", correct: true },
-        { usi: "5g5f", correct: false },
+        { usi: "4e4d", correct: true },
+        { usi: "5d5c", correct: true },
+        { usi: "2e1d", correct: false },
       ]);
     });
 
@@ -136,10 +137,10 @@ describe("common/nextmove/quiz", () => {
           {
             sfen,
             candidates: [
-              { usi: "2g2f", accepted: true },
-              { usi: "9g9f", accepted: true },
+              { usi: "4e4d", accepted: true },
+              { usi: "5d5c", accepted: true },
             ],
-            actualMove: { usi: "9g9f" },
+            actualMove: { usi: "5d5c" },
           },
           noShuffle,
         ),
@@ -150,11 +151,11 @@ describe("common/nextmove/quiz", () => {
       const problem: NextMoveProblem = {
         sfen,
         candidates: [
-          { usi: "2g2f", accepted: true },
-          { usi: "7g7f", accepted: true },
-          { usi: "5g5f", accepted: false },
+          { usi: "4e4d", accepted: true },
+          { usi: "3e3d", accepted: true },
+          { usi: "2e1d", accepted: false },
         ],
-        actualMove: { usi: "9g9f" },
+        actualMove: { usi: "5d5c" },
       };
       // 並び順から正解がわからないように、先頭が最善手になるとは限らない。
       const orders = new Set<string>();
@@ -163,10 +164,10 @@ describe("common/nextmove/quiz", () => {
         // 選択肢の集合は常に同じで、正解と不正解が半々になる。
         expect(choices).toHaveLength(4);
         expect([...choices].map((choice) => choice.usi).sort()).toEqual([
-          "2g2f",
-          "5g5f",
-          "7g7f",
-          "9g9f",
+          "2e1d",
+          "3e3d",
+          "4e4d",
+          "5d5c",
         ]);
         expect(choices.filter((choice) => choice.correct)).toHaveLength(2);
         orders.add(choices.map((choice) => choice.usi).join(","));
